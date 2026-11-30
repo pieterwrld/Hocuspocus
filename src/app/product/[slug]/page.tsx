@@ -15,14 +15,14 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = getProductBySlug(slug);
 
-  if (!product) return { title: "Product niet gevonden — HOODFASH" };
+  if (!product) return { title: "Product niet gevonden | HOODFASH" };
 
   const price = product.salePrice ?? product.regularPrice;
   return {
-    title: `${product.name} — HOODFASH`,
-    description: `${product.brand} — ${product.name} voor € ${price},-. Premium kwaliteit, binnen 2 werkdagen in huis. 4 Halen = 3 Betalen.`,
+    title: `${product.name} | HOODFASH`,
+    description: `${product.brand}, ${product.name} voor € ${price},-. Premium kwaliteit, binnen 2 werkdagen in huis. 4 Halen = 3 Betalen.`,
     openGraph: {
-      title: `${product.name} — HOODFASH`,
+      title: `${product.name} | HOODFASH`,
       images: [{ url: product.image }],
     },
   };

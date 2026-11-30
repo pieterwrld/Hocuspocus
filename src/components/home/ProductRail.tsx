@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Section, SectionHeader } from "@/components/Section";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { ProductCard } from "@/components/ProductCard";
@@ -88,17 +89,24 @@ export function ProductRail({
         </div>
       </div>
 
-      <ul
+      {/* The rail fades in as a whole. Individual cards must NOT use
+          whileInView: those parked outside the scroller never intersect the
+          window, so they would stay invisible until dragged into view. */}
+      <motion.ul
         ref={trackRef}
         onScroll={sync}
-        className="hide-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto sm:gap-5 lg:gap-6"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        className="hide-scrollbar flex snap-x snap-proximity gap-4 overflow-x-auto overscroll-x-contain scroll-px-4 py-1 sm:gap-5 sm:scroll-px-5 lg:gap-6 lg:scroll-px-6"
       >
         {products.map((product, i) => (
           <li
             key={product.id}
             className="w-[210px] shrink-0 snap-start sm:w-[260px] lg:w-[300px]"
           >
-            <ProductCard product={product} index={i} />
+            <ProductCard product={product} index={i} reveal={false} />
           </li>
         ))}
 
@@ -118,7 +126,7 @@ export function ProductRail({
             </div>
           </li>
         )}
-      </ul>
+      </motion.ul>
     </Section>
   );
 }

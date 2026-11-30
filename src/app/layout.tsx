@@ -7,7 +7,7 @@ import { Footer } from "@/components/Footer";
 import { WhatsAppBubble } from "@/components/WhatsAppBubble";
 import { FlyToCart } from "@/components/cart/FlyToCart";
 import { DealCelebration } from "@/components/cart/DealMeter";
-import { StickyDealBar } from "@/components/cart/StickyDealBar";
+import { CartDrawer, CartDrawerProvider } from "@/components/cart/CartDrawer";
 
 const oswald = Oswald({
   variable: "--font-oswald",
@@ -29,8 +29,8 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "HOODFASH — Nr.1 in premium streetwear",
-    template: "%s — HOODFASH",
+    default: "HOODFASH, Nr.1 in premium streetwear",
+    template: "%s | HOODFASH",
   },
   description:
     "Premium designer kleding van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen. Binnen 2 werkdagen in huis.",
@@ -50,18 +50,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-screen flex-col bg-bone text-ink">
         <CartProvider>
-          <Header />
+          <CartDrawerProvider>
+            <Header />
 
-          <main className="flex-1" style={{ paddingTop: "var(--hdr-stack)" }}>
-            {children}
-          </main>
+            <main className="flex-1" style={{ paddingTop: "var(--hdr-stack)" }}>
+              {children}
+            </main>
 
-          <Footer />
+            <Footer />
 
-          <FlyToCart />
-          <DealCelebration />
-          <StickyDealBar />
-          <WhatsAppBubble />
+            <CartDrawer />
+            <FlyToCart />
+            <DealCelebration />
+            <WhatsAppBubble />
+          </CartDrawerProvider>
         </CartProvider>
       </body>
     </html>

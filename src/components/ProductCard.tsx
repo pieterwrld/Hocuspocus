@@ -13,9 +13,17 @@ interface ProductCardProps {
   /** Index within its grid, used to stagger the reveal. */
   index?: number;
   priority?: boolean;
+  /** Off inside horizontal rails, where cards start outside the viewport and
+   *  would otherwise stay invisible until scrolled in. */
+  reveal?: boolean;
 }
 
-export function ProductCard({ product, index = 0, priority }: ProductCardProps) {
+export function ProductCard({
+  product,
+  index = 0,
+  priority,
+  reveal = true,
+}: ProductCardProps) {
   const { add } = useCart();
   const frameRef = useRef<HTMLDivElement>(null);
   const [justAdded, setJustAdded] = useState<string | null>(null);
@@ -32,8 +40,8 @@ export function ProductCard({ product, index = 0, priority }: ProductCardProps) 
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reveal ? { opacity: 0, y: 24 } : false}
+      whileInView={reveal ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-60px" }}
       transition={{
         duration: 0.7,
@@ -60,13 +68,8 @@ export function ProductCard({ product, index = 0, priority }: ProductCardProps) 
           unoptimized
         />
 
-        {/* Square badge, top-left — never a rounded pill */}
+        {/* Square badge, top-left, never a rounded pill */}
         <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5 sm:left-4 sm:top-4">
-          {onSale && (
-            <span className="bg-navy px-2.5 py-1.5 text-[9.5px] uppercase tracking-[0.22em] text-ink-invert">
-              Black Friday
-            </span>
-          )}
           {product.badge === "NIEUW" && (
             <span className="bg-forest px-2.5 py-1.5 text-[9.5px] uppercase tracking-[0.22em] text-ink-invert">
               Nieuw

@@ -80,7 +80,9 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  /* `clip` contains stray overflow without making the body a scroll
+     container, which `hidden` does — and that breaks position: sticky. */
+  overflow-x: clip;
 }
 
 ::selection {

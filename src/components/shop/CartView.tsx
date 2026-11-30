@@ -63,7 +63,7 @@ export function CartView() {
             Je winkelwagen is leeg
           </h1>
           <p className="mx-auto mt-5 max-w-[44ch] text-[15px] text-ink-soft">
-            Nog niets gevonden? Bekijk de collectie — met 4 halen = 3 betalen is
+            Nog niets gevonden? Bekijk de collectie, met 4 halen = 3 betalen is
             het vierde artikel gratis.
           </p>
           <Link href="/collectie" className="pill pill-navy mt-9">
@@ -319,7 +319,7 @@ export function CartView() {
               {applied && (
                 <p className="mt-2 flex items-center gap-2 text-[12.5px] text-forest">
                   <CheckIcon className="h-3.5 w-3.5" />
-                  Code toegepast — 20% korting.
+                  Code toegepast, 20% korting.
                 </p>
               )}
             </div>

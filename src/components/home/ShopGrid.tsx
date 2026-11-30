@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Section, SectionHeader } from "@/components/Section";
 import { ProductCard } from "@/components/ProductCard";
 import { FilterIcon } from "@/components/Icons";
@@ -35,67 +35,7 @@ function inGroup(product: Product, matches: string[]): boolean {
 
 const priceOf = (p: Product) => p.salePrice ?? p.regularPrice;
 
-const pad = (n: number) => String(Math.max(0, n)).padStart(2, "0");
-
-function Countdown() {
-  const [mounted, setMounted] = useState(false);
-  const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0 });
-
-  useEffect(() => {
-    const end = new Date();
-    end.setMonth(end.getMonth() + 1, 1);
-    end.setHours(0, 0, 0, 0);
-
-    const tick = () => {
-      const diff = Math.max(0, end.getTime() - Date.now());
-      const s = Math.floor(diff / 1000);
-      setLeft({
-        d: Math.floor(s / 86400),
-        h: Math.floor((s % 86400) / 3600),
-        m: Math.floor((s % 3600) / 60),
-        s: s % 60,
-      });
-    };
-
-    tick();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts after hydration so server and client markup match
-    setMounted(true);
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const units: [number, string][] = [
-    [left.d, "d"],
-    [left.h, "u"],
-    [left.m, "m"],
-    [left.s, "s"],
-  ];
-
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3 bg-navy px-5 py-4 text-ink-invert sm:gap-x-6">
-      <span className="text-[10.5px] uppercase tracking-[0.26em] text-ink-invert/70">
-        Black Friday sale eindigt over
-      </span>
-      <span className="flex items-center gap-2">
-        {units.map(([value, suffix]) => (
-          <span
-            key={suffix}
-            className="flex min-w-11 items-baseline justify-center gap-0.5 border border-line-dark px-2.5 py-2"
-          >
-            <span className="tabular text-[15px] font-medium leading-none">
-              {mounted ? pad(value) : "--"}
-            </span>
-            <span className="text-[9.5px] uppercase text-ink-invert/60">
-              {suffix}
-            </span>
-          </span>
-        ))}
-      </span>
-    </div>
-  );
-}
-
-export function BlackFridayDeals() {
+export function ShopGrid() {
   const [group, setGroup] = useState("alle");
   const [sort, setSort] = useState<SortValue>("featured");
   const [filters, setFilters] = useState<DealFilters>(emptyFilters);
@@ -158,12 +98,12 @@ export function BlackFridayDeals() {
   };
 
   return (
-    <Section tone="bone" large id="deals">
-      <Countdown />
-
-      <div className="mt-12">
-        <SectionHeader eyebrow="Black Friday" title="Black Friday Deals" />
-      </div>
+    <Section tone="bone" large id="shop">
+      <SectionHeader
+        eyebrow="De collectie"
+        title="Shop alles"
+        intro="Filter op merk, maat en prijs."
+      />
 
       {/* Category segments */}
       <div

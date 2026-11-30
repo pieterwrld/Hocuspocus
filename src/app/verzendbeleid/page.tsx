@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 const rows = [
-  ["Nederland — standaard", "1 – 2 werkdagen", "€ 4,95"],
-  ["Nederland — vanaf € 100", "1 – 2 werkdagen", "Gratis"],
+  ["Nederland, standaard", "1 – 2 werkdagen", "€ 4,95"],
+  ["Nederland, vanaf € 100", "1 – 2 werkdagen", "Gratis"],
   ["België", "2 – 3 werkdagen", "€ 7,95"],
   ["Duitsland", "2 – 4 werkdagen", "€ 9,95"],
   ["Overig Europa", "3 – 6 werkdagen", "€ 14,95"],

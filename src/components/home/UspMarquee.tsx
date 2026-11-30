@@ -34,7 +34,7 @@ function Track({ items, clone }: { items: UspItem[]; clone?: boolean }) {
                 {item.label}
               </span>
             </span>
-            {/* Rotated square separator — the detail that reads premium */}
+            {/* Rotated square separator, the detail that reads premium */}
             <span className="h-[5px] w-[5px] shrink-0 rotate-45 bg-camel-soft" />
           </li>
         );

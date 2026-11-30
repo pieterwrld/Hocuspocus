@@ -62,7 +62,7 @@ export default function MaattabelPage() {
       <PageIntro
         eyebrow="Klantenservice"
         title="Maattabel"
-        intro="Onze maten vallen over het algemeen normaal. Zit je tussen twee maten in, neem dan de grotere — zeker bij jassen en hoodies."
+        intro="Onze maten vallen over het algemeen normaal. Zit je tussen twee maten in, neem dan de grotere, zeker bij jassen en hoodies."
       />
 
       <Section tone="bone">
@@ -129,7 +129,7 @@ export default function MaattabelPage() {
             </h2>
             <p className="mt-3 max-w-[48ch] text-[15px] text-ink-invert/75">
               Stuur een appje met je lengte, gewicht en het artikel waar je naar
-              kijkt — dan zeggen we welke maat je moet hebben.
+              kijkt, dan zeggen we welke maat je moet hebben.
             </p>
           </div>
           <a

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { heroSlides, siteConfig } from "@/data/site";
 import { ArrowDiagonal, StarIcon } from "./Icons";
 
@@ -65,6 +65,13 @@ function Countdown() {
 }
 
 export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const parallax = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const slide = heroSlides[index];
@@ -96,6 +103,7 @@ export function Hero() {
 
   return (
     <section
+      ref={sectionRef}
       className="relative isolate overflow-hidden bg-navy-deep"
       style={{ minHeight: "max(560px, calc(100svh - var(--hdr-stack)))" }}
       aria-roledescription="carousel"
@@ -113,7 +121,11 @@ export function Hero() {
           transition={{ duration: 1.1, ease: EASE }}
           className="absolute inset-0 -z-10"
         >
-          <div className="hero-zoom absolute inset-0">
+          {/* The image drifts slower than the page, so the hero gains depth */}
+          <motion.div
+            style={{ y: parallax, scale: 1.08 }}
+            className="hero-zoom absolute inset-0"
+          >
             {slide.imageMobile && (
               <Image
                 src={slide.imageMobile}
@@ -134,12 +146,12 @@ export function Hero() {
               unoptimized
               className={`object-cover object-[50%_40%] ${slide.imageMobile ? "max-md:hidden" : ""}`}
             />
-          </div>
+          </motion.div>
           <div className="hero-scrim absolute inset-0" />
         </motion.div>
       </AnimatePresence>
 
-      {/* Copy column — swipeable on touch */}
+      {/* Copy column, swipeable on touch */}
       <motion.div
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Section } from "@/components/Section";
-import { ArrowDiagonal, PlusIcon } from "@/components/Icons";
+import { ArrowDiagonal, CheckIcon, PlusIcon } from "@/components/Icons";
 import { DealMeter } from "@/components/cart/DealMeter";
 import { getSaleProducts, type Product } from "@/data/products";
 import { formatPrice, useCart } from "@/lib/cart";
@@ -13,161 +13,297 @@ import { formatPrice, useCart } from "@/lib/cart";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /**
- * The 4=3 showcase. The meter is wired to the live basket, so adding one of
- * the sample items here fills it in place and fires the celebration.
+ * Seven beats, one per interval tick. The demo holds on the final state for
+ * two beats before looping so the saving stays readable.
  */
+const BEATS = 7;
+const BEAT_MS = 950;
+
+const STEPS = [
+  { numeral: "01", title: "Kies 4 artikelen", text: "Door de hele collectie, merken en categorieën mogen door elkaar." },
+  { numeral: "02", title: "Leg ze in je mandje", text: "De teller houdt bij hoeveel je er nog nodig hebt." },
+  { numeral: "03", title: "Het goedkoopste is gratis", text: "Automatisch van je totaal af. Geen code, geen gedoe." },
+];
+
 export function DealSection() {
   const picks = getSaleProducts().slice(0, 4);
+  const reduced = useReducedMotion();
+
+  const [playing, setPlaying] = useState(false);
+  const [beat, setBeat] = useState(0);
+
+  useEffect(() => {
+    if (!playing || reduced) return;
+    const id = window.setInterval(() => setBeat((b) => (b + 1) % BEATS), BEAT_MS);
+    return () => window.clearInterval(id);
+  }, [playing, reduced]);
+
+  // Before the demo starts — and whenever motion is reduced — the section
+  // rests on its finished state. The animation is an enhancement, so nothing
+  // here is ever gated behind a viewport callback that might not fire.
+  const step = reduced || !playing ? BEATS - 1 : beat;
+  // The products and their prices are content, not choreography — they stay
+  // on screen always, so a missed beat can never leave the section blank.
+  const cardsIn = true;
+  const pricesIn = true;
+  const fourthOut = step >= 3;
+  const gratisIn = step >= 4;
+  const totalIn = step >= 5;
+
+  const prices = picks.map((p) => p.salePrice ?? p.regularPrice);
+  const fullTotal = prices.reduce((sum, p) => sum + p, 0);
+  const cheapest = prices.length ? Math.min(...prices) : 0;
 
   return (
     <Section tone="navy" large>
-      <div className="grid gap-14 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
-        <div>
-          <p className="eyebrow mb-6 text-camel-soft">December deal</p>
+      <motion.div onViewportEnter={() => setPlaying(true)} viewport={{ margin: "-80px" }}>
+        {/* Header */}
+        <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-[46ch]">
+            <p className="eyebrow mb-5 text-camel-soft">December deal</p>
+            <h2 className="h-display text-[clamp(30px,5vw,60px)]">
+              Vier halen, drie betalen
+            </h2>
+            <p className="mt-5 text-[15px] leading-relaxed text-ink-invert/75 md:text-[16px]">
+              Leg vier artikelen in je mandje en het goedkoopste gaat er
+              automatisch gratis af. Geen kortingscode nodig, geldig op de hele
+              collectie.
+            </p>
+          </div>
 
-          {/* The equation: 4 halen, 3 betalen */}
-          <div className="flex items-end gap-5 md:gap-8">
-            <Numeral value="4" label="halen" delay={0} />
-            <motion.span
-              initial={{ opacity: 0, rotate: -40, scale: 0.6 }}
-              whileInView={{ opacity: 1, rotate: 0, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.9, delay: 0.25, ease: EASE }}
-              className="h-display pb-5 text-[clamp(36px,6vw,72px)] text-camel"
-            >
+          {/* The lockup, scaled down so the demo below carries the message */}
+          <div className="flex shrink-0 items-end gap-4">
+            <Lockup value="4" label="halen" />
+            <span className="h-display pb-4 text-[clamp(26px,4vw,44px)] text-camel">
               =
-            </motion.span>
-            <Numeral value="3" label="betalen" delay={0.4} accent />
+            </span>
+            <Lockup value="3" label="betalen" accent />
           </div>
-
-          <p className="mt-8 max-w-[44ch] text-[15px] leading-relaxed text-ink-invert/75">
-            Koop vier artikelen en betaal er maar drie. Het goedkoopste artikel
-            gaat er automatisch gratis af — geen code nodig, geldig op de hele
-            collectie.
-          </p>
-
-          <div className="mt-9 max-w-[420px]">
-            <DealMeter invert />
-          </div>
-
-          <Link href="/collectie" className="pill pill-light mt-9">
-            Shop de collectie
-            <ArrowDiagonal className="h-2 w-2" />
-          </Link>
         </div>
 
-        {/* Four live items — adding one fills the meter on the left */}
-        <div>
-          <p className="eyebrow mb-5 text-ink-invert/55">
-            Probeer het — leg deze vier in je mandje
+        {/* The demo: four thumbnails, the fourth drops out */}
+        <div className="mt-14 border-t border-line-dark pt-10 md:mt-16">
+          <p className="eyebrow mb-6 text-ink-invert/55">
+            Probeer het, leg deze vier in je mandje
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+
+          <div className="grid grid-cols-4 gap-2 sm:gap-4">
             {picks.map((product, i) => (
-              <DealPick key={product.id} product={product} index={i} />
+              <DemoCard
+                key={product.id}
+                product={product}
+                index={i}
+                visible={cardsIn}
+                showPrice={pricesIn}
+                isFree={i === 3}
+                lifted={i === 3 && fourthOut}
+                stamped={i === 3 && gratisIn}
+              />
             ))}
           </div>
-          <p className="mt-5 text-[12px] text-ink-invert/55">
-            Het vierde artikel wordt bij het afrekenen automatisch van je totaal
-            gehaald.
-          </p>
+
+          {/* The sum, resolving from four prices to three */}
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line-dark pt-6">
+            <span className="text-[10px] uppercase tracking-[0.26em] text-ink-invert/55">
+              4 artikelen
+            </span>
+
+            <span
+              className={`tabular text-[17px] transition-all duration-500 md:text-[20px] ${
+                totalIn
+                  ? "text-ink-invert/40 line-through"
+                  : "text-ink-invert"
+              }`}
+            >
+              {formatPrice(fullTotal)}
+            </span>
+
+            <motion.span
+              animate={
+                totalIn
+                  ? { opacity: 1, scale: 1, x: 0 }
+                  : { opacity: 0, scale: 0.9, x: -8 }
+              }
+              transition={{ duration: 0.6, ease: EASE }}
+              className="tabular text-[22px] font-medium text-camel md:text-[28px]"
+            >
+              {formatPrice(fullTotal - cheapest)}
+            </motion.span>
+
+            <motion.span
+              animate={totalIn ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+              transition={{ duration: 0.6, delay: 0.1, ease: EASE }}
+              className="border border-camel/50 px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-camel-soft"
+            >
+              Je bespaart {formatPrice(cheapest)}
+            </motion.span>
+          </div>
         </div>
-      </div>
+
+        {/* How it works + the live meter */}
+        <div className="mt-14 grid gap-12 border-t border-line-dark pt-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+          <div>
+            <p className="eyebrow mb-7 text-ink-invert/55">Zo werkt het</p>
+            <div className="grid gap-px bg-[color:var(--color-line-dark)] sm:grid-cols-3">
+              {STEPS.map((s) => (
+                <div key={s.numeral} className="bg-navy p-5">
+                  <span className="tabular block text-[11px] tracking-[0.24em] text-camel">
+                    {s.numeral}
+                  </span>
+                  <h3 className="mb-2 mt-3 text-[11.5px] uppercase tracking-[0.18em] text-ink-invert">
+                    {s.title}
+                  </h3>
+                  <p className="text-[13px] leading-relaxed text-ink-invert/65">
+                    {s.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-7">
+            <div>
+              <p className="eyebrow mb-4 text-ink-invert/55">Jouw voortgang</p>
+              <DealMeter invert />
+            </div>
+
+            <Link href="/collectie" className="pill pill-light self-start">
+              Shop de collectie
+              <ArrowDiagonal className="h-2 w-2" />
+            </Link>
+          </div>
+        </div>
+      </motion.div>
     </Section>
   );
 }
 
-function Numeral({
+function Lockup({
   value,
   label,
-  delay,
   accent,
 }: {
   value: string;
   label: string;
-  delay: number;
   accent?: boolean;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 1, delay, ease: EASE }}
-      className="flex flex-col items-start"
-    >
+    <div className="flex flex-col items-start">
       <span
-        className={`h-display text-[clamp(72px,13vw,160px)] leading-[0.8] ${
+        className={`h-display text-[clamp(52px,8vw,110px)] leading-[0.8] ${
           accent ? "text-camel" : "text-ink-invert"
         }`}
       >
         {value}
       </span>
-      <span className="mt-3 text-[10px] uppercase tracking-[0.3em] text-ink-invert/55">
+      <span className="mt-2.5 text-[9.5px] uppercase tracking-[0.3em] text-ink-invert/55">
         {label}
       </span>
-    </motion.div>
+    </div>
   );
 }
 
-function DealPick({ product, index }: { product: Product; index: number }) {
+function DemoCard({
+  product,
+  index,
+  visible,
+  showPrice,
+  isFree,
+  lifted,
+  stamped,
+}: {
+  product: Product;
+  index: number;
+  visible: boolean;
+  showPrice: boolean;
+  isFree: boolean;
+  lifted: boolean;
+  stamped: boolean;
+}) {
   const { add } = useCart();
   const frameRef = useRef<HTMLDivElement>(null);
-  const isFreeOne = index === 3;
+  const [added, setAdded] = useState(false);
+
+  const price = product.salePrice ?? product.regularPrice;
+
+  const handleAdd = () => {
+    add(product, product.sizes[0], frameRef.current?.getBoundingClientRect() ?? null);
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 1600);
+  };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.7, delay: index * 0.08, ease: EASE }}
+      animate={
+        visible
+          ? { opacity: 1, y: lifted ? -14 : 0, rotate: lifted ? -4 : 0 }
+          : { opacity: 0, y: 20, rotate: 0 }
+      }
+      transition={{ duration: 0.7, delay: visible ? index * 0.1 : 0, ease: EASE }}
       className="group relative"
     >
       <div
         ref={frameRef}
-        className={`relative aspect-[4/5] overflow-hidden bg-navy-soft ${
-          isFreeOne ? "ring-1 ring-camel" : ""
+        className={`relative aspect-square overflow-hidden bg-navy-soft transition-shadow duration-500 ${
+          stamped ? "ring-2 ring-camel" : ""
         }`}
       >
         <Image
           src={product.image}
           alt={product.name}
           fill
-          sizes="(min-width: 1024px) 18vw, 45vw"
+          sizes="(min-width: 1024px) 20vw, 24vw"
           unoptimized
-          className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]"
+          className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.06]"
         />
 
-        {isFreeOne && (
-          <span className="absolute left-3 top-3 bg-camel px-2.5 py-1.5 text-[9.5px] uppercase tracking-[0.22em] text-navy-deep">
-            Deze is gratis
+        <span className="tabular absolute left-1.5 top-1.5 bg-navy-deep/80 px-1.5 py-1 text-[9px] text-ink-invert/80 sm:left-2 sm:top-2">
+          {index + 1}
+        </span>
+
+        {/* The GRATIS stamp flips in once the fourth item drops out */}
+        <motion.span
+          animate={
+            stamped
+              ? { opacity: 1, scale: 1, rotate: -8 }
+              : { opacity: 0, scale: 0.6, rotate: -24 }
+          }
+          transition={{ duration: 0.5, ease: EASE }}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+          <span className="bg-camel px-2 py-1 text-[9px] uppercase tracking-[0.18em] text-navy-deep sm:px-3 sm:py-1.5 sm:text-[11px]">
+            Gratis
           </span>
-        )}
+        </motion.span>
 
         <button
           type="button"
-          onClick={() =>
-            add(
-              product,
-              product.sizes[0],
-              frameRef.current?.getBoundingClientRect() ?? null
-            )
-          }
+          onClick={handleAdd}
           aria-label={`${product.name} toevoegen aan winkelwagen`}
-          className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-ink-invert/92 py-3 text-[10px] uppercase tracking-[0.24em] text-navy transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] md:translate-y-full md:group-hover:translate-y-0"
+          className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-1.5 bg-ink-invert/92 py-2 text-[9px] uppercase tracking-[0.2em] text-navy transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] sm:py-2.5 sm:text-[10px] md:translate-y-full md:group-hover:translate-y-0"
         >
-          <PlusIcon className="h-3.5 w-3.5" />
-          Toevoegen
+          {added ? (
+            <CheckIcon className="h-3.5 w-3.5" />
+          ) : (
+            <>
+              <PlusIcon className="h-3 w-3" />
+              <span className="hidden sm:inline">Toevoegen</span>
+            </>
+          )}
         </button>
       </div>
 
-      <div className="flex items-baseline justify-between gap-2 pt-3">
-        <p className="truncate text-[10px] uppercase tracking-[0.2em] text-ink-invert/70">
-          {product.brand}
-        </p>
-        <span className="tabular shrink-0 text-[12px] text-ink-invert">
-          {formatPrice(product.salePrice ?? product.regularPrice)}
-        </span>
-      </div>
+      <motion.p
+        animate={showPrice ? { opacity: 1 } : { opacity: 0 }}
+        transition={{ duration: 0.4, ease: EASE }}
+        className={`tabular mt-2 text-[11px] sm:text-[12px] ${
+          isFree && stamped
+            ? "text-ink-invert/40 line-through"
+            : "text-ink-invert/80"
+        }`}
+      >
+        {formatPrice(price)}
+      </motion.p>
     </motion.div>
   );
 }

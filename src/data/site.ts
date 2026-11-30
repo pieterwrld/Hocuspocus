@@ -111,20 +111,20 @@ export interface HeroSlideV2 {
 
 export const heroSlides: HeroSlideV2[] = [
   {
-    eyebrow: "Black Friday Sale",
-    lines: ["Profiteer van", "tot wel 80%"],
-    lead: "De hele collectie afgeprijsd. Op is op — en dit jaar gaat het hard.",
+    eyebrow: "December deal",
+    lines: ["4 Halen", "3 Betalen"],
+    lead: "Op de hele collectie. Het goedkoopste artikel gaat er automatisch gratis af.",
     image: "https://hoodfash.com/wp-content/uploads/2026/10/Moody-Canal-Walk-at-Dusk.png",
     imageMobile:
       "https://hoodfash.com/wp-content/uploads/2026/10/e1f93269-c95c-4e3a-b2c9-d87e4e64884c.png",
     countdown: true,
     actions: [
-      { label: "Shop winterjassen", href: "/collectie/winterjassen", variant: "light" },
-      { label: "Shop tussenjassen", href: "/collectie/tussenjassen", variant: "navy" },
+      { label: "Shop de collectie", href: "/collectie", variant: "light" },
+      { label: "Shop winterjassen", href: "/collectie/winterjassen", variant: "navy" },
     ],
   },
   {
-    eyebrow: "Hoodfash — Nr.1 in kwaliteit",
+    eyebrow: "Hoodfash, Nr.1 in kwaliteit",
     lines: ["De nieuwste", "collecties"],
     lead: "Elke week nieuwe binnenkomers van de merken waar het om draait.",
     image:
@@ -232,7 +232,7 @@ export const heroUsps: UspItem[] = [
   { icon: "shield", label: "Betaal veilig met iDEAL" },
   { icon: "truck", label: "Binnen 2 werkdagen in huis" },
   { icon: "gift", label: "4 Halen = 3 Betalen" },
-  { icon: "bolt", label: "Black Friday sale — tot 80% korting" },
+  { icon: "bolt", label: "Tot 80% korting op de sale" },
   { icon: "return", label: "14 dagen retourrecht" },
   { icon: "chat", label: "24/7 WhatsApp support" },
 ];
@@ -245,8 +245,8 @@ export const footerUsps = [
 ];
 
 export const announcements = [
-  "Black Friday sale — tot 80% korting op alles",
   "4 Halen = 3 Betalen op de hele collectie",
+  "Tot 80% korting op de sale",
   "Gratis verzending vanaf € 100",
   "Voor 17:00 besteld, morgen in huis",
 ];
@@ -274,7 +274,7 @@ export const trustpilotReviews: Review[] = [
   {
     author: "Vince B.",
     date: "augustus 2026",
-    body: "Prijs-kwaliteitverhouding super goed. Zijn snel met opsturen, goed verpakt en goede communicatie over de levering. De moeite waard om te bestellen — na een paar keer besteld te hebben blijft het goed!",
+    body: "Prijs-kwaliteitverhouding super goed. Zijn snel met opsturen, goed verpakt en goede communicatie over de levering. De moeite waard om te bestellen, na een paar keer besteld te hebben blijft het goed!",
   },
   {
     author: "Oosterwolde O.",
@@ -365,3 +365,13 @@ export const footerColumns = [
     ],
   },
 ];
+
+/** Image for a /collectie/<slug> link, used by the nav thumbnails. */
+export const tileImageBySlug = new Map(
+  categoryTiles.map((tile) => [tile.slug, tile.image])
+);
+
+export function imageForHref(href: string): string | undefined {
+  const slug = href.replace("/collectie/", "").replace("/collectie", "");
+  return tileImageBySlug.get(slug);
+}

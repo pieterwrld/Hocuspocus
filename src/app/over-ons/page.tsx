@@ -57,7 +57,7 @@ export default function OverOnsPage() {
               Wat begon als een kleine selectie designerstukken groeide uit tot
               een van de best beoordeelde streetwear-adressen van Nederland.
               Inmiddels gingen er meer dan {siteConfig.happyCustomers} klanten
-              door onze handen — en dat aantal groeit elke week.
+              door onze handen, en dat aantal groeit elke week.
             </p>
             <p className="mt-5 text-[16px] leading-relaxed text-ink-soft">
               We geloven dat premium kleding niet onbereikbaar hoeft te zijn.

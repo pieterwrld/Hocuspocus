@@ -28,7 +28,7 @@ const steps = [
   {
     numeral: "04",
     title: "Geld terug of omruilen",
-    text: "Zodra je retour binnen is en gecontroleerd, storten we het bedrag binnen 5 werkdagen terug — of we sturen direct de juiste maat op.",
+    text: "Zodra je retour binnen is en gecontroleerd, storten we het bedrag binnen 5 werkdagen terug, of we sturen direct de juiste maat op.",
   },
 ];
 
@@ -91,7 +91,7 @@ export default function RetourbeleidPage() {
             </h2>
             <p className="mb-7 text-[15px] leading-relaxed text-ink-soft">
               Twijfel je over een maat of wil je weten of iets geruild kan
-              worden? Stuur ons een appje — meestal heb je binnen een paar
+              worden? Stuur ons een appje, meestal heb je binnen een paar
               minuten antwoord.
             </p>
             <a

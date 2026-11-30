@@ -7,7 +7,7 @@ import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";
 
 export const metadata: Metadata = {
-  title: "Collectie — HOODFASH",
+  title: "Collectie | HOODFASH",
   description:
     "De volledige HOODFASH collectie. Premium streetwear van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen.",
 };
@@ -19,7 +19,7 @@ export default function CollectiePage() {
         title="Alle producten"
         count={products.length}
         image="https://hoodfash.com/wp-content/uploads/2026/10/WhatsApp-Image-2026-10-06-at-11.56.19.jpeg"
-        description="De volledige collectie — jassen, schoenen, trainingspakken en accessoires van de merken die ertoe doen."
+        description="De volledige collectie, jassen, schoenen, trainingspakken en accessoires van de merken die ertoe doen."
       />
 
       <nav

@@ -202,12 +202,14 @@ export function CollectionView({
               )}
             </button>
 
-            <label className="flex items-center gap-2">
+            <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
               <span className="sr-only">Sorteren</span>
+              {/* A select sizes itself to its longest option, so it needs an
+                  explicit floor to stop it widening the sticky bar on mobile. */}
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortValue)}
-                className="cursor-pointer border border-line-strong bg-transparent px-3 py-2.5 text-[10.5px] uppercase tracking-[0.18em] outline-none focus-visible:border-navy"
+                className="w-full min-w-0 cursor-pointer truncate border border-line-strong bg-transparent px-3 py-2.5 text-[10.5px] uppercase tracking-[0.18em] outline-none focus-visible:border-navy sm:w-auto"
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>

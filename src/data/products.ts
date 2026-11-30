@@ -1422,7 +1422,7 @@ export const heroSlides: HeroSlide[] = [
     buttonLink: "/collectie",
   },
   {
-    beforeTitle: "HOOD FASH — Nr.1 in kwaliteit",
+    beforeTitle: "HOOD FASH, Nr.1 in kwaliteit",
     title: "De nieuwste\ncollecties",
     image: "https://hoodfash.com/wp-content/uploads/2026/09/2aecf0cb-a710-4398-b958-1886c109dee6-600x800.jpeg",
     buttonText: "ONTDEK",

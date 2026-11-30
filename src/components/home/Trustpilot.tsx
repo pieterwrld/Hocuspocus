@@ -6,6 +6,9 @@ import { Section, SectionHeader } from "@/components/Section";
 import { StarIcon } from "@/components/Icons";
 import { siteConfig, trustpilotReviews } from "@/data/site";
 
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** Trustpilot renders its stars as filled green squares, not outlines. */
 function Stars({ size = 14 }: { size?: number }) {
   return (
     <div className="flex gap-0.5" aria-hidden="true">
@@ -22,7 +25,7 @@ function Stars({ size = 14 }: { size?: number }) {
   );
 }
 
-const INITIAL = 4;
+const INITIAL = 6;
 
 export function Trustpilot() {
   const [expanded, setExpanded] = useState(false);
@@ -38,7 +41,12 @@ export function Trustpilot() {
       />
 
       <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <div className="flex flex-col gap-6 border border-line bg-bone p-7 sm:p-9 lg:sticky lg:top-28 lg:self-start">
+        <a
+          href={siteConfig.trustpilotUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex flex-col gap-6 border border-line bg-bone p-7 transition-colors duration-500 hover:border-line-strong sm:p-9 lg:sticky lg:top-28 lg:self-start"
+        >
           <div className="flex items-end gap-3">
             <span className="h-display text-[clamp(56px,9vw,88px)] leading-none">
               {score}
@@ -66,24 +74,24 @@ export function Trustpilot() {
             />
           </div>
 
-          <a
-            href={siteConfig.trustpilotUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pill pill-outline w-full"
-          >
-            Alle reviews
-          </a>
-        </div>
+          <span className="pill pill-outline w-full">
+            Bekijk alle reviews op Trustpilot
+          </span>
+        </a>
 
         <div className="flex flex-col gap-8">
           <div className="grid gap-px border border-line bg-line sm:grid-cols-2">
             {visible.map((review, i) => (
               <motion.figure
                 key={review.author + review.date}
-                initial={i < INITIAL ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{
+                  duration: 0.6,
+                  delay: Math.min(i, 5) * 0.07,
+                  ease: EASE,
+                }}
                 className="flex flex-col gap-4 bg-ivory p-6 sm:p-7"
               >
                 <Stars size={11} />

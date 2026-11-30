@@ -80,7 +80,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const { label, matched, image } = resolve(slug);
   return {
-    title: `${label} — HOODFASH`,
+    title: `${label} | HOODFASH`,
     description: `Shop ${label} bij HOODFASH. ${matched.length} producten, premium kwaliteit en 4 Halen = 3 Betalen.`,
     openGraph: image ? { images: [{ url: image }] } : undefined,
   };
@@ -100,7 +100,7 @@ export default async function CollectionCategoryPage({
         title={label}
         count={matched.length}
         image={image}
-        description={`Onze selectie ${label.toLowerCase()} — zorgvuldig uitgezocht en direct uit voorraad leverbaar.`}
+        description={`Onze selectie ${label.toLowerCase()}, zorgvuldig uitgezocht en direct uit voorraad leverbaar.`}
       />
 
       <Suspense fallback={<div className="min-h-[60vh]" />}>

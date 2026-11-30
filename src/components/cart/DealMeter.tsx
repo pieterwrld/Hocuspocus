@@ -9,16 +9,23 @@ import { CheckIcon } from "../Icons";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface DealMeterProps {
-  /** "panel" is the full block; "inline" is the slim version for sticky bars. */
+  /** "panel" is the full block; "inline" is the slim version for toasts. */
   variant?: "panel" | "inline";
   invert?: boolean;
+  /** Off when the caller writes its own progress copy. */
+  showLabel?: boolean;
 }
 
 /**
  * Four slots, one per garment in the current 4=3 block. The fourth flips to
- * gold and reads GRATIS the moment the free item is earned.
+ * gold and reads GRATIS the moment the free item is earned. Slots and copy
+ * always stack, never sit side by side — that collision was the old bug.
  */
-export function DealMeter({ variant = "panel", invert }: DealMeterProps) {
+export function DealMeter({
+  variant = "panel",
+  invert,
+  showLabel = true,
+}: DealMeterProps) {
   const { deal } = useCart();
   const { buyQuantity } = dealConfig;
 
@@ -31,11 +38,11 @@ export function DealMeter({ variant = "panel", invert }: DealMeterProps) {
   const complete = filledInBlock === buyQuantity;
 
   const inline = variant === "inline";
-  const slotSize = inline ? "h-9" : "h-14 md:h-16";
+  const slotSize = inline ? "h-8" : "h-14 md:h-16";
 
   return (
-    <div className={inline ? "flex items-center gap-3" : "flex flex-col gap-4"}>
-      <div className={`flex gap-1.5 ${inline ? "" : "w-full"}`}>
+    <div className={`flex w-full flex-col ${inline ? "gap-2" : "gap-4"}`}>
+      <div className={`flex w-full ${inline ? "gap-1" : "gap-1.5"}`}>
         {Array.from({ length: buyQuantity }).map((_, i) => {
           const filled = i < filledInBlock;
           const isFreeSlot = i === buyQuantity - 1;
@@ -59,7 +66,6 @@ export function DealMeter({ variant = "panel", invert }: DealMeterProps) {
                       ? "border-ink-invert/25 bg-transparent text-ink-invert/40"
                       : "border-line-strong bg-transparent text-ink-muted"
               }`}
-              style={inline ? { minWidth: 36 } : undefined}
             >
               {unlocked && <span className="deal-shimmer absolute inset-0" />}
 
@@ -99,27 +105,30 @@ export function DealMeter({ variant = "panel", invert }: DealMeterProps) {
         })}
       </div>
 
-      <p
-        className={`${inline ? "text-[11px]" : "text-[13px]"} ${
-          invert ? "text-ink-invert/75" : "text-ink-soft"
-        }`}
-      >
-        {complete ? (
-          <span className={invert ? "text-camel-soft" : "text-forest"}>
-            Je 4e artikel is gratis — hij is al verrekend.
-          </span>
-        ) : deal.units === 0 ? (
-          <>Leg 4 artikelen in je mandje en betaal er maar 3.</>
-        ) : (
-          <>
-            Nog{" "}
-            <strong className="font-semibold">
-              {deal.unitsToNextFree} {deal.unitsToNextFree === 1 ? "artikel" : "artikelen"}
-            </strong>{" "}
-            tot je volgende gratis item.
-          </>
-        )}
-      </p>
+      {showLabel && (
+        <p
+          className={`${inline ? "text-[11px] leading-snug" : "text-[13px]"} ${
+            invert ? "text-ink-invert/75" : "text-ink-soft"
+          }`}
+        >
+          {complete ? (
+            <span className={invert ? "text-camel-soft" : "text-forest"}>
+              Je 4e artikel is gratis, al verrekend.
+            </span>
+          ) : deal.units === 0 ? (
+            <>Leg 4 artikelen in je mandje en betaal er maar 3.</>
+          ) : (
+            <>
+              Nog{" "}
+              <strong className="font-semibold">
+                {deal.unitsToNextFree}{" "}
+                {deal.unitsToNextFree === 1 ? "artikel" : "artikelen"}
+              </strong>{" "}
+              tot je gratis item.
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -149,7 +158,8 @@ export function DealCelebration() {
         >
           {Array.from({ length: 22 }).map((_, i) => {
             const angle = (i / 22) * Math.PI * 2;
-            const distance = 140 + (i % 5) * 46;
+            // Kept inside a 375px viewport so nothing flies off the edge.
+            const distance = 110 + (i % 5) * 32;
             return (
               <motion.span
                 key={i}
@@ -174,10 +184,10 @@ export function DealCelebration() {
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0 }}
             transition={{ duration: 0.5, ease: EASE }}
-            className="border border-camel bg-navy-deep px-7 py-5 text-center shadow-2xl"
+            className="mx-5 max-w-[320px] border border-camel bg-navy-deep px-6 py-5 text-center shadow-2xl"
           >
-            <p className="eyebrow mb-1.5 text-camel-soft">4 Halen = 3 Betalen</p>
-            <p className="h-display text-[26px] text-ink-invert">
+            <p className="eyebrow mb-2 text-camel-soft">4 Halen = 3 Betalen</p>
+            <p className="h-display text-[clamp(22px,6vw,28px)] text-ink-invert">
               Je 4e artikel is gratis
             </p>
           </motion.div>

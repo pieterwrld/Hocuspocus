@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { navigation, siteConfig, type NavItem } from "@/data/site";
+import { imageForHref, navigation, siteConfig, type NavItem } from "@/data/site";
 import { useCart } from "@/lib/cart";
+import { useCartDrawer } from "./cart/CartDrawer";
 import {
   CartIcon,
   ChevronDown,
@@ -22,21 +23,16 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 export function Header() {
   const pathname = usePathname();
   const { count, cartIconRef, celebration } = useCart();
+  const { openDrawer } = useCartDrawer();
 
-  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const lastY = useRef(0);
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 8);
-      setHidden(y > 240 && y > lastY.current);
-      lastY.current = y;
-    };
+    // The header stays put on scroll — only its shadow changes.
+    const onScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -59,9 +55,7 @@ export function Header() {
 
   return (
     <>
-      <motion.header
-        animate={{ y: hidden && !menuOpen ? "-100%" : "0%" }}
-        transition={{ duration: 0.6, ease: EASE }}
+      <header
         className={`fixed inset-x-0 top-0 z-50 bg-bone transition-shadow duration-500 ${
           scrolled ? "shadow-[0_1px_0_rgba(19,41,63,0.12)]" : ""
         }`}
@@ -106,7 +100,7 @@ export function Header() {
               height={40}
               priority
               unoptimized
-              className="h-7 w-auto object-contain md:h-8 xl:h-9"
+              className="h-9 w-auto object-contain md:h-10 xl:h-12"
             />
           </Link>
 
@@ -121,9 +115,10 @@ export function Header() {
               <SearchIcon className="h-5 w-5" />
             </button>
 
-            <Link
-              href="/cart"
-              ref={cartIconRef as React.Ref<HTMLAnchorElement>}
+            <button
+              type="button"
+              onClick={openDrawer}
+              ref={cartIconRef as React.Ref<HTMLButtonElement>}
               aria-label={`Winkelwagen, ${count} artikelen`}
               className="relative -mr-2 flex h-11 w-11 items-center justify-center transition-colors hover:text-forest"
             >
@@ -153,7 +148,7 @@ export function Header() {
                   </motion.span>
                 )}
               </AnimatePresence>
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -178,7 +173,7 @@ export function Header() {
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.header>
+      </header>
 
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       <SearchDrawer open={searchOpen} onClose={() => setSearchOpen(false)} />
@@ -235,30 +230,45 @@ function DropdownPanel({ item }: { item: NavItem }) {
         </Link>
       </div>
 
-      <div className="col-span-3 grid grid-cols-3 gap-x-10 gap-y-3">
-        {item.children.map((child) => (
-          <div key={child.label}>
-            <Link
-              href={child.href}
-              className="nav-link inline-block py-1 text-[12px] uppercase tracking-[0.18em] hover:text-forest"
-            >
-              {child.label}
-            </Link>
-            {child.children && (
-              <div className="mt-1 flex flex-col gap-1 pl-3">
-                {child.children.map((sub) => (
-                  <Link
-                    key={sub.label}
-                    href={sub.href}
-                    className="text-[13px] text-ink-soft hover:text-forest"
-                  >
-                    {sub.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+      <div className="col-span-3 grid grid-cols-4 gap-x-6 gap-y-7">
+        {item.children.map((child) => {
+          const thumb = imageForHref(child.href);
+          return (
+            <div key={child.label}>
+              <Link href={child.href} className="group/tile block">
+                {thumb && (
+                  <div className="relative mb-2.5 aspect-square overflow-hidden rounded-[14px] bg-sand">
+                    <Image
+                      src={thumb}
+                      alt=""
+                      fill
+                      sizes="160px"
+                      unoptimized
+                      className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover/tile:scale-105"
+                    />
+                  </div>
+                )}
+                <span className="text-[11px] uppercase tracking-[0.18em] transition-colors group-hover/tile:text-forest">
+                  {child.label}
+                </span>
+              </Link>
+
+              {child.children && (
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                  {child.children.map((sub) => (
+                    <Link
+                      key={sub.label}
+                      href={sub.href}
+                      className="text-[12px] text-ink-soft hover:text-forest"
+                    >
+                      {sub.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -299,7 +309,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                 width={180}
                 height={40}
                 unoptimized
-                className="h-7 w-auto object-contain"
+                className="h-10 w-auto object-contain"
               />
             </Link>
             <button
@@ -360,17 +370,34 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                         transition={{ duration: 0.45, ease: EASE }}
                         className="overflow-hidden"
                       >
-                        <div className="flex flex-col gap-0.5 pb-5 pl-1">
-                          {item.children.map((child) => (
-                            <Link
-                              key={child.label}
-                              href={child.href}
-                              onClick={onClose}
-                              className="py-2.5 text-[12px] uppercase tracking-[0.2em] text-ink-soft"
-                            >
-                              {child.label}
-                            </Link>
-                          ))}
+                        <div className="grid grid-cols-3 gap-3 pb-6">
+                          {item.children.map((child) => {
+                            const thumb = imageForHref(child.href);
+                            return (
+                              <Link
+                                key={child.label}
+                                href={child.href}
+                                onClick={onClose}
+                                className="block"
+                              >
+                                <span className="relative block aspect-square overflow-hidden rounded-[14px] bg-sand">
+                                  {thumb && (
+                                    <Image
+                                      src={thumb}
+                                      alt=""
+                                      fill
+                                      sizes="120px"
+                                      unoptimized
+                                      className="object-cover"
+                                    />
+                                  )}
+                                </span>
+                                <span className="mt-2 block text-[10px] uppercase leading-tight tracking-[0.16em] text-ink-soft">
+                                  {child.label}
+                                </span>
+                              </Link>
+                            );
+                          })}
                         </div>
                       </motion.div>
                     )}

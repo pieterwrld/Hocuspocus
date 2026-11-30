@@ -111,6 +111,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is browser-only, so the basket can only be restored after hydration
       if (raw) setLines(JSON.parse(raw) as CartLine[]);
     } catch {
       // A corrupt or blocked store just means an empty basket.

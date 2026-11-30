@@ -15,6 +15,7 @@ export function FlyToCart() {
   const [mounted, setMounted] = useState(false);
   const [target, setTarget] = useState<{ x: number; y: number } | null>(null);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target only exists once the document is mounted
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {

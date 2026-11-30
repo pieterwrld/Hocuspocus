@@ -131,6 +131,7 @@ export function DealCelebration() {
 
   useEffect(() => {
     if (celebration === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the burst is a timed one-shot, not state derived from props
     setVisible(true);
     const id = window.setTimeout(() => setVisible(false), 1900);
     return () => window.clearTimeout(id);

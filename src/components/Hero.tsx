@@ -21,6 +21,7 @@ function Countdown() {
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts after hydration so server and client markup match
     setLeft(msUntilMonthEnd());
     const id = window.setInterval(() => setLeft(msUntilMonthEnd()), 1000);
     return () => window.clearInterval(id);

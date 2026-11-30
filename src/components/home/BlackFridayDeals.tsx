@@ -58,6 +58,7 @@ function Countdown() {
     };
 
     tick();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts after hydration so server and client markup match
     setMounted(true);
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
@@ -142,7 +143,13 @@ export function BlackFridayDeals() {
     }
   }, [group, sort, filters]);
 
-  useEffect(() => setVisible(PAGE_SIZE), [group, sort, filters]);
+  // Changing any filter sends you back to the first page.
+  const pageKey = `${group}|${sort}|${JSON.stringify(filters)}`;
+  const [lastPageKey, setLastPageKey] = useState(pageKey);
+  if (lastPageKey !== pageKey) {
+    setLastPageKey(pageKey);
+    setVisible(PAGE_SIZE);
+  }
 
   const activeCount = countActiveFilters(filters);
   const clearAll = () => {

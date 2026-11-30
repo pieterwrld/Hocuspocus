@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-hf-bg: #ffffff;
+  --color-hf-bg-soft: #f8f8f8;
+  --color-hf-bg-muted: #f0f0f0;
+  --color-hf-dark: #0a0a0a;
+  --color-hf-dark-surface: #111111;
+  --color-hf-dark-elevated: #1a1a1a;
+  --color-hf-text: #0a0a0a;
+  --color-hf-text-secondary: #4b5563;
+  --color-hf-text-muted: #9ca3af;
+  --color-hf-accent: #e63946;
+  --color-hf-accent-hover: #c62d39;
+  --color-hf-gold: #c9a96e;
+  --color-hf-border: #e5e7eb;
+  --color-hf-success: #22c55e;
+  --font-heading: var(--font-oswald);
+  --font-body: var(--font-inter);
+  --font-display: var(--font-playfair);
+}
+
+body {
+  background: var(--color-hf-bg);
+  color: var(--color-hf-text);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 25s linear infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(230, 57, 70, 0); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}

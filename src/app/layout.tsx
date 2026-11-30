@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import { Oswald, Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { CartProvider } from "@/lib/cart";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { WhatsAppBubble } from "@/components/WhatsAppBubble";
+import { FlyToCart } from "@/components/cart/FlyToCart";
+import { DealCelebration } from "@/components/cart/DealMeter";
+import { StickyDealBar } from "@/components/cart/StickyDealBar";
 
 const oswald = Oswald({
   variable: "--font-oswald",
@@ -21,9 +28,18 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "HOODFASH — Nr.1 in Premium Streetwear",
+  title: {
+    default: "HOODFASH — Nr.1 in premium streetwear",
+    template: "%s — HOODFASH",
+  },
   description:
-    "Premium streetwear van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen. Gratis verzending vanaf €100.",
+    "Premium designer kleding van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen. Binnen 2 werkdagen in huis.",
+  metadataBase: new URL("https://hfnew-test.vercel.app"),
+  openGraph: {
+    type: "website",
+    locale: "nl_NL",
+    siteName: "HOODFASH",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -32,8 +48,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="nl"
       className={`${oswald.variable} ${inter.variable} ${playfair.variable} antialiased`}
     >
-      <body className="min-h-screen flex flex-col bg-hf-bg text-hf-text">
-        {children}
+      <body className="flex min-h-screen flex-col bg-bone text-ink">
+        <CartProvider>
+          <Header />
+
+          <main className="flex-1" style={{ paddingTop: "var(--hdr-stack)" }}>
+            {children}
+          </main>
+
+          <Footer />
+
+          <FlyToCart />
+          <DealCelebration />
+          <StickyDealBar />
+          <WhatsAppBubble />
+        </CartProvider>
       </body>
     </html>
   );

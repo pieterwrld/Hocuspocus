@@ -1,0 +1,111 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { categories, products } from "@/data/products";
+import { categoryTiles } from "@/data/site";
+import { CollectionHero } from "@/components/shop/CollectionHero";
+import { CollectionView } from "@/components/shop/CollectionView";
+
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** The top-level nav entries that stand for a bundle of categories. */
+const GROUPS: Record<string, { label: string; slugs: string[] }> = {
+  mannen: {
+    label: "Mannen",
+    slugs: [
+      "schoenen-heren", "winterjassen", "high-end-shirts", "t-shirts",
+      "voetbalshirts", "tussenjassen", "trainingspakken", "truien-hoodies",
+      "truien", "hoodies", "jeans", "zomerjassen", "bodywarmers",
+      "slippers-sandalen", "heren-tassen",
+    ],
+  },
+  dames: {
+    label: "Dames",
+    slugs: ["winterjassen-dames", "sieraden", "schoenen-dames", "dames-tassen"],
+  },
+  accessoires: {
+    label: "Accessoires",
+    slugs: [
+      "petten", "zonnebrillen", "heren-tassen", "horloges", "riemen",
+      "wallets", "parfums", "mutsen", "exclusief",
+    ],
+  },
+};
+
+function resolve(slug: string) {
+  const group = GROUPS[slug];
+  const targets = group ? group.slugs : [slug];
+
+  const matched = products.filter((p) =>
+    p.categories.some((c) => targets.includes(slugify(c)))
+  );
+
+  const tile = categoryTiles.find((t) => t.slug === slug);
+  const category = categories.find((c) => c.slug === slug);
+
+  const label =
+    group?.label ??
+    tile?.label ??
+    (category
+      ? category.name.charAt(0) + category.name.slice(1).toLowerCase()
+      : slug.replace(/-/g, " ").replace(/^./, (m) => m.toUpperCase()));
+
+  const image =
+    tile?.image ??
+    category?.image ??
+    matched[0]?.image ??
+    categoryTiles.find((t) => group?.slugs.includes(t.slug))?.image;
+
+  return { label, image, matched };
+}
+
+export function generateStaticParams() {
+  const slugs = new Set<string>([
+    ...Object.keys(GROUPS),
+    ...categoryTiles.map((t) => t.slug),
+    ...categories.map((c) => c.slug),
+  ]);
+  return [...slugs].map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const { label, matched, image } = resolve(slug);
+  return {
+    title: `${label} — HOODFASH`,
+    description: `Shop ${label} bij HOODFASH. ${matched.length} producten, premium kwaliteit en 4 Halen = 3 Betalen.`,
+    openGraph: image ? { images: [{ url: image }] } : undefined,
+  };
+}
+
+export default async function CollectionCategoryPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const { label, image, matched } = resolve(slug);
+
+  return (
+    <main>
+      <CollectionHero
+        title={label}
+        count={matched.length}
+        image={image}
+        description={`Onze selectie ${label.toLowerCase()} — zorgvuldig uitgezocht en direct uit voorraad leverbaar.`}
+      />
+
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <CollectionView products={matched} title={label} />
+      </Suspense>
+    </main>
+  );
+}

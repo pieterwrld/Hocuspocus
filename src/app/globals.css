@@ -1,31 +1,319 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-hf-bg: #ffffff;
-  --color-hf-bg-soft: #f8f8f8;
-  --color-hf-bg-muted: #f0f0f0;
-  --color-hf-dark: #0a0a0a;
-  --color-hf-dark-surface: #111111;
-  --color-hf-dark-elevated: #1a1a1a;
-  --color-hf-text: #0a0a0a;
-  --color-hf-text-secondary: #4b5563;
-  --color-hf-text-muted: #9ca3af;
-  --color-hf-accent: #e63946;
-  --color-hf-accent-hover: #c62d39;
-  --color-hf-gold: #c9a96e;
-  --color-hf-border: #e5e7eb;
-  --color-hf-success: #22c55e;
+  /* Warm neutral surfaces — the page never uses pure white */
+  --color-bone: #f7f4ee;
+  --color-ivory: #fbf9f5;
+  --color-sand: #ece5d9;
+  --color-linen: #ddd3c2;
+
+  /* Navy is the brand core: text, dark sections, primary buttons */
+  --color-navy: #13293f;
+  --color-navy-deep: #0a1829;
+  --color-navy-soft: #1d3c58;
+  --color-navy-tint: #2a5377;
+
+  /* Forest green accent */
+  --color-forest: #2a5744;
+  --color-forest-soft: #386d4c;
+  --color-moss: #6b8c7b;
+
+  /* Warm metal for deals, badges and highlights */
+  --color-camel: #a98253;
+  --color-camel-soft: #c9bea2;
+  --color-camel-pale: #e9e2d4;
+
+  /* Type */
+  --color-ink: #13293f;
+  --color-ink-soft: #4a5a68;
+  --color-ink-muted: #8b949d;
+  --color-ink-invert: #f3f0ea;
+
+  /* Hairlines */
+  --color-line: rgba(19, 41, 63, 0.14);
+  --color-line-strong: rgba(19, 41, 63, 0.28);
+  --color-line-dark: rgba(243, 240, 234, 0.18);
+
+  /* The one signal colour, for struck prices and stock warnings */
+  --color-clay: #9c4a33;
+  --color-trustpilot: #00b67a;
+
   --font-heading: var(--font-oswald);
   --font-body: var(--font-inter);
   --font-display: var(--font-playfair);
+
+  --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  /* Page gutter and section rhythm, shared by every section */
+  --gut: clamp(18px, 5vw, 80px);
+  --section-y: clamp(64px, 8vw, 110px);
+  --section-y-lg: clamp(72px, 9vw, 120px);
+  --hdr: 64px;
+  --ann: 37px;
+  /* Everything below the fixed header stack offsets by this */
+  --hdr-stack: calc(var(--hdr) + var(--ann));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --hdr: 76px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --hdr: 104px;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--color-hf-bg);
-  color: var(--color-hf-text);
+  background: var(--color-bone);
+  color: var(--color-ink);
   font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--color-navy);
+  color: var(--color-ink-invert);
+}
+
+/* ---- Type treatments ------------------------------------------------- */
+
+/* Condensed caps carry the streetwear voice on headlines */
+.h-display {
+  font-family: var(--font-heading), "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 0.94;
+}
+
+/* Wide-tracked caps for labels, nav and buttons — the premium tell */
+.caps {
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Sits above every section heading */
+.eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Buttons: hover wipes a panel up, never a colour fade ------------ */
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px;
+  padding: 16px 34px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  font-weight: 500;
+  transition: color 0.6s var(--ease-brand), border-color 0.6s var(--ease-brand);
+}
+
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateY(101%);
+  transition: transform 0.6s var(--ease-brand);
+}
+
+.pill:hover::before,
+.pill:focus-visible::before {
+  transform: translateY(0);
+}
+
+.pill-navy {
+  background: var(--color-navy);
+  color: var(--color-ink-invert);
+  border: 1px solid var(--color-navy);
+}
+.pill-navy::before {
+  background: var(--color-forest);
+}
+.pill-navy:hover,
+.pill-navy:focus-visible {
+  border-color: var(--color-forest);
+}
+
+.pill-outline {
+  background: transparent;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+}
+.pill-outline::before {
+  background: var(--color-navy);
+}
+.pill-outline:hover,
+.pill-outline:focus-visible {
+  color: var(--color-ink-invert);
+  border-color: var(--color-navy);
+}
+
+.pill-light {
+  background: transparent;
+  color: var(--color-ink-invert);
+  border: 1px solid rgba(243, 240, 234, 0.45);
+}
+.pill-light::before {
+  background: var(--color-ink-invert);
+}
+.pill-light:hover,
+.pill-light:focus-visible {
+  color: var(--color-navy);
+  border-color: var(--color-ink-invert);
+}
+
+/* Nav underline grows from the left */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 1px;
+  width: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-brand);
+}
+.nav-link:hover::after,
+.nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* ---- Scrims ---------------------------------------------------------- */
+
+/* Horizontal dim keeps left-aligned hero copy legible, right side opens up */
+.hero-scrim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(10, 24, 41, 0.82),
+      rgba(10, 24, 41, 0.58) 42%,
+      rgba(10, 24, 41, 0.24)
+    ),
+    linear-gradient(0deg, rgba(10, 24, 41, 0.52), rgba(10, 24, 41, 0) 38%);
+}
+
+@media (max-width: 767px) {
+  .hero-scrim::after {
+    background: linear-gradient(
+      0deg,
+      rgba(10, 24, 41, 0.9) 8%,
+      rgba(10, 24, 41, 0.55) 48%,
+      rgba(10, 24, 41, 0.42)
+    );
+  }
+}
+
+/* ---- Motion ---------------------------------------------------------- */
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--marquee-duration, 38s) linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marquee var(--marquee-duration, 38s) linear infinite reverse;
+}
+
+.marquee-host:hover .animate-marquee,
+.marquee-host:hover .animate-marquee-reverse {
+  animation-play-state: paused;
+}
+
+/* Hero headline lines slide up out of an overflow mask */
+@keyframes line-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.line-rise {
+  display: block;
+  animation: line-rise 1.4s var(--ease-brand) both;
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.hero-zoom {
+  animation: hero-zoom 2.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Sweeps a highlight across the 4=3 bar while a free slot is live */
+.deal-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(233, 226, 212, 0.7) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2.6s ease-in-out infinite;
 }
 
 .hide-scrollbar::-webkit-scrollbar {
@@ -36,20 +324,15 @@ body {
   scrollbar-width: none;
 }
 
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-.animate-marquee {
-  animation: marquee 25s linear infinite;
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(230, 57, 70, 0); }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .deal-shimmer,
+  .line-rise,
+  .hero-zoom {
+    animation: none;
+  }
 }

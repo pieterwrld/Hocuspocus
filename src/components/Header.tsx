@@ -1,178 +1,403 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { navigation, siteConfig, type NavItem } from "@/data/site";
+import { useCart } from "@/lib/cart";
+import {
+  CartIcon,
+  ChevronDown,
+  CloseIcon,
+  MenuIcon,
+  SearchIcon,
+} from "./Icons";
+import { SearchDrawer } from "./SearchDrawer";
+import { AnnouncementBar } from "./AnnouncementBar";
 
-const navItems = [
-  { label: 'NIEUW', href: '/collectie?cat=nieuw' },
-  { label: 'HEREN', href: '/collectie?cat=heren' },
-  { label: 'DAMES', href: '/collectie?cat=dames' },
-  { label: 'WINTERJASSEN', href: '/collectie?cat=winterjassen' },
-  { label: 'SCHOENEN', href: '/collectie?cat=schoenen-heren' },
-  { label: 'SALE', href: '/collectie?cat=sale' },
-];
+const EASE = [0.16, 1, 0.3, 1] as const;
 
-export default function Header() {
+export function Header() {
+  const pathname = usePathname();
+  const { count, cartIconRef, celebration } = useCart();
+
+  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cartCount] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const lastY = useRef(0);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      setHidden(y > 240 && y > lastY.current);
+      lastY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    setMenuOpen(false);
+    setOpenDropdown(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
   return (
-    <header
-      className={`sticky top-0 z-40 transition-all duration-500 ${
-        scrolled
-          ? 'bg-white/80 backdrop-blur-xl border-b border-hf-border shadow-sm'
-          : 'bg-white border-b border-hf-border'
-      }`}
-    >
-      <div className="max-w-[1440px] mx-auto px-4 md:px-12">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="lg:hidden relative w-10 h-10 flex flex-col items-center justify-center gap-1.5"
-            aria-label="Menu"
-          >
-            <motion.span
-              animate={menuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
-              className="block w-6 h-0.5 bg-hf-text origin-center"
-            />
-            <motion.span
-              animate={menuOpen ? { opacity: 0, x: -10 } : { opacity: 1, x: 0 }}
-              className="block w-6 h-0.5 bg-hf-text"
-            />
-            <motion.span
-              animate={menuOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
-              className="block w-6 h-0.5 bg-hf-text origin-center"
-            />
-          </button>
+    <>
+      <motion.header
+        animate={{ y: hidden && !menuOpen ? "-100%" : "0%" }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className={`fixed inset-x-0 top-0 z-50 bg-bone transition-shadow duration-500 ${
+          scrolled ? "shadow-[0_1px_0_rgba(19,41,63,0.12)]" : ""
+        }`}
+        onMouseLeave={() => setOpenDropdown(null)}
+      >
+        <AnnouncementBar />
 
-          {/* Logo */}
-          <Link href="/" className="relative group">
-            <h1 className="font-heading text-2xl md:text-3xl font-bold tracking-[0.15em] text-hf-text">
-              HOODFASH
-            </h1>
-            <div className="absolute -bottom-1 left-0 h-[2px] bg-hf-accent w-0 group-hover:w-full transition-all duration-300" />
-          </Link>
-
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="relative px-4 py-2 text-[13px] font-medium tracking-widest text-hf-text-secondary hover:text-hf-text transition-colors group"
-              >
-                {item.label}
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-[2px] bg-hf-accent group-hover:w-full transition-all duration-300" />
-                {item.label === 'SALE' && (
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-hf-accent rounded-full animate-pulse" />
-                )}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Right Icons */}
-          <div className="flex items-center gap-2 md:gap-3">
+        <div
+          className="mx-auto grid h-[var(--hdr)] max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-4"
+          style={{ paddingInline: "var(--gut)" }}
+        >
+          {/* Left: hamburger on mobile, nav on desktop */}
+          <div className="flex items-center">
             <button
-              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full hover:bg-hf-bg-soft transition-colors"
-              aria-label="Zoeken"
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Menu openen"
+              className="-ml-2 flex h-11 w-11 items-center justify-center xl:hidden"
             >
-              <svg className="w-5 h-5 text-hf-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-              </svg>
+              <MenuIcon className="h-5 w-5" />
             </button>
 
+            <nav className="hidden items-center gap-7 xl:flex">
+              {navigation.map((item) => (
+                <DesktopNavItem
+                  key={item.label}
+                  item={item}
+                  pathname={pathname}
+                  open={openDropdown === item.label}
+                  onOpen={() => setOpenDropdown(item.children ? item.label : null)}
+                />
+              ))}
+            </nav>
+          </div>
+
+          {/* Centre: wordmark */}
+          <Link href="/" className="flex items-center justify-center">
+            <Image
+              src={siteConfig.logo}
+              alt={siteConfig.name}
+              width={180}
+              height={40}
+              priority
+              unoptimized
+              className="h-7 w-auto object-contain md:h-8 xl:h-9"
+            />
+          </Link>
+
+          {/* Right: search + cart */}
+          <div className="flex items-center justify-end gap-1">
             <button
-              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full hover:bg-hf-bg-soft transition-colors"
-              aria-label="Verlanglijst"
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Zoeken"
+              className="flex h-11 w-11 items-center justify-center transition-colors hover:text-forest"
             >
-              <svg className="w-5 h-5 text-hf-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
-              </svg>
+              <SearchIcon className="h-5 w-5" />
             </button>
 
             <Link
               href="/cart"
-              className="relative flex items-center justify-center w-10 h-10 rounded-full hover:bg-hf-bg-soft transition-colors"
-              aria-label="Winkelwagen"
+              ref={cartIconRef as React.Ref<HTMLAnchorElement>}
+              aria-label={`Winkelwagen, ${count} artikelen`}
+              className="relative -mr-2 flex h-11 w-11 items-center justify-center transition-colors hover:text-forest"
             >
-              <svg className="w-5 h-5 text-hf-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-              </svg>
-              {cartCount > 0 && (
-                <motion.span
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-hf-accent text-white text-[10px] font-bold rounded-full flex items-center justify-center"
-                >
-                  {cartCount}
-                </motion.span>
-              )}
+              <motion.span
+                key={celebration}
+                animate={
+                  celebration > 0
+                    ? { scale: [1, 1.28, 0.94, 1], rotate: [0, -10, 8, 0] }
+                    : {}
+                }
+                transition={{ duration: 0.7, ease: EASE }}
+                className="block"
+              >
+                <CartIcon className="h-5 w-5" />
+              </motion.span>
+
+              <AnimatePresence>
+                {count > 0 && (
+                  <motion.span
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0, opacity: 0 }}
+                    transition={{ duration: 0.4, ease: EASE }}
+                    className="tabular absolute right-1 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-forest px-1 text-[10px] font-medium leading-none text-ink-invert"
+                  >
+                    {count}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </Link>
           </div>
         </div>
+
+        {/* Desktop dropdown panel */}
+        <AnimatePresence>
+          {openDropdown && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="absolute inset-x-0 top-full hidden border-t border-line bg-bone xl:block"
+            >
+              <div
+                className="mx-auto max-w-[1600px] py-10"
+                style={{ paddingInline: "var(--gut)" }}
+              >
+                <DropdownPanel
+                  item={navigation.find((n) => n.label === openDropdown)!}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.header>
+
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <SearchDrawer open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </>
+  );
+}
+
+function DesktopNavItem({
+  item,
+  pathname,
+  open,
+  onOpen,
+}: {
+  item: NavItem;
+  pathname: string;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return (
+    <div onMouseEnter={onOpen} onFocus={onOpen}>
+      <Link
+        href={item.href}
+        data-active={active || open}
+        className={`nav-link flex items-center gap-1.5 whitespace-nowrap py-2 text-[11.5px] uppercase tracking-[0.22em] transition-colors ${
+          item.highlight ? "text-clay" : "hover:text-forest"
+        }`}
+      >
+        {item.label}
+        {item.children && (
+          <ChevronDown
+            className={`h-3 w-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          />
+        )}
+      </Link>
+    </div>
+  );
+}
+
+function DropdownPanel({ item }: { item: NavItem }) {
+  if (!item.children) return null;
+  return (
+    <div className="grid grid-cols-4 gap-x-10 gap-y-8">
+      <div className="col-span-1">
+        <p className="eyebrow mb-3">{item.label}</p>
+        {item.subtitle && (
+          <p className="max-w-[26ch] text-[14px] text-ink-soft">{item.subtitle}</p>
+        )}
+        <Link
+          href={item.href}
+          className="nav-link mt-5 inline-block text-[11px] uppercase tracking-[0.26em]"
+        >
+          Bekijk alles
+        </Link>
       </div>
 
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-white lg:hidden"
-          >
-            <div className="flex items-center justify-between px-4 h-16 border-b border-hf-border">
-              <span className="font-heading text-2xl font-bold tracking-[0.15em] text-hf-text">
-                HOODFASH
-              </span>
-              <button
-                onClick={() => setMenuOpen(false)}
-                className="w-10 h-10 flex items-center justify-center"
-                aria-label="Sluiten"
-              >
-                <svg className="w-6 h-6 text-hf-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <nav className="flex flex-col px-6 pt-8">
-              {navItems.map((item, i) => (
-                <motion.div
-                  key={item.label}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                >
+      <div className="col-span-3 grid grid-cols-3 gap-x-10 gap-y-3">
+        {item.children.map((child) => (
+          <div key={child.label}>
+            <Link
+              href={child.href}
+              className="nav-link inline-block py-1 text-[12px] uppercase tracking-[0.18em] hover:text-forest"
+            >
+              {child.label}
+            </Link>
+            {child.children && (
+              <div className="mt-1 flex flex-col gap-1 pl-3">
+                {child.children.map((sub) => (
                   <Link
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    className="block py-4 text-2xl font-heading font-bold tracking-wider text-hf-text hover:text-hf-accent transition-colors border-b border-hf-border"
+                    key={sub.label}
+                    href={sub.href}
+                    className="text-[13px] text-ink-soft hover:text-forest"
                   >
-                    {item.label}
+                    {sub.label}
                   </Link>
-                </motion.div>
-              ))}
-            </nav>
-            <div className="px-6 mt-8">
-              <div className="bg-hf-accent/5 border border-hf-accent/20 rounded-2xl p-4 text-center">
-                <p className="font-heading font-bold text-hf-accent tracking-wider text-sm">
-                  4 HALEN = 3 BETALEN
-                </p>
-                <p className="text-xs text-hf-text-muted mt-1">December Deal — Hele collectie</p>
+                ))}
               </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ x: "-100%" }}
+          animate={{ x: 0 }}
+          exit={{ x: "-100%" }}
+          transition={{ duration: 0.6, ease: EASE }}
+          className="fixed inset-0 z-[60] grid grid-rows-[auto_1fr_auto] bg-ivory xl:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Hoofdmenu"
+        >
+          {/* The logo stays on screen while the menu is open */}
+          <div
+            className="flex h-[var(--hdr)] items-center justify-between border-b border-line"
+            style={{ paddingInline: "var(--gut)" }}
+          >
+            <Link href="/" onClick={onClose}>
+              <Image
+                src={siteConfig.logo}
+                alt={siteConfig.name}
+                width={180}
+                height={40}
+                unoptimized
+                className="h-7 w-auto object-contain"
+              />
+            </Link>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Menu sluiten"
+              className="-mr-2 flex h-11 w-11 items-center justify-center"
+            >
+              <CloseIcon className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div
+            className="overflow-y-auto py-2"
+            style={{ paddingInline: "var(--gut)" }}
+          >
+            {navigation.map((item) => {
+              const isOpen = expanded === item.label;
+              return (
+                <div key={item.label} className="border-b border-line">
+                  <div className="flex items-center">
+                    <Link
+                      href={item.href}
+                      onClick={onClose}
+                      className={`flex-1 py-5 ${item.highlight ? "text-clay" : ""}`}
+                    >
+                      <span className="block text-[clamp(20px,6vw,28px)] uppercase leading-none tracking-[0.12em]">
+                        {item.label}
+                      </span>
+                      {item.subtitle && (
+                        <small className="mt-1.5 block text-[13px] normal-case tracking-normal text-ink-muted">
+                          {item.subtitle}
+                        </small>
+                      )}
+                    </Link>
+
+                    {item.children && (
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(isOpen ? null : item.label)}
+                        aria-label={`${item.label} ${isOpen ? "inklappen" : "uitklappen"}`}
+                        aria-expanded={isOpen}
+                        className="flex h-11 w-11 items-center justify-center"
+                      >
+                        <ChevronDown
+                          className={`h-5 w-5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                    )}
+                  </div>
+
+                  <AnimatePresence initial={false}>
+                    {isOpen && item.children && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.45, ease: EASE }}
+                        className="overflow-hidden"
+                      >
+                        <div className="flex flex-col gap-0.5 pb-5 pl-1">
+                          {item.children.map((child) => (
+                            <Link
+                              key={child.label}
+                              href={child.href}
+                              onClick={onClose}
+                              className="py-2.5 text-[12px] uppercase tracking-[0.2em] text-ink-soft"
+                            >
+                              {child.label}
+                            </Link>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            className="border-t border-line py-5"
+            style={{ paddingInline: "var(--gut)" }}
+          >
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.26em] text-ink-muted">
+              <span className="text-trustpilot">★★★★★</span>
+              <span>
+                {siteConfig.trustpilotScore.toString().replace(".", ",")} ·{" "}
+                {siteConfig.trustpilotReviews} reviews
+              </span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+            <a
+              href={siteConfig.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pill pill-navy mt-4 w-full"
+            >
+              Stuur ons een appje
+            </a>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

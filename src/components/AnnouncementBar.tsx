@@ -1,33 +1,30 @@
-export default function AnnouncementBar() {
-  const items = [
-    { text: "4 HALEN = 3 BETALEN", accent: true },
-    { text: "GRATIS VERZENDING VANAF €100", accent: false },
-    { text: "DECEMBER DEAL", accent: true },
-    { text: "14 DAGEN RETOUR", accent: false },
-  ];
+import { announcements } from "@/data/site";
+
+/**
+ * Sits above the header and never stops moving. The list is rendered twice so
+ * the -50% translate in `.animate-marquee` loops seamlessly.
+ */
+export function AnnouncementBar() {
+  const track = [...announcements, ...announcements];
 
   return (
-    <div className="bg-hf-dark text-white text-[11px] font-medium py-2.5 overflow-hidden relative z-50">
-      <div className="flex whitespace-nowrap animate-marquee">
-        {Array.from({ length: 4 }).map((_, rep) =>
-          items.map((item, i) => (
-            <span
-              key={`${rep}-${i}`}
-              className="mx-6 inline-flex items-center gap-3"
-            >
-              <span className="w-1 h-1 rounded-full bg-white/30" />
-              <span
-                className={
-                  item.accent
-                    ? "text-hf-accent font-bold tracking-wider"
-                    : "text-white/70 tracking-wider"
-                }
-              >
-                {item.text}
-              </span>
+    <div className="marquee-host relative z-[55] overflow-hidden bg-navy-deep text-ink-invert">
+      <div
+        className="animate-marquee flex w-max items-center py-2.5"
+        style={{ "--marquee-duration": "42s" } as React.CSSProperties}
+      >
+        {track.map((text, i) => (
+          <span
+            key={i}
+            className="flex items-center whitespace-nowrap"
+            aria-hidden={i >= announcements.length}
+          >
+            <span className="px-6 text-[10px] uppercase tracking-[0.28em]">
+              {text}
             </span>
-          ))
-        )}
+            <span className="h-[5px] w-[5px] rotate-45 bg-camel-soft" />
+          </span>
+        ))}
       </div>
     </div>
   );

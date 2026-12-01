@@ -203,11 +203,11 @@ export function CartDrawer() {
               {/* Trust row */}
               <div className="grid grid-cols-2 gap-px border-b border-line bg-[color:var(--color-line)]">
                 <span className="flex items-center gap-2 bg-ivory px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-ink-soft">
-                  <TruckIcon className="h-4 w-4 shrink-0 text-forest" />
+                  <TruckIcon className="h-4 w-4 shrink-0 text-camel" />
                   Binnen 2 werkdagen thuis
                 </span>
                 <span className="flex items-center gap-2 bg-ivory px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-ink-soft">
-                  <CheckIcon className="h-4 w-4 shrink-0 text-forest" />
+                  <CheckIcon className="h-4 w-4 shrink-0 text-camel" />
                   10.000+ tevreden klanten
                 </span>
               </div>

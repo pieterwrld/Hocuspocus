@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { imageForHref, navigation, siteConfig, type NavItem } from "@/data/site";
 import { TrustpilotBadge } from "./TrustpilotBadge";
@@ -20,6 +20,7 @@ import {
 } from "./Icons";
 import { SearchDrawer } from "./SearchDrawer";
 import { AnnouncementBar } from "./AnnouncementBar";
+import { CountdownBar } from "./CountdownBar";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -39,6 +40,7 @@ const MENU_USPS = [
 
 export function Header() {
   const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
   const { count, cartIconRef, celebration } = useCart();
   const { openDrawer } = useCartDrawer();
 
@@ -70,9 +72,28 @@ export function Header() {
     };
   }, [menuOpen]);
 
+  // The header holds a marquee, the logo row and the countdown strip, and
+  // each can change height. Measuring the whole thing keeps the page offset
+  // and every `sticky` element below it honest.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const sync = () =>
+      root.style.setProperty("--hdr-stack", `${Math.round(el.offsetHeight)}px`);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--hdr-stack");
+    };
+  }, []);
+
   return (
     <>
       <header
+        ref={headerRef}
         className={`fixed inset-x-0 top-0 z-50 bg-bone transition-shadow duration-500 ${
           scrolled ? "shadow-[0_1px_0_rgba(19,41,63,0.12)]" : ""
         }`}
@@ -190,6 +211,9 @@ export function Header() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Under the header, not above it, and sticky along with it */}
+        <CountdownBar />
       </header>
 
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
@@ -447,7 +471,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   i > 0 ? "border-l border-line pl-4" : ""
                 }`}
               >
-                <usp.Icon className="mt-[2px] h-4 w-4 shrink-0 text-forest" />
+                <usp.Icon className="mt-[2px] h-4 w-4 shrink-0 text-camel" />
                 <span className="min-w-0">
                   <span className="font-condensed block text-[12px] font-bold uppercase tracking-[0.12em]">
                     {usp.title}

@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDiagonal } from "@/components/Icons";
-import { useMidnightCountdown } from "@/components/CountdownBar";
-
-const UNITS = ["dagen", "uur", "min", "sec"] as const;
+import { CountdownUnits } from "@/components/CountdownBar";
 
 /**
  * The campaign band between the shop grid and the category index. Bigger than
@@ -13,8 +11,6 @@ const UNITS = ["dagen", "uur", "min", "sec"] as const;
  * not only a clock.
  */
 export function CyberBand() {
-  const values = useMidnightCountdown();
-
   return (
     <section className="border-y border-ink/15 bg-camel text-ink">
       <motion.div
@@ -47,21 +43,7 @@ export function CyberBand() {
             <p className="font-condensed mb-2.5 text-[10px] uppercase tracking-[0.26em] text-ink/65 md:text-right">
               Eindigt over
             </p>
-            <div className="flex items-stretch gap-2" role="timer" aria-live="off">
-              {values.map((value, i) => (
-                <div
-                  key={UNITS[i]}
-                  className="flex min-w-[58px] flex-1 flex-col items-center justify-center gap-1 bg-navy px-2 py-2.5 sm:min-w-[66px] sm:py-3"
-                >
-                  <span className="h-display tabular text-[22px] leading-none text-ink-invert sm:text-[26px]">
-                    {value === null ? "--" : String(value).padStart(2, "0")}
-                  </span>
-                  <span className="font-condensed text-[9px] uppercase tracking-[0.18em] text-camel sm:text-[10px]">
-                    {UNITS[i]}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <CountdownUnits tone="onNeon" />
           </div>
 
           <Link

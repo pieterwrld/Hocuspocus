@@ -57,7 +57,9 @@
   --section-y: clamp(64px, 8vw, 110px);
   --section-y-lg: clamp(72px, 9vw, 120px);
   --hdr: 64px;
-  --ann: 37px;
+  /* The marquee plus the countdown strip. Only a first-paint estimate: the
+     header measures itself and overwrites --hdr-stack once mounted. */
+  --ann: 79px;
   /* Everything below the fixed header stack offsets by this */
   --hdr-stack: calc(var(--hdr) + var(--ann));
 }

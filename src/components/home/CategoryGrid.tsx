@@ -11,9 +11,9 @@ import { categoryTiles, imageForHref, type CategoryTile } from "@/data/site";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /**
- * A carousel of compact rows: a small photo beside the name, two rows deep,
- * six on screen at a time on a desktop. Arrows and a progress dash move it —
- * never dots.
+ * A carousel of category tiles: a large square photo with the name beneath.
+ * Two by two on a phone, six across on a desktop, moved by arrows and a
+ * progress dash — never dots.
  */
 export function CategoryGrid() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -74,7 +74,7 @@ export function CategoryGrid() {
         <div
           ref={trackRef}
           tabIndex={0}
-          className="hide-scrollbar grid snap-x snap-mandatory grid-flow-col grid-rows-2 gap-x-4 overflow-x-auto overscroll-x-contain auto-cols-[78%] sm:auto-cols-[46%] md:auto-cols-[calc(33.333%-11px)] lg:auto-cols-[calc(33.333%-11px)]"
+          className="hide-scrollbar grid snap-x snap-mandatory grid-flow-col grid-rows-2 gap-x-4 gap-y-6 overflow-x-auto overscroll-x-contain auto-cols-[calc(50%-8px)] sm:auto-cols-[calc(33.333%-11px)] lg:auto-cols-[calc(16.666%-14px)] lg:grid-rows-1"
         >
           {categoryTiles.map((tile) => (
             <CategoryRow key={tile.slug} tile={tile} />
@@ -122,22 +122,22 @@ function CategoryRow({ tile }: { tile: CategoryTile }) {
   return (
     <Link
       href={`/collectie/${tile.slug}`}
-      className="group flex min-h-16 snap-start items-center gap-3 border-b border-line py-2 pr-2 sm:gap-3.5 sm:py-2.5"
+      className="group flex snap-start flex-col gap-3"
     >
-      <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-[12px] border border-line bg-sand transition-colors duration-500 group-hover:border-line-strong sm:h-14 sm:w-14">
+      <span className="relative block aspect-square w-full overflow-hidden rounded-[16px] border border-line bg-sand transition-colors duration-500 group-hover:border-line-strong">
         {src && (
           <Image
             src={src}
             alt=""
             fill
-            sizes="56px"
+            sizes="(min-width: 1024px) 17vw, (min-width: 640px) 33vw, 50vw"
             unoptimized
             className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.06]"
           />
         )}
       </span>
 
-      <span className="font-condensed min-w-0 break-words text-[12px] uppercase leading-tight tracking-[0.1em] transition-colors duration-300 group-hover:text-forest sm:text-[13px] sm:tracking-[0.14em]">
+      <span className="font-condensed block break-words text-center text-[12px] font-semibold uppercase leading-tight tracking-[0.1em] transition-colors duration-300 group-hover:text-forest sm:text-[13px] sm:tracking-[0.12em]">
         {tile.label}
       </span>
     </Link>

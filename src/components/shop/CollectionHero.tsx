@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountdownBanner } from "@/components/CountdownBanner";
 
 interface CollectionHeroProps {
   title: string;
@@ -45,6 +46,10 @@ export function CollectionHero({ title, parent }: CollectionHeroProps) {
           </h1>
         </div>
       </div>
+
+      {/* The campaign banner sits directly under the black band, as it does
+          on the live shop */}
+      <CountdownBanner />
     </header>
   );
 }

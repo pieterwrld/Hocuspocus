@@ -184,7 +184,7 @@ export function QualitySection({ tone = "ivory" }: { tone?: Tone }) {
             transition={{ duration: 0.6, ease: EASE }}
             className={`flex flex-col gap-3 p-6 lg:p-7 ${CELL_BG[tone]}`}
           >
-            <Icon className="h-6 w-6 text-forest" />
+            <Icon className="h-6 w-6 text-camel" />
             <span className="text-[11px] uppercase leading-snug tracking-[0.2em]">
               {title}
             </span>

@@ -59,7 +59,7 @@ export function PaymentBadge({
     return (
       <div className={`flex items-center gap-2.5 ${className}`}>
         <ShieldCheck
-          className={`h-4 w-4 shrink-0 ${invert ? "text-camel-soft" : "text-forest"}`}
+          className={`h-4 w-4 shrink-0 ${invert ? "text-camel-soft" : "text-camel"}`}
         />
         <span
           className={`whitespace-nowrap text-[10px] uppercase tracking-[0.2em] ${
@@ -80,7 +80,7 @@ export function PaymentBadge({
       } ${className}`}
     >
       <ShieldCheck
-        className={`h-6 w-6 shrink-0 ${invert ? "text-camel-soft" : "text-forest"}`}
+        className={`h-6 w-6 shrink-0 ${invert ? "text-camel-soft" : "text-camel"}`}
       />
       <div className="min-w-0 flex-1">
         <p

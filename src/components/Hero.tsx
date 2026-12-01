@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
-import { heroSlides, siteConfig } from "@/data/site";
+import { heroSlides } from "@/data/site";
 import { ArrowDiagonal } from "./Icons";
-import { Stars, TrustpilotWordmark } from "./TrustpilotBadge";
+import { TrustpilotBadge } from "./TrustpilotBadge";
 import { COUNTDOWN_UNITS, useMidnightCountdown } from "./CountdownBar";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -153,30 +153,14 @@ export function Hero() {
             <AnimatePresence mode="wait">
               <motion.div key={index} className="flex flex-col items-start">
                 {/* Trustpilot badge sits above the headline */}
-                <motion.a
-                  href={siteConfig.trustpilotUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <motion.div
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 1.1, delay: 0.45, ease: EASE }}
-                  className="mb-7 inline-flex max-w-full items-center gap-2.5 border border-ink-invert/25 bg-navy-deep/40 px-3.5 py-2.5 backdrop-blur-sm"
+                  className="mb-7 max-w-full border border-ink-invert/25 bg-navy-deep/40 px-3.5 py-2.5 backdrop-blur-sm"
                 >
-                  <Stars className="h-[15px] sm:h-[17px]" />
-                  <span className="whitespace-nowrap text-[12px] text-ink-invert/80 sm:text-[13px]">
-                    <strong className="font-semibold text-ink-invert">
-                      Uitstekend{" "}
-                      <span className="tabular">
-                        {siteConfig.trustpilotScore.toFixed(1).replace(".", ",")}
-                      </span>
-                    </strong>
-                    <span className="hidden sm:inline">
-                      {" "}
-                      · {siteConfig.happyCustomers} tevreden klanten
-                    </span>
-                  </span>
-                  <TrustpilotWordmark invert className="h-[15px] sm:h-[17px]" />
-                </motion.a>
+                  <TrustpilotBadge size="xs" full invert />
+                </motion.div>
 
                 {/* Each line rises out of its own mask */}
                 <h1 className="h-display text-ink-invert [text-shadow:0_2px_24px_rgba(0,0,0,0.25)]">

@@ -8,6 +8,7 @@ import { WhatsAppBubble } from "@/components/WhatsAppBubble";
 import { FlyToCart } from "@/components/cart/FlyToCart";
 import { DealCelebration } from "@/components/cart/DealMeter";
 import { CartDrawer, CartDrawerProvider } from "@/components/cart/CartDrawer";
+import { DealPopup } from "@/components/DealPopup";
 
 const barlowCondensed = Barlow_Condensed({
   variable: "--font-condensed",
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <CartDrawer />
             <FlyToCart />
             <DealCelebration />
+            <DealPopup />
             <WhatsAppBubble />
           </CartDrawerProvider>
         </CartProvider>

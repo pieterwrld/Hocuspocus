@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Section } from "@/components/Section";
 import { ChevronLeft, ChevronRight, CheckIcon } from "@/components/Icons";
-import { Stars, TrustpilotBadge } from "@/components/TrustpilotBadge";
+import {
+  Stars,
+  TrustpilotBadge,
+  TrustpilotWordmark,
+} from "@/components/TrustpilotBadge";
 import { siteConfig, trustpilotReviews } from "@/data/site";
 
 /** Set just above the bulk of the review lengths, so a few clip as on the shop. */
@@ -103,14 +107,7 @@ export function Trustpilot({ compact, tone = "bone" }: TrustpilotProps) {
             reviews
           </span>
           <span className="h-9 w-px bg-[color:var(--color-line)]" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={siteConfig.trustpilotLogo}
-            alt="Trustpilot"
-            width={82}
-            height={20}
-            className="h-5 w-auto"
-          />
+          <TrustpilotWordmark className="text-[15px]" />
         </a>
       </header>
 

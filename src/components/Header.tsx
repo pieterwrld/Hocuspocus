@@ -227,31 +227,35 @@ function DropdownPanel({ item }: { item: NavItem }) {
         </Link>
       </div>
 
-      <div className="col-span-3 grid grid-cols-4 gap-x-6 gap-y-7">
+      {/* Compact rows: a small photo beside the name, never a big square */}
+      <div className="col-span-3 grid grid-cols-3 gap-x-5 gap-y-1">
         {item.children.map((child) => {
           const thumb = imageForHref(child.href);
           return (
             <div key={child.label}>
-              <Link href={child.href} className="group/tile block">
-                {thumb && (
-                  <div className="relative mb-2.5 aspect-square overflow-hidden rounded-[14px] bg-sand">
+              <Link
+                href={child.href}
+                className="group/tile flex items-center gap-3 py-1.5"
+              >
+                <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[12px] border border-line bg-sand transition-colors duration-500 group-hover/tile:border-line-strong">
+                  {thumb && (
                     <Image
                       src={thumb}
                       alt=""
                       fill
-                      sizes="160px"
+                      sizes="44px"
                       unoptimized
-                      className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover/tile:scale-105"
+                      className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover/tile:scale-[1.06]"
                     />
-                  </div>
-                )}
-                <span className="text-[11px] uppercase tracking-[0.18em] transition-colors group-hover/tile:text-forest">
+                  )}
+                </span>
+                <span className="min-w-0 text-[11px] uppercase leading-tight tracking-[0.16em] transition-colors group-hover/tile:text-forest">
                   {child.label}
                 </span>
               </Link>
 
               {child.children && (
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                <div className="mb-1 flex flex-wrap gap-x-3 gap-y-1 pl-14">
                   {child.children.map((sub) => (
                     <Link
                       key={sub.label}
@@ -362,7 +366,9 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                         transition={{ duration: 0.45, ease: EASE }}
                         className="overflow-hidden"
                       >
-                        <div className="grid grid-cols-3 gap-3 pb-6">
+                        {/* One column of short rows reads better on a phone
+                            than a grid of large squares */}
+                        <div className="flex flex-col pb-5">
                           {item.children.map((child) => {
                             const thumb = imageForHref(child.href);
                             return (
@@ -370,21 +376,21 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                                 key={child.label}
                                 href={child.href}
                                 onClick={onClose}
-                                className="block"
+                                className="group/row flex min-h-14 items-center gap-3 border-t border-line py-2"
                               >
-                                <span className="relative block aspect-square overflow-hidden rounded-[14px] bg-sand">
+                                <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[12px] border border-line bg-sand">
                                   {thumb && (
                                     <Image
                                       src={thumb}
                                       alt=""
                                       fill
-                                      sizes="120px"
+                                      sizes="44px"
                                       unoptimized
                                       className="object-cover"
                                     />
                                   )}
                                 </span>
-                                <span className="mt-2 block text-[10px] uppercase leading-tight tracking-[0.16em] text-ink-soft">
+                                <span className="min-w-0 text-[11px] uppercase leading-tight tracking-[0.16em] text-ink-soft">
                                   {child.label}
                                 </span>
                               </Link>

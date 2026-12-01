@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Section } from "@/components/Section";
 import { CheckIcon } from "@/components/Icons";
 import {
   getProductBySlug,
@@ -20,16 +19,41 @@ import { formatPrice, useCart } from "@/lib/cart";
  */
 const FEATURED_SLUG = "moncler-vezere-winterjas";
 
-const SELLING_POINTS = [
+const JACKET_POINTS = [
   "Gevuld met synthetisch dons",
-  "Hoge kraag tegen wind en regen",
+  "Hoge kraag tegen wind",
   "Rits met knoopsluiting",
-  "Regular fit, valt normaal",
+  "Regular fit",
 ];
+
+const GENERIC_POINTS = [
+  "Premium kwaliteit",
+  "Met de hand gecontroleerd",
+  "Draagt comfortabel",
+  "Regular fit",
+];
+
+const JACKET_CATEGORIES = [
+  "winterjassen",
+  "tussenjassen",
+  "zomerjassen",
+  "bodywarmers",
+  "winterjassen dames",
+];
+
+/** Jackets get the warmth copy, anything else a neutral set. */
+function pointsFor(product: Product): string[] {
+  const isJacket = product.categories.some((c) =>
+    JACKET_CATEGORIES.includes(c.toLowerCase())
+  );
+  return isJacket ? JACKET_POINTS : GENERIC_POINTS;
+}
 
 /** Never let a missing slug empty the section. */
 function resolveFeatured(): Product | null {
-  return getProductBySlug(FEATURED_SLUG) ?? getSaleProducts()[0] ?? products[0] ?? null;
+  return (
+    getProductBySlug(FEATURED_SLUG) ?? getSaleProducts()[0] ?? products[0] ?? null
+  );
 }
 
 export function DealOfTheWeek() {
@@ -38,12 +62,16 @@ export function DealOfTheWeek() {
   const frameRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [shot, setShot] = useState(0);
 
   if (!product) return null;
 
+  const images = [product.image, ...product.gallery].filter(Boolean);
+  const current = images[Math.min(shot, images.length - 1)] ?? product.image;
   const price = product.salePrice ?? product.regularPrice;
   const onSale = product.salePrice !== null;
   const saving = onSale ? product.regularPrice - price : 0;
+  const points = pointsFor(product);
 
   const handleAdd = () => {
     const chosen = size ?? (product.sizes.length === 1 ? product.sizes[0] : null);
@@ -56,68 +84,96 @@ export function DealOfTheWeek() {
   };
 
   return (
-    <Section tone="ivory">
-      <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
+    <section className="bg-navy text-ink-invert">
+      {/* No gutter and no gap: the two halves meet edge to edge */}
+      <div className="grid lg:grid-cols-2">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           ref={frameRef}
-          className="relative aspect-[4/5] overflow-hidden bg-sand"
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          className="relative aspect-square overflow-hidden bg-navy-soft lg:aspect-auto lg:min-h-[600px]"
         >
           <Image
-            src={product.image}
+            key={current}
+            src={current}
             alt={product.name}
             fill
-            sizes="(min-width: 1024px) 45vw, 100vw"
+            sizes="(min-width: 1024px) 50vw, 100vw"
             unoptimized
+            priority
             className="object-cover"
           />
-          <span className="absolute left-4 top-4 bg-camel px-3 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink">
+
+          <span className="absolute left-5 top-5 bg-camel px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink">
             Deal van de week
           </span>
+
+          {images.length > 1 && (
+            <div className="absolute bottom-5 left-5 flex items-center gap-1.5">
+              {images.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setShot(i)}
+                  aria-label={`Toon foto ${i + 1} van ${images.length}`}
+                  aria-current={i === shot}
+                  className="flex h-9 items-center px-0.5"
+                >
+                  <span
+                    className={`block h-[3px] transition-[width,background-color] duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${
+                      i === shot ? "w-9 bg-ink-invert" : "w-5 bg-ink-invert/40"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </motion.div>
 
-        <div className="flex flex-col items-start">
-          <p className="text-[11px] uppercase tracking-[0.26em] text-ink-muted">
-            {product.brand}
+        <div
+          className="flex flex-col justify-center py-12 lg:py-16"
+          style={{ paddingInline: "var(--gut)" }}
+        >
+          <p className="text-[11px] uppercase tracking-[0.26em] text-camel">
+            Cyber December deal van de week
           </p>
 
-          <h2 className="h-display mt-3 text-[clamp(26px,4vw,44px)]">
+          <h2 className="h-display mt-4 max-w-[16ch] text-[clamp(32px,4.6vw,62px)]">
             {product.name}
           </h2>
 
-          <div className="mt-5 flex flex-wrap items-baseline gap-3">
+          <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-3">
             {onSale && (
-              <span className="tabular text-[16px] text-ink-muted line-through">
+              <span className="tabular text-[17px] text-ink-invert/45 line-through">
                 {formatPrice(product.regularPrice)}
               </span>
             )}
-            <span className="tabular text-[26px] font-medium">
+            <span className="h-display tabular text-[clamp(30px,3.4vw,44px)]">
               {formatPrice(price)}
             </span>
             {saving > 0 && (
-              <span className="bg-camel-pale px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] text-ink">
+              <span className="bg-camel px-3 py-1.5 text-[12px] font-medium text-ink">
                 Je bespaart {formatPrice(saving)}
               </span>
             )}
           </div>
 
-          <ul className="mt-7 flex flex-col gap-2.5">
-            {SELLING_POINTS.map((point) => (
+          <ul className="mt-8 grid grid-cols-1 gap-x-8 gap-y-3 border-t border-line-dark pt-7 sm:grid-cols-2">
+            {points.map((point) => (
               <li
                 key={point}
-                className="flex items-start gap-2.5 text-[14px] text-ink-soft"
+                className="flex items-start gap-2.5 text-[14px] text-ink-invert/85"
               >
-                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-camel" />
                 {point}
               </li>
             ))}
           </ul>
 
-          <div className="mt-8 w-full">
-            <p className="mb-3 text-[11px] uppercase tracking-[0.22em] text-ink-muted">
+          <div className="mt-8 border-t border-line-dark pt-7">
+            <p className="mb-3 text-[11px] uppercase tracking-[0.22em] text-ink-invert/60">
               Kies je maat
             </p>
             <div className="flex flex-wrap gap-2">
@@ -132,8 +188,8 @@ export function DealOfTheWeek() {
                   aria-pressed={size === s}
                   className={`tabular flex h-11 min-w-11 items-center justify-center border px-3 text-[13px] transition-colors duration-300 ${
                     size === s
-                      ? "border-navy bg-navy text-ink-invert"
-                      : "border-line-strong hover:border-navy"
+                      ? "border-ink-invert bg-ink-invert text-ink"
+                      : "border-line-dark text-ink-invert hover:border-ink-invert"
                   }`}
                 >
                   {s}
@@ -141,31 +197,40 @@ export function DealOfTheWeek() {
               ))}
             </div>
             {error && (
-              <p className="mt-2.5 text-[13px] text-clay">Kies eerst een maat</p>
+              <p className="mt-2.5 text-[13px] text-camel">Kies eerst een maat</p>
             )}
           </div>
 
-          <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+            {/* White on black, so it cannot reuse the dark .btn-block */}
             <button
               type="button"
               onClick={handleAdd}
-              className="btn-block flex-1"
+              className="flex h-[60px] flex-1 items-center justify-center bg-ink-invert px-7 text-[12px] font-medium uppercase tracking-[0.26em] text-ink transition-colors duration-500 hover:bg-camel"
             >
               In winkelwagen
             </button>
             <Link
               href={`/product/${product.slug}`}
-              className="pill pill-outline justify-center sm:w-auto"
+              className="nav-link self-center text-[14px] text-ink-invert/80 hover:text-ink-invert"
             >
               Bekijk product
             </Link>
           </div>
 
-          <p className="mt-5 text-[13px] text-ink-muted">
-            Binnen 2 werkdagen thuis. Veilig betalen met iDEAL.
-          </p>
+          <div className="mt-7 flex flex-wrap gap-x-8 gap-y-2">
+            {["Binnen 2 werkdagen thuis", "Veilig betalen met iDEAL"].map((line) => (
+              <span
+                key={line}
+                className="flex items-center gap-2 text-[13px] text-ink-invert/65"
+              >
+                <CheckIcon className="h-4 w-4 shrink-0 text-camel" />
+                {line}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
-    </Section>
+    </section>
   );
 }

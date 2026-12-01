@@ -72,11 +72,11 @@ export function ProductCard({
             badge wins and "Nieuw" only shows when there is no sale. */}
         <div className="absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
           {onSale ? (
-            <span className="bg-camel px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink">
+            <span className="font-condensed bg-camel px-2 py-1 text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-ink sm:text-[9.5px]">
               Cyber December
             </span>
           ) : product.badge === "NIEUW" ? (
-            <span className="bg-navy px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink-invert">
+            <span className="font-condensed bg-navy px-2 py-1 text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-ink-invert sm:text-[9.5px]">
               Nieuw
             </span>
           ) : null}
@@ -93,7 +93,7 @@ export function ProductCard({
         {/* Quick-add slides up from under the frame on hover */}
         {product.inStock && (
           <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full bg-ivory/95 backdrop-blur-sm transition-transform duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-y-0 focus-within:translate-y-0 max-md:hidden">
-            <p className="px-4 pt-3 text-[10px] uppercase tracking-[0.26em] text-ink-muted">
+            <p className="font-condensed px-4 pt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">
               Direct toevoegen
             </p>
             <div className="flex flex-wrap gap-1.5 p-4 pt-2">
@@ -103,7 +103,7 @@ export function ProductCard({
                   type="button"
                   onClick={() => handleAdd(size)}
                   aria-label={`${product.name}, maat ${size}, toevoegen aan winkelwagen`}
-                  className="tabular flex h-9 min-w-9 items-center justify-center border border-line-strong px-2.5 text-[11px] transition-colors duration-300 hover:border-navy hover:bg-navy hover:text-ink-invert"
+                  className="tabular font-condensed flex h-9 min-w-9 items-center justify-center border border-line-strong px-2.5 text-[12px] font-bold transition-colors duration-300 hover:border-navy hover:bg-navy hover:text-ink-invert"
                 >
                   {justAdded === size ? (
                     <CheckIcon className="mx-auto h-3.5 w-3.5" />
@@ -118,22 +118,22 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-col gap-1 pt-3">
-        <p className="font-condensed text-[11px] uppercase tracking-[0.2em] text-ink-muted">
+        <p className="font-condensed text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
           {product.brand}
         </p>
-        <h3 className="font-condensed text-[13px] uppercase leading-snug tracking-[0.1em]">
+        <h3 className="font-condensed text-[14px] font-bold uppercase leading-snug tracking-[0.04em]">
           <Link href={`/product/${product.slug}`} className="hover:text-forest">
             {product.name}
           </Link>
         </h3>
         <div className="flex items-baseline gap-2 pt-0.5">
           {onSale && (
-            <span className="price text-[13px] text-ink-muted line-through">
+            <span className="price text-[14px] font-semibold text-ink-muted line-through">
               {formatPrice(product.regularPrice)}
             </span>
           )}
           <span
-            className={`price text-[15px] ${onSale ? "text-clay" : "text-ink"}`}
+            className={`price text-[17px] font-bold ${onSale ? "text-clay" : "text-ink"}`}
           >
             {formatPrice(price)}
           </span>
@@ -148,7 +148,7 @@ export function ProductCard({
                 type="button"
                 onClick={() => handleAdd(size)}
                 aria-label={`${product.name}, maat ${size}, toevoegen aan winkelwagen`}
-                className="tabular flex h-8 min-w-7 shrink-0 items-center justify-center border border-line px-1 text-[10px] leading-none transition-colors duration-300 active:bg-navy active:text-ink-invert"
+                className="tabular font-condensed flex h-8 min-w-7 shrink-0 items-center justify-center border border-line-strong px-1 text-[11px] font-bold leading-none transition-colors duration-300 active:bg-navy active:text-ink-invert"
               >
                 {justAdded === size ? (
                   <CheckIcon className="mx-auto h-2.5 w-2.5" />

@@ -249,7 +249,7 @@ export function Hero() {
       </motion.div>
 
       {/* Dot nav with a progress ring on the active slide */}
-      <div className="absolute inset-x-0 bottom-6 z-20 flex items-center justify-center gap-3">
+      <div className="absolute inset-x-0 bottom-6 z-20 flex items-center justify-center gap-1">
         {heroSlides.map((s, i) => {
           const active = i === index;
           return (
@@ -299,10 +299,6 @@ export function Hero() {
             </button>
           );
         })}
-
-        <span className="tabular ml-2 text-[10px] uppercase tracking-[0.24em] text-ink-invert/60">
-          {String(index + 1).padStart(2, "0")} / {String(heroSlides.length).padStart(2, "0")}
-        </span>
       </div>
     </section>
   );

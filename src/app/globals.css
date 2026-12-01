@@ -340,6 +340,38 @@ body {
   border-color: rgba(255, 255, 255, 0.72);
 }
 
+/* Frosted gallery arrow. A white glass would vanish on the studio cutouts,
+   which are shot on white, so the tint is dark with a light rim. */
+.glass-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-ink-invert);
+  background: rgba(10, 10, 10, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 6px 20px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color 0.4s var(--ease-brand),
+    border-color 0.4s var(--ease-brand),
+    opacity 0.4s var(--ease-brand);
+}
+
+.glass-arrow:hover:not(:disabled),
+.glass-arrow:focus-visible:not(:disabled) {
+  background: rgba(10, 10, 10, 0.52);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+.glass-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The campaign panel the headline's key line sits on */
 .hl-band {
   background-image: linear-gradient(

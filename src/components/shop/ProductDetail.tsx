@@ -111,6 +111,43 @@ function inGroup(product: Product, matches: string[]): boolean {
   });
 }
 
+/** Frosted previous / next, centred on the gallery frame. */
+function GalleryArrows({
+  active,
+  count,
+  goTo,
+}: {
+  active: number;
+  count: number;
+  goTo: (index: number) => void;
+}) {
+  if (count < 2) return null;
+  // Wrapping keeps both arrows live at the ends, so neither ever disappears
+  // mid-browse and leaves you wondering whether it is broken.
+  const step = (delta: number) => goTo((active + delta + count) % count);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => step(-1)}
+        aria-label="Vorige afbeelding"
+        className="glass-arrow absolute left-3 top-1/2 z-10 h-11 w-11 -translate-y-1/2 sm:left-4 sm:h-12 sm:w-12"
+      >
+        <ChevronLeft className="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => step(1)}
+        aria-label="Volgende afbeelding"
+        className="glass-arrow absolute right-3 top-1/2 z-10 h-11 w-11 -translate-y-1/2 sm:right-4 sm:h-12 sm:w-12"
+      >
+        <ChevronRight className="h-5 w-5" />
+      </button>
+    </>
+  );
+}
+
 interface ProductDetailProps {
   product: Product;
   related: Product[];
@@ -285,35 +322,18 @@ export function ProductDetail({
                 />
 
                 {discount !== null && discount > 0 && (
-                  <span className="absolute left-4 top-4 z-10 bg-camel px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink">
+                  <span className="font-condensed absolute left-4 top-4 z-10 bg-camel px-2 py-1 text-[9.5px] font-bold uppercase leading-none tracking-[0.1em] text-ink">
                     Cyber December
                   </span>
                 )}
 
                 {counter}
 
-                {images.length > 1 && (
-                  <div className="absolute bottom-3 left-3 z-10 flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => goTo(active - 1)}
-                      disabled={active === 0}
-                      aria-label="Vorige afbeelding"
-                      className="flex h-9 w-9 items-center justify-center bg-ivory/90 text-ink backdrop-blur-sm transition-colors duration-300 hover:bg-navy hover:text-ink-invert disabled:pointer-events-none disabled:opacity-40"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => goTo(active + 1)}
-                      disabled={active === images.length - 1}
-                      aria-label="Volgende afbeelding"
-                      className="flex h-9 w-9 items-center justify-center bg-ivory/90 text-ink backdrop-blur-sm transition-colors duration-300 hover:bg-navy hover:text-ink-invert disabled:pointer-events-none disabled:opacity-40"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+                <GalleryArrows
+                  active={active}
+                  count={images.length}
+                  goTo={goTo}
+                />
               </div>
             </div>
 
@@ -344,11 +364,17 @@ export function ProductDetail({
                 </div>
 
                 {discount !== null && discount > 0 && (
-                  <span className="absolute left-3 top-3 z-10 bg-camel px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink">
+                  <span className="font-condensed absolute left-3 top-3 z-10 bg-camel px-2 py-1 text-[9.5px] font-bold uppercase leading-none tracking-[0.1em] text-ink">
                     Cyber December
                   </span>
                 )}
                 {counter}
+
+                <GalleryArrows
+                  active={active}
+                  count={images.length}
+                  goTo={goTo}
+                />
               </div>
 
               <div className="hide-scrollbar mt-3 flex gap-2.5 overflow-x-auto">
@@ -388,7 +414,7 @@ export function ProductDetail({
             <TrustpilotBadge size="xs" full className="mb-6 self-start" />
 
             <p className="eyebrow">{product.brand}</p>
-            <h1 className="h-display mt-3 text-[clamp(26px,3.6vw,46px)]">
+            <h1 className="h-display mt-3 text-[clamp(26px,3.6vw,46px)] font-bold">
               {product.name}
             </h1>
 
@@ -399,7 +425,7 @@ export function ProductDetail({
                 </span>
               )}
               <span
-                className={`tabular text-[28px] font-medium ${onSale ? "text-clay" : "text-ink"}`}
+                className={`price text-[30px] font-bold ${onSale ? "text-clay" : "text-ink"}`}
               >
                 {formatPrice(price)}
               </span>
@@ -414,9 +440,9 @@ export function ProductDetail({
             <fieldset className="mt-9">
               <legend className="sr-only">Maat kiezen</legend>
               <div className="mb-4 flex items-center justify-between gap-4">
-                <span className="eyebrow">
+                <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.2em] text-ink">
                   Maat
-                  <span className="ml-3 normal-case tracking-normal text-ink-soft">
+                  <span className="ml-3 font-medium normal-case tracking-normal text-ink-soft">
                     {size ?? "Kies een optie"}
                   </span>
                 </span>
@@ -442,7 +468,7 @@ export function ProductDetail({
                       setSize(s);
                       setError(false);
                     }}
-                    className={`tabular min-w-14 border px-4 py-3 text-[12px] transition-colors duration-300 ${
+                    className={`tabular font-condensed min-w-14 border px-4 py-3 text-[14px] font-bold transition-colors duration-300 ${
                       size === s
                         ? "border-navy bg-navy text-ink-invert"
                         : error

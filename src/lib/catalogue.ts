@@ -68,10 +68,20 @@ async function build(): Promise<{ products: Product[]; live: boolean }> {
  * raw live list; the overrides are applied per request because the admin
  * panel busts its own cache, not this one.
  */
-const buildCached = unstable_cache(build, ["catalogue"], {
-  tags: ["catalogue"],
-  revalidate: Number(process.env.WOO_REVALIDATE ?? 900),
-});
+/**
+ * The deployment id is part of the key on purpose. Next's data cache
+ * outlives a deployment, so without it a change to *how* the catalogue is
+ * fetched — the sort order, say — stayed invisible until the old entry
+ * expired. Each deploy now starts from a clean namespace.
+ */
+const buildCached = unstable_cache(
+  build,
+  ["catalogue", process.env.VERCEL_DEPLOYMENT_ID ?? "local"],
+  {
+    tags: ["catalogue"],
+    revalidate: Number(process.env.WOO_REVALIDATE ?? 900),
+  }
+);
 
 export interface Catalogue {
   products: Product[];

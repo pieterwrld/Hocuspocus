@@ -275,7 +275,7 @@ export function CartView() {
               </p>
             )}
 
-            <button type="button" className="pill pill-navy mt-7 w-full">
+            <button type="button" className="btn-block mt-7 w-full">
               Afrekenen
             </button>
 

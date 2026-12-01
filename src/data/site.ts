@@ -20,6 +20,8 @@ export const siteConfig = {
   logoFooter: "https://hoodfash.com/wp-content/uploads/2026/04/Merkkleding-Logo-16.png",
   paymentIcons:
     "https://hoodfash.com/wp-content/uploads/2026/04/Payment_icons__2_-removebg-preview.png",
+  idealMark: "https://hoodfash.com/wp-content/uploads/2026/04/download-5.svg",
+  postnlMark: "https://hoodfash.com/wp-content/uploads/2026/11/postnl.png",
   whatsappNumber: "+31 6 44 99 94 98",
   whatsappUrl: "https://wa.me/31644999498",
   whatsappChannel: "https://whatsapp.com/channel/0029VbCftFvG8l5K9ZKtpW0G",

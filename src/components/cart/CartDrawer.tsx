@@ -468,7 +468,7 @@ export function CartDrawer() {
                 <Link
                   href="/cart"
                   onClick={closeDrawer}
-                  className="pill pill-navy w-full"
+                  className="btn-block w-full"
                 >
                   Afrekenen
                 </Link>

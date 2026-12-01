@@ -104,6 +104,14 @@ export function Trustpilot({ compact, tone = "bone" }: TrustpilotProps) {
             rel="noopener nofollow"
             className="flex flex-wrap items-center gap-x-3 gap-y-2"
           >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={siteConfig.trustpilotLogo}
+              alt="Trustpilot"
+              width={82}
+              height={20}
+              className="h-[18px] w-auto"
+            />
             <Stars className="h-[18px]" />
             <span className="text-[13px] text-ink-soft">
               <strong className="font-semibold text-ink">Uitstekend</strong> ·

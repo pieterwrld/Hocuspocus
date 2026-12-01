@@ -196,6 +196,68 @@ body {
   border-color: var(--color-ink-invert);
 }
 
+/* Square primary action, for the add-to-cart button */
+.btn-block {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0;
+  padding: 20px 28px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  font-weight: 500;
+  background: var(--color-navy);
+  color: var(--color-ink-invert);
+  border: 1px solid var(--color-navy);
+  transition: background-color 0.5s var(--ease-brand);
+}
+
+.btn-block:hover:not(:disabled) {
+  background: var(--color-navy-soft);
+}
+
+.btn-block:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* A highlight sweeps across the button so it keeps catching the eye */
+.btn-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(243, 240, 234, 0.22) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: btn-sheen 3.4s ease-in-out infinite;
+}
+
+.btn-block:disabled::after {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes btn-sheen {
+  0% {
+    background-position: 180% 0;
+  }
+  55%,
+  100% {
+    background-position: -80% 0;
+  }
+}
+
 /* Nav underline grows from the left */
 .nav-link {
   position: relative;
@@ -334,7 +396,8 @@ body {
   .animate-marquee-reverse,
   .deal-shimmer,
   .line-rise,
-  .hero-zoom {
+  .hero-zoom,
+  .btn-block::after {
     animation: none;
   }
 }

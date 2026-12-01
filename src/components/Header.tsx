@@ -334,13 +334,13 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <Link
                       href={item.href}
                       onClick={onClose}
-                      className={`flex-1 py-5 ${item.highlight ? "text-clay" : ""}`}
+                      className={`flex-1 py-3.5 ${item.highlight ? "text-clay" : ""}`}
                     >
-                      <span className="block text-[clamp(20px,6vw,28px)] uppercase leading-none tracking-[0.12em]">
+                      <span className="block text-[clamp(15px,4.2vw,19px)] uppercase leading-none tracking-[0.16em]">
                         {item.label}
                       </span>
                       {item.subtitle && (
-                        <small className="mt-1.5 block text-[13px] normal-case tracking-normal text-ink-muted">
+                        <small className="mt-1 block text-[12px] normal-case tracking-normal text-ink-muted">
                           {item.subtitle}
                         </small>
                       )}

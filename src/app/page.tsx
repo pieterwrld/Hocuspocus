@@ -8,7 +8,6 @@ import { EditorialBanner } from "@/components/home/EditorialBanner";
 import { BrandStrip } from "@/components/home/BrandStrip";
 import { Trustpilot } from "@/components/home/Trustpilot";
 import { StorySection } from "@/components/home/StorySection";
-import { WhatsAppCta } from "@/components/home/WhatsAppCta";
 import {
   getNewProducts,
   getProductsByCategory,
@@ -87,8 +86,6 @@ export default function HomePage() {
       />
 
       <StorySection />
-
-      <WhatsAppCta />
     </>
   );
 }

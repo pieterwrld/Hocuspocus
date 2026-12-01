@@ -164,3 +164,95 @@ export async function getCart(token: string): Promise<StoreResult<StoreCart>> {
     token: res.token ?? token,
   };
 }
+
+export interface Address {
+  first_name: string;
+  last_name: string;
+  address_1: string;
+  address_2?: string;
+  city: string;
+  postcode: string;
+  country: string;
+  email?: string;
+  phone?: string;
+}
+
+/**
+ * Tells the shop who is buying, which is what makes it work out shipping
+ * and tax. Woo recalculates the totals, so the figures we show are always
+ * its own rather than a second set we maintain here.
+ */
+export async function updateCustomer(
+  token: string,
+  billing: Address,
+  shipping?: Address
+): Promise<StoreResult<StoreCart>> {
+  const res = await storeFetch<RawCart>("/cart/update-customer", {
+    method: "POST",
+    token,
+    body: JSON.stringify({
+      billing_address: billing,
+      shipping_address: shipping ?? billing,
+    }),
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, token: res.token, code: res.code, error: res.error };
+  }
+  return {
+    ok: true,
+    data: shape(res.data, res.token ?? token),
+    token: res.token ?? token,
+  };
+}
+
+export interface PlacedOrder {
+  orderId: number;
+  status: string;
+  /** Where the customer finishes paying — the bank's iDEAL page. */
+  redirectUrl: string | null;
+  paymentStatus: string;
+}
+
+/**
+ * Places the order and hands back where to send the customer to pay.
+ *
+ * This is the same endpoint WooCommerce's own block checkout posts to, so
+ * the gateway, the stock check, the coupons and the shop's own rules all
+ * run exactly as they do today.
+ */
+export async function placeOrder(
+  token: string,
+  billing: Address,
+  paymentMethod: string,
+  note?: string
+): Promise<StoreResult<PlacedOrder>> {
+  const res = await storeFetch<{
+    order_id: number;
+    status: string;
+    payment_result?: { payment_status?: string; redirect_url?: string };
+  }>("/checkout", {
+    method: "POST",
+    token,
+    body: JSON.stringify({
+      billing_address: billing,
+      shipping_address: billing,
+      customer_note: note ?? "",
+      payment_method: paymentMethod,
+      payment_data: [],
+    }),
+  });
+
+  if (!res.ok || !res.data) {
+    return { ok: false, code: res.code, error: res.error };
+  }
+
+  return {
+    ok: true,
+    data: {
+      orderId: res.data.order_id,
+      status: res.data.status,
+      redirectUrl: res.data.payment_result?.redirect_url ?? null,
+      paymentStatus: res.data.payment_result?.payment_status ?? "unknown",
+    },
+  };
+}

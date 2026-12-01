@@ -99,7 +99,9 @@ export function CategoryGrid() {
         </div>
 
         {/* Dashes, never dots — the active page stretches and darkens */}
-        <div className="mt-7 flex items-center justify-between gap-4">
+        {/* Controls stay left on mobile so the floating WhatsApp button,
+            fixed to the bottom-right, cannot sit on top of the arrows. */}
+        <div className="mt-7 flex items-center gap-4 md:justify-between">
           <div className="flex items-center gap-2">
             {pages.map((_, i) => (
               <button

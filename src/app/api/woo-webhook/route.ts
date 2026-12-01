@@ -31,6 +31,17 @@ function verify(raw: string, signature: string | null, secret: string): boolean 
 }
 
 export async function POST(request: Request) {
+  const raw = await request.text();
+  const topic = request.headers.get("x-wc-webhook-topic") ?? "ping";
+
+  // WooCommerce pings on save, and some versions send that ping unsigned.
+  // An empty body carries no instruction and causes no work, so answering
+  // it plainly costs nothing — and refusing it would have WooCommerce log
+  // a failed delivery and, after a few, switch the webhook off by itself.
+  if (!raw.trim()) {
+    return NextResponse.json({ ok: true, topic: "ping" });
+  }
+
   const secret = process.env.WOO_WEBHOOK_SECRET;
   if (!secret) {
     return NextResponse.json(
@@ -39,16 +50,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const raw = await request.text();
-
+  // Anything that actually drops the cache must be signed: the endpoint is
+  // public, so an unsigned caller could otherwise force a refetch at will
+  // and stampede the live shop.
   if (!verify(raw, request.headers.get("x-wc-webhook-signature"), secret)) {
     return NextResponse.json({ error: "Ongeldige handtekening." }, { status: 401 });
   }
-
-  // WooCommerce pings the endpoint with an empty body when the webhook is
-  // created. Answering 200 is what marks it active.
-  const topic = request.headers.get("x-wc-webhook-topic") ?? "ping";
-  if (!raw.trim()) return NextResponse.json({ ok: true, topic: "ping" });
 
   updateTag("catalogue");
 

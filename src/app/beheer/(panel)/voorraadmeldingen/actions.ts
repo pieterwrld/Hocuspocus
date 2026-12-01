@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { readStockAlerts, saveStockAlerts } from "@/lib/stockAlerts";
-import { hasMailer, sendBackInStockMail } from "@/lib/mail";
+import { hasMailer, mailerName, sendBackInStockMail, sendMail } from "@/lib/mail";
 
 export interface NotifyResult {
   ok: boolean;
@@ -67,4 +67,34 @@ export async function notifyProduct(
         ? `${sent.size} mail${sent.size === 1 ? "" : "s"} verstuurd.`
         : `${sent.size} verstuurd, ${failed} mislukt.`,
   };
+}
+
+/** Proves the mail provider and the DNS behind it actually work. */
+export async function sendTestMail(
+  _prev: NotifyResult | null,
+  formData: FormData
+): Promise<NotifyResult> {
+  const to = String(formData.get("to") ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
+    return { ok: false, message: "Vul een geldig e-mailadres in." };
+  }
+
+  if (!hasMailer()) {
+    return {
+      ok: false,
+      message:
+        "Geen mailsleutel ingesteld. Zet BREVO_API_KEY (of SMTP2GO_API_KEY) en MAIL_FROM in de omgeving.",
+    };
+  }
+
+  const result = await sendMail({
+    to,
+    subject: "Testmail van HOODFASH",
+    html: `<p>Deze testmail is verstuurd via <strong>${mailerName()}</strong>.</p>
+<p>Komt hij aan en staat hij niet in spam, dan zijn de voorraadmeldingen klaar voor gebruik.</p>`,
+  });
+
+  return result.sent
+    ? { ok: true, message: `Testmail verstuurd via ${mailerName()}.` }
+    : { ok: false, message: result.error ?? "Versturen mislukt." };
 }

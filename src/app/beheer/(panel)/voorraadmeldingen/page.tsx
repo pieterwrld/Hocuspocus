@@ -1,7 +1,8 @@
 import { hasBlobStore, readStockAlerts, type StockAlert } from "@/lib/stockAlerts";
-import { hasMailer } from "@/lib/mail";
+import { hasMailer, mailerName } from "@/lib/mail";
 import { Card, Notice, PageHead } from "../../ui";
 import { NotifyButton } from "./NotifyButton";
+import { TestMail } from "./TestMail";
 
 export const dynamic = "force-dynamic";
 
@@ -70,12 +71,19 @@ export default async function VoorraadmeldingenPage() {
       {hasBlobStore() && !hasMailer() && (
         <div className="mb-6">
           <Notice>
-            Aanmeldingen worden bewaard, maar er kan nog geen mail uit: zet
-            RESEND_API_KEY en MAIL_FROM in de omgeving. Tot die tijd kun je
-            iedereen handmatig mailen via de adressen hieronder.
+            Aanmeldingen worden bewaard, maar er kan nog geen mail uit. Zet
+            BREVO_API_KEY (of SMTP2GO_API_KEY) en MAIL_FROM in de omgeving.
+            Tot die tijd kun je iedereen handmatig mailen via de adressen
+            hieronder.
           </Notice>
         </div>
       )}
+
+      <div className="mb-5">
+        <Card title="Mail" description="Controleer de verzending">
+          <TestMail provider={mailerName()} />
+        </Card>
+      </div>
 
       <div className="flex flex-col gap-5">
         <Card

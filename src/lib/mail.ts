@@ -1,16 +1,39 @@
 import "server-only";
 
 /**
- * A thin Resend client over plain fetch, so the shop gains mail without a
- * dependency. Nothing here throws at the caller: when no key is configured
- * every send is a no-op and the surrounding feature carries on, because the
- * signup itself is already stored.
+ * Transactional mail over plain fetch, so the shop gains mail without a
+ * dependency and without holding an SMTP connection open from a serverless
+ * function — which is why every provider here is called over its REST API.
+ *
+ * Whichever key is configured wins, in this order: Brevo, SMTP2GO, Resend.
+ * With none of them set every send is a quiet no-op and the surrounding
+ * feature carries on, because the signup itself is already stored.
  */
 
-const API = "https://api.resend.com/emails";
+type Provider = "brevo" | "smtp2go" | "resend";
 
-export const hasMailer = () =>
-  Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
+function provider(): Provider | null {
+  if (process.env.BREVO_API_KEY) return "brevo";
+  if (process.env.SMTP2GO_API_KEY) return "smtp2go";
+  if (process.env.RESEND_API_KEY) return "resend";
+  return null;
+}
+
+export const hasMailer = () => Boolean(provider() && process.env.MAIL_FROM);
+
+/** The provider in use, for the admin panel to show. */
+export const mailerName = () => provider();
+
+/** `MAIL_FROM` takes either "info@shop.nl" or "HOODFASH <info@shop.nl>". */
+function parseFrom(): { email: string; name?: string } {
+  const raw = (process.env.MAIL_FROM ?? "").trim();
+  const match = raw.match(/^(.*?)\s*<([^>]+)>$/);
+  if (match) {
+    const name = match[1].replace(/^"|"$/g, "").trim();
+    return { email: match[2].trim(), name: name || undefined };
+  }
+  return { email: raw, name: process.env.MAIL_FROM_NAME || undefined };
+}
 
 interface SendArgs {
   to: string;
@@ -25,28 +48,91 @@ export async function sendMail({
   html,
   replyTo,
 }: SendArgs): Promise<{ sent: boolean; error?: string }> {
-  if (!hasMailer()) return { sent: false, error: "Geen mailsleutel ingesteld." };
+  const which = provider();
+  if (!which || !process.env.MAIL_FROM) {
+    return { sent: false, error: "Geen mailsleutel ingesteld." };
+  }
+
+  const from = parseFrom();
+  // Replies should land in the shop's own inbox, not bounce off the sender.
+  const reply = replyTo ?? process.env.MAIL_REPLY_TO ?? from.email;
+
+  let url: string;
+  let headers: Record<string, string>;
+  let body: unknown;
+
+  if (which === "brevo") {
+    url = "https://api.brevo.com/v3/smtp/email";
+    headers = {
+      "api-key": process.env.BREVO_API_KEY as string,
+      "content-type": "application/json",
+      accept: "application/json",
+    };
+    body = {
+      sender: { email: from.email, ...(from.name ? { name: from.name } : {}) },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      replyTo: { email: reply },
+    };
+  } else if (which === "smtp2go") {
+    url = "https://api.smtp2go.com/v3/email/send";
+    headers = {
+      "X-Smtp2go-Api-Key": process.env.SMTP2GO_API_KEY as string,
+      "content-type": "application/json",
+      accept: "application/json",
+    };
+    body = {
+      sender: from.name ? `${from.name} <${from.email}>` : from.email,
+      to: [to],
+      subject,
+      html_body: html,
+      custom_headers: [{ header: "Reply-To", value: reply }],
+    };
+  } else {
+    url = "https://api.resend.com/emails";
+    headers = {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    };
+    body = {
+      from: from.name ? `${from.name} <${from.email}>` : from.email,
+      to: [to],
+      subject,
+      html,
+      reply_to: reply,
+    };
+  }
 
   try {
-    const res = await fetch(API, {
+    const res = await fetch(url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: process.env.MAIL_FROM,
-        to: [to],
-        subject,
-        html,
-        ...(replyTo ? { reply_to: replyTo } : {}),
-      }),
+      headers,
+      body: JSON.stringify(body),
+      cache: "no-store",
     });
 
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      return { sent: false, error: detail.slice(0, 300) || `HTTP ${res.status}` };
+      return {
+        sent: false,
+        error: `${which}: ${detail.slice(0, 300) || `HTTP ${res.status}`}`,
+      };
     }
+
+    // SMTP2GO answers 200 with a failures array rather than an error status.
+    if (which === "smtp2go") {
+      const payload = (await res.json().catch(() => null)) as {
+        data?: { succeeded?: number; failures?: unknown[] };
+      } | null;
+      if (payload?.data && (payload.data.succeeded ?? 0) < 1) {
+        return {
+          sent: false,
+          error: `smtp2go: ${JSON.stringify(payload.data.failures ?? []).slice(0, 300)}`,
+        };
+      }
+    }
+
     return { sent: true };
   } catch (error) {
     return { sent: false, error: String(error).slice(0, 300) };

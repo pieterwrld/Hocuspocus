@@ -17,7 +17,6 @@ export const siteConfig = {
   name: "HOODFASH",
   tagline: "Premium Designer Kleding",
   logo: "https://hoodfash.com/wp-content/uploads/2026/08/Header-Logo-18.png",
-  logoFooter: "https://hoodfash.com/wp-content/uploads/2026/04/Merkkleding-Logo-16.png",
   paymentIcons:
     "https://hoodfash.com/wp-content/uploads/2026/04/Payment_icons__2_-removebg-preview.png",
   idealMark: "https://hoodfash.com/wp-content/uploads/2026/04/download-5.svg",

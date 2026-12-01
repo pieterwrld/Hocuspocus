@@ -50,13 +50,15 @@ export function Footer() {
 
           <div className="grid gap-12 py-14 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:gap-10">
             <div className="flex flex-col items-start gap-6">
+              {/* The wordmark is dark artwork, so it is flattened to pure
+                  white to read against the navy footer. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={siteConfig.logoFooter}
+                src={siteConfig.logo}
                 alt={siteConfig.name}
                 width={190}
                 height={44}
-                className="h-11 w-auto"
+                className="h-11 w-auto [filter:brightness(0)_invert(1)]"
               />
               <p className="text-[11px] uppercase tracking-[0.26em] text-ink-invert/60">
                 {siteConfig.tagline}

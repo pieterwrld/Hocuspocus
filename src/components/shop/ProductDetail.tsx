@@ -16,7 +16,8 @@ import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeader } from "@/components/Section";
 import { Trustpilot } from "@/components/home/Trustpilot";
 import { QualitySection } from "@/components/home/QualitySection";
-import { SizeChartModal } from "@/components/shop/SizeChartModal";
+import { SizeAdvisor } from "@/components/shop/SizeAdvisor";
+import { slugifyCategory } from "@/data/sizeAdvice";
 import type { SizeChart } from "@/lib/content";
 import {
   ChatIcon,
@@ -167,6 +168,11 @@ export function ProductDetail({
     }
     return list;
   }, [product]);
+
+  const categorySlugs = useMemo(
+    () => product.categories.map(slugifyCategory),
+    [product.categories]
+  );
 
   const specCategory =
     product.categories.find((c) => !MERCH_TAGS.has(c)) ?? product.categories[0];
@@ -452,16 +458,16 @@ export function ProductDetail({
                     {size ?? "Kies een optie"}
                   </span>
                 </span>
-                {sizeChart ? (
-                  <SizeChartModal chart={sizeChart} />
-                ) : (
-                  <Link
-                    href="/maattabel"
-                    className="nav-link shrink-0 text-[10.5px] uppercase tracking-[0.2em] text-ink-muted"
-                  >
-                    Maattabel
-                  </Link>
-                )}
+                <SizeAdvisor
+                  categorySlugs={categorySlugs}
+                  chart={sizeChart}
+                  onPick={(advised) => {
+                    if (product.sizes.includes(advised)) {
+                      setSize(advised);
+                      setError(false);
+                    }
+                  }}
+                />
               </div>
 
               <div className="flex flex-wrap gap-2">

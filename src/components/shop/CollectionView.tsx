@@ -177,16 +177,9 @@ export function CollectionView({
       {/* Sticky controls ride just under the fixed header */}
       <div className="sticky top-[var(--hdr-stack)] z-30 border-b border-line bg-ivory/90 backdrop-blur-md">
         <div
-          className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 py-4"
+          className="mx-auto flex w-full max-w-[1600px] items-center justify-end gap-4 py-4"
           style={{ paddingInline: "var(--gut)" }}
         >
-          <p className="text-[11px] uppercase tracking-[0.26em] text-ink-muted">
-            <span className="tabular font-medium text-ink">
-              {filtered.length}
-            </span>{" "}
-            {filtered.length === 1 ? "product" : "producten"}
-          </p>
-
           <div className="flex items-center gap-2 sm:gap-4">
             <button
               type="button"

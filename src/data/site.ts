@@ -94,7 +94,6 @@ export const navigation: NavItem[] = [
 ];
 
 export interface HeroSlideV2 {
-  eyebrow: string;
   /** Each entry is rendered as its own masked line that rises into view. */
   lines: string[];
   lead?: string;
@@ -106,7 +105,6 @@ export interface HeroSlideV2 {
 
 export const heroSlides: HeroSlideV2[] = [
   {
-    eyebrow: "December deal",
     lines: ["4 Halen", "3 Betalen"],
     lead: "Op de hele collectie. Het goedkoopste artikel gaat er automatisch gratis af.",
     image: "https://hoodfash.com/wp-content/uploads/2026/10/Moody-Canal-Walk-at-Dusk.png",
@@ -119,7 +117,6 @@ export const heroSlides: HeroSlideV2[] = [
     ],
   },
   {
-    eyebrow: "Hoodfash, Nr.1 in kwaliteit",
     lines: ["De nieuwste", "collecties"],
     lead: "Elke week nieuwe binnenkomers van de merken waar het om draait.",
     image:
@@ -132,7 +129,6 @@ export const heroSlides: HeroSlideV2[] = [
     ],
   },
   {
-    eyebrow: "Nr.1 in kwaliteit",
     lines: ["De beste kleding,", "scherpste prijzen"],
     lead: "Premium designer kleding, binnen twee werkdagen bij je thuis.",
     image:

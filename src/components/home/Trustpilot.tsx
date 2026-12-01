@@ -96,8 +96,11 @@ export function Trustpilot({ compact, tone = "bone" }: TrustpilotProps) {
           <span className="h-display text-[clamp(34px,5vw,52px)] leading-none">
             {score}
           </span>
-          <span className="text-[10px] uppercase tracking-[0.22em] text-ink-muted">
+          <span className="text-[10px] uppercase leading-snug tracking-[0.22em] text-ink-muted">
             van de 5
+            <br />
+            <span className="tabular">{siteConfig.trustpilotReviews}</span>{" "}
+            reviews
           </span>
           <span className="h-9 w-px bg-[color:var(--color-line)]" />
           {/* eslint-disable-next-line @next/next/no-img-element */}

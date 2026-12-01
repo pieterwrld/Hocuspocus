@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
+  ChevronDown,
   iconMap,
   InstagramIcon,
   SnapchatIcon,
@@ -99,21 +100,7 @@ export function Footer() {
             </div>
 
             {footerColumns.map((column) => (
-              <nav key={column.title} className="flex flex-col gap-5">
-                <h2 className="eyebrow text-ink-invert/50">{column.title}</h2>
-                <ul className="flex flex-col gap-1">
-                  {column.links.map((link) => (
-                    <li key={link.href + link.label}>
-                      <Link
-                        href={link.href}
-                        className="nav-link inline-flex min-h-9 items-center text-[13.5px] text-ink-invert/75 hover:text-ink-invert"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+              <FooterColumn key={column.title} column={column} />
             ))}
           </div>
 
@@ -126,6 +113,50 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * Collapsed on a phone, open on desktop, as on the live shop.
+ *
+ * Built on native `details` so it still works without JavaScript. From `lg`
+ * the summary is hidden and the panel is forced visible, which author CSS is
+ * allowed to do even while the element is closed.
+ */
+function FooterColumn({
+  column,
+}: {
+  column: (typeof footerColumns)[number];
+}) {
+  return (
+    <details className="group border-b border-line-dark lg:border-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-4 marker:content-none lg:hidden">
+        <span className="text-[11px] uppercase tracking-[0.3em] text-ink-invert/50">
+          {column.title}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-ink-invert/50 transition-transform duration-300 [details[open]_&]:rotate-180" />
+      </summary>
+
+      <h2 className="hidden text-[11px] uppercase tracking-[0.3em] text-ink-invert/50 lg:mb-5 lg:block">
+        {column.title}
+      </h2>
+
+      {/* Only forced open from lg: below that the element's own state rules. */}
+      <nav className="pb-3 lg:!block lg:pb-0">
+        <ul className="flex flex-col gap-1">
+          {column.links.map((link) => (
+            <li key={link.href + link.label}>
+              <Link
+                href={link.href}
+                className="nav-link inline-flex min-h-9 items-center text-[13.5px] text-ink-invert/75 hover:text-ink-invert"
+              >
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </details>
   );
 }
 

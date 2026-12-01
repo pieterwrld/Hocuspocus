@@ -194,15 +194,6 @@ export function Hero() {
                   </span>
                 </motion.a>
 
-                <motion.p
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1.1, delay: 0.5, ease: EASE }}
-                  className="eyebrow mb-5 text-ink-invert/70"
-                >
-                  {slide.eyebrow}
-                </motion.p>
-
                 {/* Each line rises out of its own mask */}
                 <h1 className="h-display text-ink-invert [text-shadow:0_2px_24px_rgba(0,0,0,0.25)]">
                   {slide.lines.map((line, i) => (

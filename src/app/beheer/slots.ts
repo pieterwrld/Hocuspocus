@@ -40,11 +40,6 @@ const heroTextGroups: TextGroup[] = heroSlides.map((slide, i) => ({
   description: "De bovenste banner. De twee regels vormen samen de kop.",
   slots: [
     {
-      id: `home.hero.${i}.eyebrow`,
-      label: "Bovenschrift",
-      fallback: slide.eyebrow,
-    },
-    {
       id: `home.hero.${i}.line1`,
       label: "Kop, regel 1",
       fallback: slide.lines[0] ?? "",

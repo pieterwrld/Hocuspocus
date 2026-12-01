@@ -115,3 +115,21 @@ export async function setProductStock(
   if (result.ok) updateTag("catalogue");
   return result;
 }
+
+export interface WooGateway {
+  id: string;
+  title: string;
+  description: string;
+  enabled: boolean;
+  method_title: string;
+}
+
+/**
+ * Every payment gateway the shop has, and which are switched on. This is
+ * what decides whether a checkout of our own can carry iDEAL: a gateway
+ * that only works through WordPress's own checkout page cannot be driven
+ * from here, however the page looks.
+ */
+export async function listPaymentGateways(): Promise<WriteResult<WooGateway[]>> {
+  return call<WooGateway[]>("/payment_gateways");
+}

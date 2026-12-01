@@ -3,6 +3,7 @@ import Image from "next/image";
 import { PageIntro } from "@/components/PageIntro";
 import { Section } from "@/components/Section";
 import { getCategories, listProducts, WOO_SITE } from "@/lib/woo";
+import { canWriteToWoo, listPaymentGateways } from "@/lib/wooAdmin";
 import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -14,9 +15,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function LivePage() {
-  const [products, categories] = await Promise.all([
+  const [products, categories, gateways] = await Promise.all([
     listProducts({ perPage: 24, orderby: "date", order: "desc" }),
     getCategories(),
+    listPaymentGateways(),
   ]);
 
   const reachable = products.length > 0;
@@ -38,6 +40,37 @@ export default async function LivePage() {
           />
           <Stat label="Categorieën" value={String(categories.length)} />
           <Stat label="Producten getoond" value={String(products.length)} />
+        </div>
+
+        {/* Which gateways exist decides whether a checkout of our own can
+            carry iDEAL at all. */}
+        <div className="mb-10 border border-line p-5">
+          <h2 className="h-display mb-3 text-[18px]">Betaalmethodes</h2>
+          {!canWriteToWoo() ? (
+            <p className="text-[14px] text-ink-soft">
+              Geen REST-sleutel ingesteld.
+            </p>
+          ) : !gateways.ok ? (
+            <p className="text-[14px] text-clay">{gateways.error}</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5 text-[13.5px]">
+              {(gateways.data ?? []).map((g) => (
+                <li key={g.id} className="flex flex-wrap items-baseline gap-2">
+                  <span
+                    className={`tabular font-condensed font-bold ${
+                      g.enabled ? "text-forest" : "text-ink-muted"
+                    }`}
+                  >
+                    {g.enabled ? "AAN " : "uit "}
+                  </span>
+                  <code className="text-[12.5px]">{g.id}</code>
+                  <span className="text-ink-soft">
+                    {g.method_title || g.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {!reachable ? (

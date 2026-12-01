@@ -159,23 +159,25 @@ function Tile({ tile }: { tile: CategoryTile }) {
   return (
     <li>
       <Link href={`/collectie/${tile.slug}`} className="group block">
-        {/* Category tiles are the one place rounded corners are allowed */}
-        <div className="relative aspect-square overflow-hidden rounded-[20px] bg-sand">
+        {/* The photos are cutouts on white, so the old dark scrim with an
+            overlaid white label would have buried them. The product sits on a
+            soft tile and the label reads underneath in black. Category tiles
+            are the one place rounded corners are allowed. */}
+        <div className="relative aspect-square overflow-hidden rounded-[20px] border border-line bg-sand transition-colors duration-500 group-hover:border-line-strong">
           {src && (
             <Image
               src={src}
               alt={tile.label}
               fill
               sizes="(min-width: 1280px) 16vw, (min-width: 640px) 31vw, 46vw"
-              className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-105"
+              className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]"
               unoptimized
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/15 to-transparent" />
-          <span className="absolute bottom-4 left-4 right-3 text-[10px] uppercase leading-tight tracking-[0.22em] text-ink-invert">
-            {tile.label}
-          </span>
         </div>
+        <span className="mt-3 block text-center text-[11px] uppercase leading-tight tracking-[0.2em] transition-colors duration-300 group-hover:text-forest">
+          {tile.label}
+        </span>
       </Link>
     </li>
   );

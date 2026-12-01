@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/catalogue";
+
+/** Live data, cached for the catalogue window rather than frozen at build. */
+export const revalidate = 900;
 import { categoryTiles } from "@/data/site";
 import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";

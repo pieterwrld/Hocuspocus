@@ -46,6 +46,14 @@ function toProduct(woo: WooProduct): Product {
 }
 
 async function build(): Promise<{ products: Product[]; live: boolean }> {
+  // During `next build` every prerendered page would otherwise open its own
+  // pass over the live shop — in parallel workers that do not share a cache.
+  // That is slow enough to blow Next's per-page budget and hammers Wordfence
+  // for nothing, since the result is replaced on the first real request.
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return { products: fallbackProducts, live: false };
+  }
+
   const live = await listAllProducts().catch(() => [] as WooProduct[]);
 
   if (live.length === 0) {

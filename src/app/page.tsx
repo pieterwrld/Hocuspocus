@@ -1,5 +1,8 @@
 import { Hero } from "@/components/Hero";
 import { getCatalogue } from "@/lib/catalogue";
+
+/** Live data, cached for the catalogue window rather than frozen at build. */
+export const revalidate = 900;
 import { UspMarquee } from "@/components/home/UspMarquee";
 import { CyberBand } from "@/components/home/CyberBand";
 import { TabbedRail } from "@/components/home/TabbedRail";

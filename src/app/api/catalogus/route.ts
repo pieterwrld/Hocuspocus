@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCatalogue } from "@/lib/catalogue";
 
 export const runtime = "nodejs";
-export const revalidate = 900;
+export const dynamic = "force-dynamic";
 
 /**
  * The catalogue for the pieces of UI that live in the layout rather than on

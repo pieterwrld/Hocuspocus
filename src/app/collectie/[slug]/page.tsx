@@ -69,13 +69,12 @@ async function resolve(slug: string) {
   return { label, image, matched };
 }
 
+/** Rendered on first request and cached, not built against the live shop. */
+export const dynamicParams = true;
+export const revalidate = 900;
+
 export function generateStaticParams() {
-  const slugs = new Set<string>([
-    ...Object.keys(GROUPS),
-    ...categoryTiles.map((t) => t.slug),
-    ...categories.map((c) => c.slug),
-  ]);
-  return [...slugs].map((slug) => ({ slug }));
+  return [];
 }
 
 export async function generateMetadata({

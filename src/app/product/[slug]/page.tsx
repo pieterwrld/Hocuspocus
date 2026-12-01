@@ -14,14 +14,16 @@ const slugify = (value: string) =>
     .replace(/^-+|-+$/g, "");
 
 /**
- * Prerender the bundled slugs so the common pages are instant; every other
- * product in the live shop renders on demand and is then cached, which
- * keeps the build off the live shop's back.
+ * Nothing is prerendered: a product page fetches its variations one by one,
+ * so building hundreds of them against the live shop timed the build out.
+ * Each page renders on its first request and is then cached for the same
+ * window as the catalogue itself.
  */
 export const dynamicParams = true;
+export const revalidate = 900;
 
 export function generateStaticParams() {
-  return bundled.map((p) => ({ slug: p.slug }));
+  return [];
 }
 
 export async function generateMetadata({

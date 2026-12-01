@@ -120,6 +120,36 @@ export interface WooCategory {
   permalink: string;
 }
 
+/**
+ * WordPress returns titles HTML-encoded, and sometimes doubly so, which is
+ * why "TRUIEN &amp;amp; HOODIES" shows up. Decode until it stops changing.
+ */
+function decodeEntities(value: string): string {
+  const named: Record<string, string> = {
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+    nbsp: " ",
+  };
+  let out = value;
+  for (let pass = 0; pass < 3; pass++) {
+    const next = out.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string) => {
+      if (body.startsWith("#x") || body.startsWith("#X")) {
+        return String.fromCodePoint(parseInt(body.slice(2), 16));
+      }
+      if (body.startsWith("#")) {
+        return String.fromCodePoint(parseInt(body.slice(1), 10));
+      }
+      return named[body.toLowerCase()] ?? whole;
+    });
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
 /** Prices arrive as strings in minor units, so "12000" is €120,00. */
 function toMajor(value: string, minorUnit: number): number {
   const n = Number(value);
@@ -144,15 +174,15 @@ async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | n
 /** The shop keeps brands as a taxonomy; fall back to the first word of the name. */
 function brandOf(raw: WooRaw): string {
   const brands = (raw as unknown as { brands?: { name: string }[] }).brands;
-  if (brands?.length) return brands[0].name;
-  return raw.name.split(" ")[0] ?? "";
+  if (brands?.length) return decodeEntities(brands[0].name);
+  return decodeEntities(raw.name).split(" ")[0] ?? "";
 }
 
 function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
   const unit = raw.prices.currency_minor_unit ?? 2;
   return {
     id: raw.id,
-    name: raw.name,
+    name: decodeEntities(raw.name),
     slug: raw.slug,
     permalink: raw.permalink,
     description: raw.description ?? "",
@@ -161,7 +191,10 @@ function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
     regularPrice: toMajor(raw.prices.regular_price, unit),
     onSale: Boolean(raw.on_sale),
     images: raw.images?.map((i) => i.src) ?? [],
-    categories: raw.categories ?? [],
+    categories: (raw.categories ?? []).map((c) => ({
+      ...c,
+      name: decodeEntities(c.name),
+    })),
     categorySlugs: (raw.categories ?? []).map((c) => c.slug),
     brand: brandOf(raw),
     inStock: Boolean(raw.is_in_stock),
@@ -186,7 +219,7 @@ export async function getCategories(): Promise<WooCategory[]> {
   if (!raw) return [];
   return raw.map((c) => ({
     id: c.id,
-    name: c.name,
+    name: decodeEntities(c.name),
     slug: c.slug,
     parent: c.parent,
     count: c.count,

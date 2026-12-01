@@ -6,7 +6,6 @@ import { useReducedMotion } from "framer-motion";
 import {
   ChevronDown,
   iconMap,
-  InstagramIcon,
   SnapchatIcon,
   TikTokIcon,
   GiftIcon,
@@ -17,7 +16,6 @@ import { footerColumns, footerUsps, siteConfig } from "@/data/site";
 
 const SOCIALS = [
   { label: "WhatsApp", href: siteConfig.whatsappUrl, Icon: WhatsAppIcon },
-  { label: "Instagram", href: siteConfig.instagram, Icon: InstagramIcon },
   { label: "TikTok", href: siteConfig.tiktok, Icon: TikTokIcon },
   { label: "Snapchat", href: siteConfig.snapchat, Icon: SnapchatIcon },
 ];
@@ -64,7 +62,7 @@ export function Footer() {
                 height={44}
                 className="h-11 w-auto [filter:brightness(0)_invert(1)]"
               />
-              <p className="text-[11px] uppercase tracking-[0.26em] text-ink-invert/60">
+              <p className="font-condensed text-[13px] font-semibold uppercase tracking-[0.2em] text-ink-invert/75">
                 {siteConfig.tagline}
               </p>
               <a
@@ -147,7 +145,7 @@ function FooterColumn({
           aria-controls={panelId}
           className="flex w-full items-center justify-between py-4 text-left lg:pointer-events-none lg:cursor-default lg:py-0 lg:pb-5"
         >
-          <span className="text-[11px] uppercase tracking-[0.3em] text-ink-invert/50">
+          <span className="font-condensed text-[15px] font-bold uppercase tracking-[0.18em] text-ink-invert">
             {column.title}
           </span>
           <ChevronDown
@@ -167,7 +165,7 @@ function FooterColumn({
           <li key={link.href + link.label}>
             <Link
               href={link.href}
-              className="nav-link inline-flex min-h-9 items-center text-[13.5px] text-ink-invert/75 hover:text-ink-invert"
+              className="nav-link inline-flex min-h-9 items-center text-[14px] font-medium text-ink-invert/80 hover:text-ink-invert"
             >
               {link.label}
             </Link>
@@ -335,7 +333,7 @@ function UspCarousel() {
                   >
                     <Icon className="mt-0.5 h-5 w-5 shrink-0 text-camel-soft sm:h-6 sm:w-6" />
                     <div className="flex min-w-0 flex-col gap-1">
-                      <span className="text-[10px] uppercase leading-snug tracking-[0.2em] text-ink-invert sm:text-[11px] sm:tracking-[0.26em]">
+                      <span className="font-condensed text-[13px] font-bold uppercase leading-snug tracking-[0.14em] text-ink-invert sm:text-[15px] sm:tracking-[0.16em]">
                         {usp.title}
                       </span>
                       <span className="text-[12px] leading-snug text-ink-invert/65 sm:text-[13px]">

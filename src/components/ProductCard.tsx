@@ -67,18 +67,19 @@ export function ProductCard({
           unoptimized
         />
 
-        {/* Square badge, top-left, never a rounded pill */}
-        <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5 sm:left-4 sm:top-4">
-          {onSale && (
+        {/* One square badge, top-left, never a rounded pill. Two labels on a
+            single photo read as clutter on an archive page, so the campaign
+            badge wins and "Nieuw" only shows when there is no sale. */}
+        <div className="absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
+          {onSale ? (
             <span className="bg-camel px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink">
               Cyber December
             </span>
-          )}
-          {product.badge === "NIEUW" && (
+          ) : product.badge === "NIEUW" ? (
             <span className="bg-navy px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink-invert">
               Nieuw
             </span>
-          )}
+          ) : null}
         </div>
 
         {!product.inStock && (

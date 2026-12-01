@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/beheer/media", label: "Foto's" },
   { href: "/beheer/producten", label: "Producten" },
   { href: "/beheer/maattabellen", label: "Maattabellen" },
+  { href: "/beheer/voorraadmeldingen", label: "Voorraadmeldingen" },
 ];
 
 export function BeheerNav() {

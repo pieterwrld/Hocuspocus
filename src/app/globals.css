@@ -14,16 +14,16 @@
   --color-navy-soft: #1a1a1a;
   --color-navy-tint: #2e2e2e;
 
-  /* Cyber December neon green, on the deep side of neon. forest-* keeps its
-     name and carries the tone that is safe for small type on white. */
-  --color-forest: #00894a;
-  --color-forest-soft: #00c853;
+  /* Cyber December neon blue. forest-* keeps its name and carries the deep
+     tone, the one that stays legible as small type on white. */
+  --color-forest: #0072c6;
+  --color-forest-soft: #27c6ff;
   --color-moss: #5a5a5a;
 
-  /* Campaign highlights: the neon green, always carrying black type */
-  --color-camel: #00c853;
-  --color-camel-soft: #5ef79b;
-  --color-camel-pale: #e4fbee;
+  /* Campaign highlights: the light neon blue, always carrying black type */
+  --color-camel: #00cfff;
+  --color-camel-soft: #8ae9ff;
+  --color-camel-pale: #e2f8ff;
 
   /* WhatsApp keeps its own brand green, it is not a campaign colour */
   --color-whatsapp: #1faa52;
@@ -472,7 +472,7 @@ body {
   background-image: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(0, 200, 83, 0.6) 50%,
+    rgba(0, 207, 255, 0.6) 50%,
     transparent 80%
   );
   background-size: 200% 100%;

@@ -17,6 +17,7 @@ import { Section, SectionHeader } from "@/components/Section";
 import { Trustpilot } from "@/components/home/Trustpilot";
 import { TrustpilotBadge } from "@/components/TrustpilotBadge";
 import { CountdownUnits } from "@/components/CountdownBar";
+import { StockAlert } from "./StockAlert";
 import { QualitySection } from "@/components/home/QualitySection";
 import { SizeAdvisor } from "@/components/shop/SizeAdvisor";
 import { slugifyCategory } from "@/data/sizeAdvice";
@@ -409,31 +410,6 @@ export function ProductDetail({
               )}
             </div>
 
-            {/* 4=3 deal, with the same campaign clock the live shop runs
-                on its product pages */}
-            <div className="mt-8 border border-camel bg-camel-pale px-5 py-5">
-              <div className="flex items-start gap-4">
-                <GiftIcon className="mt-0.5 h-6 w-6 shrink-0 text-camel" />
-                <div className="min-w-0">
-                  <p className="font-condensed text-[13px] font-bold uppercase tracking-[0.18em] text-ink">
-                    {dealConfig.buyQuantity} halen = {dealConfig.payQuantity}{" "}
-                    betalen
-                  </p>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
-                    Koop 4 artikelen en betaal er maar 3. Het goedkoopste
-                    artikel gaat er automatisch af, zonder code.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 border-t border-camel pt-4">
-                <p className="font-condensed mb-2.5 text-[10px] uppercase tracking-[0.26em] text-ink/65">
-                  Cyber December eindigt over
-                </p>
-                <CountdownUnits tone="onLight" />
-              </div>
-            </div>
-
             {/* Sizes */}
             <fieldset className="mt-9">
               <legend className="sr-only">Maat kiezen</legend>
@@ -486,8 +462,15 @@ export function ProductDetail({
               )}
             </fieldset>
 
+            {/* Sold out: take an address rather than show a dead button */}
+            {!product.inStock && <StockAlert slug={product.slug} size={size} />}
+
             {/* Quantity and add sit on one row and match in height */}
-            <div className="mt-8 flex items-stretch gap-3">
+            <div
+              className={`mt-8 flex items-stretch gap-3 ${
+                product.inStock ? "" : "hidden"
+              }`}
+            >
               <div className="flex w-[104px] shrink-0 items-center justify-between border border-line-strong sm:w-[124px]">
                 <button
                   type="button"
@@ -638,6 +621,24 @@ export function ProductDetail({
                   ))}
                 </ul>
               </details>
+            </div>
+
+            {/* The deal sits under the accordion and stays compact: buying
+                comes first on the page, this is a reminder, not the offer. */}
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3 border border-camel bg-camel-pale px-4 py-3">
+              <GiftIcon className="h-5 w-5 shrink-0 text-camel" />
+              <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-ink-soft">
+                <span className="font-condensed font-bold uppercase tracking-[0.14em] text-ink">
+                  {dealConfig.buyQuantity} halen = {dealConfig.payQuantity}{" "}
+                  betalen
+                </span>{" "}
+                — het goedkoopste artikel gaat er automatisch af.
+              </p>
+              <CountdownUnits
+                variant="inline"
+                tone="onNeon"
+                className="shrink-0"
+              />
             </div>
           </motion.div>
         </div>

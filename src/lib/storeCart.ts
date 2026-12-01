@@ -1,0 +1,166 @@
+import "server-only";
+
+/**
+ * A guest cart on the live shop, driven over the WooCommerce Store API.
+ *
+ * The Store API hands out a `Cart-Token` for a guest session. Carrying it
+ * here rather than in the browser means no CORS, no cookies on another
+ * origin, and the token never leaves the server — the browser only ever
+ * sees our own routes.
+ *
+ * This is what makes a checkout of our own possible: the same endpoints
+ * WooCommerce's own block checkout uses, including the iDEAL gateway the
+ * shop already runs.
+ */
+
+const BASE =
+  process.env.WOO_STORE_URL?.replace(/\/$/, "") ??
+  "https://hoodfash.com/wp-json/wc/store/v1";
+
+export interface CartTotals {
+  subtotal: number;
+  shipping: number;
+  discount: number;
+  total: number;
+  currency: string;
+}
+
+export interface CartPaymentMethod {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface StoreCart {
+  token: string;
+  itemCount: number;
+  totals: CartTotals;
+  paymentMethods: string[];
+  errors: string[];
+}
+
+interface RawTotals {
+  total_items: string;
+  total_shipping: string;
+  total_discount: string;
+  total_price: string;
+  currency_minor_unit: number;
+  currency_code: string;
+}
+
+const toMajor = (value: string, unit: number) =>
+  Number(value ?? 0) / Math.pow(10, unit ?? 2);
+
+export interface StoreResult<T> {
+  ok: boolean;
+  data?: T;
+  token?: string;
+  error?: string;
+  /** The shop's own wording, which is usually the clearest thing to show. */
+  code?: string;
+}
+
+async function storeFetch<T>(
+  path: string,
+  init: RequestInit & { token?: string } = {}
+): Promise<StoreResult<T>> {
+  const { token, ...rest } = init;
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      ...rest,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { "Cart-Token": token } : {}),
+        ...(rest.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+
+    const nextToken = res.headers.get("cart-token") ?? token;
+    const text = await res.text();
+    const body = text ? JSON.parse(text) : null;
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        token: nextToken ?? undefined,
+        code: body?.code,
+        error: body?.message ?? `HTTP ${res.status}`,
+      };
+    }
+
+    return { ok: true, data: body as T, token: nextToken ?? undefined };
+  } catch (error) {
+    return { ok: false, error: String(error).slice(0, 300) };
+  }
+}
+
+interface RawCart {
+  items: { key: string; quantity: number }[];
+  totals: RawTotals;
+  payment_methods?: string[];
+  errors?: { message?: string }[];
+}
+
+function shape(raw: RawCart, token: string): StoreCart {
+  const unit = raw.totals?.currency_minor_unit ?? 2;
+  return {
+    token,
+    itemCount: (raw.items ?? []).reduce((n, i) => n + i.quantity, 0),
+    totals: {
+      subtotal: toMajor(raw.totals?.total_items, unit),
+      shipping: toMajor(raw.totals?.total_shipping, unit),
+      discount: toMajor(raw.totals?.total_discount, unit),
+      total: toMajor(raw.totals?.total_price, unit),
+      currency: raw.totals?.currency_code ?? "EUR",
+    },
+    paymentMethods: raw.payment_methods ?? [],
+    errors: (raw.errors ?? []).map((e) => e.message ?? "").filter(Boolean),
+  };
+}
+
+/** Starts a fresh guest cart and returns its token. */
+export async function createCart(): Promise<StoreResult<StoreCart>> {
+  const res = await storeFetch<RawCart>("/cart");
+  if (!res.ok || !res.data || !res.token) {
+    return { ok: false, error: res.error ?? "Geen winkelwagen gekregen." };
+  }
+  return { ok: true, data: shape(res.data, res.token), token: res.token };
+}
+
+export interface AddItem {
+  id: number;
+  quantity: number;
+  /** Variation attributes, as WooCommerce names them: [{ attribute, value }]. */
+  variation?: { attribute: string; value: string }[];
+}
+
+/** Adds one line. The cart token comes back possibly rotated, so it is returned. */
+export async function addItem(
+  token: string,
+  item: AddItem
+): Promise<StoreResult<StoreCart>> {
+  const res = await storeFetch<RawCart>("/cart/add-item", {
+    method: "POST",
+    token,
+    body: JSON.stringify(item),
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, token: res.token, code: res.code, error: res.error };
+  }
+  return {
+    ok: true,
+    data: shape(res.data, res.token ?? token),
+    token: res.token ?? token,
+  };
+}
+
+export async function getCart(token: string): Promise<StoreResult<StoreCart>> {
+  const res = await storeFetch<RawCart>("/cart", { token });
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+  return {
+    ok: true,
+    data: shape(res.data, res.token ?? token),
+    token: res.token ?? token,
+  };
+}

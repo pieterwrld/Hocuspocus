@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   dealConfig,
   getDiscountPercentage,
@@ -45,13 +45,40 @@ const MERCH_TAGS = new Set([
   "Exclusief",
 ]);
 
-/** A quiet reassurance strip, not a feature block: one line per cell. */
-const USPS = [
-  { Icon: TruckIcon, label: "Binnen 2 werkdagen thuis" },
-  { Icon: ShieldIcon, label: "Veilig betalen met iDEAL" },
-  { Icon: ReturnIcon, label: "14 dagen retourrecht" },
-  { Icon: ChatIcon, label: "24/7 WhatsApp support" },
+/** The brand marks the live shop puts under its add-to-cart button. */
+const BADGES = [
+  { src: siteConfig.idealMark, alt: "iDEAL", label: "Veilig betalen met iDEAL" },
+  { src: siteConfig.postnlMark, alt: "PostNL", label: "Verzonden met track & trace" },
 ];
+
+/** Payment is already covered by the badge above, so the last cell sells quality. */
+const TRUST = [
+  {
+    Icon: TruckIcon,
+    title: "Binnen 2 werkdagen in huis",
+    text: "Track & trace via e-mail",
+  },
+  {
+    Icon: ReturnIcon,
+    title: "14 dagen retourrecht",
+    text: "Niet goed? Gewoon terugsturen",
+  },
+  {
+    Icon: ChatIcon,
+    title: "24/7 WhatsApp support",
+    text: "Direct antwoord op je vragen",
+  },
+  {
+    Icon: ShieldIcon,
+    title: "Met de hand gecontroleerd",
+    text: "Premium kwaliteit, geen dropshipping",
+  },
+];
+
+/** Four products per page keeps the dash count stable across breakpoints. */
+const BESTSELLER_PAGE_SIZE = 4;
+const BESTSELLER_MAX = 12;
+const AUTOPLAY_MS = 4000;
 
 const SHIPPING_BULLETS = [
   "Binnen 2 werkdagen in huis.",
@@ -455,20 +482,20 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
               )}
             </fieldset>
 
-            {/* Quantity + add */}
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-stretch">
-              <div className="flex items-center border border-line-strong">
+            {/* Quantity and add sit on one row and match in height */}
+            <div className="mt-8 flex items-stretch gap-3">
+              <div className="flex w-[104px] shrink-0 items-center justify-between border border-line-strong sm:w-[124px]">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Aantal verlagen"
-                  className="px-4 py-4 transition-colors duration-300 hover:text-forest"
+                  className="flex h-full w-11 items-center justify-center transition-colors duration-300 hover:text-forest"
                 >
                   <MinusIcon className="h-4 w-4" />
                 </button>
                 <span
                   aria-live="polite"
-                  className="tabular w-10 text-center text-[14px]"
+                  className="tabular min-w-5 text-center text-[14px]"
                 >
                   {quantity}
                 </span>
@@ -476,7 +503,7 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(10, q + 1))}
                   aria-label="Aantal verhogen"
-                  className="px-4 py-4 transition-colors duration-300 hover:text-forest"
+                  className="flex h-full w-11 items-center justify-center transition-colors duration-300 hover:text-forest"
                 >
                   <PlusIcon className="h-4 w-4" />
                 </button>
@@ -486,31 +513,50 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
                 type="button"
                 onClick={handleAdd}
                 disabled={!product.inStock}
-                className="pill pill-navy flex-1 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-block min-h-14 flex-1"
               >
                 {!product.inStock ? (
                   "Uitverkocht"
                 ) : added ? (
                   <>
-                    <CheckIcon className="h-4 w-4" />
-                    Toegevoegd
+                    <CheckIcon className="relative z-[2] h-4 w-4" />
+                    <span className="relative z-[2]">Toegevoegd</span>
                   </>
                 ) : (
-                  "In winkelwagen"
+                  <span className="relative z-[2]">In winkelwagen</span>
                 )}
               </button>
             </div>
 
-            {/* Compact reassurance strip */}
-            <div className="mt-7 grid grid-cols-2 gap-px bg-[color:var(--color-line)]">
-              {USPS.map(({ Icon, label }) => (
+            {/* The shop's own payment and carrier marks */}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {BADGES.map((badge) => (
                 <div
-                  key={label}
-                  className="flex items-center gap-2.5 bg-ivory px-3.5 py-3"
+                  key={badge.alt}
+                  className="flex items-center gap-3 border border-line-strong bg-ivory px-3.5 py-3"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-forest" />
-                  <p className="text-[11.5px] leading-snug text-ink-soft">
-                    {label}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={badge.src}
+                    alt={badge.alt}
+                    className="h-7 w-auto shrink-0 object-contain"
+                  />
+                  <p className="text-[11px] leading-snug text-ink">
+                    {badge.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-px bg-[color:var(--color-line)]">
+              {TRUST.map(({ Icon, title, text }) => (
+                <div key={title} className="bg-ivory px-3.5 py-4">
+                  <Icon className="h-5 w-5 text-forest" />
+                  <p className="mt-2.5 text-[11.5px] font-medium leading-snug text-ink">
+                    {title}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-snug text-ink-muted">
+                    {text}
                   </p>
                 </div>
               ))}
@@ -612,6 +658,12 @@ function BestsellerGrid({ product, related }: ProductDetailProps) {
   }, [product]);
 
   const [group, setGroup] = useState(defaultGroup);
+  const [page, setPage] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [held, setHeld] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const resumeTimer = useRef<number | null>(null);
+  const reduced = useReducedMotion();
 
   // Moving to another product resets the segment to that product's own group.
   const [lastId, setLastId] = useState(product.id);
@@ -634,8 +686,72 @@ function BestsellerGrid({ product, related }: ProductDetailProps) {
 
     return products
       .filter((p) => p.id !== product.id && p.inStock && inGroup(p, matches))
-      .sort((a, b) => rank(a) - rank(b));
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, BESTSELLER_MAX);
   }, [group, product.id, relatedIds]);
+
+  const pages = useMemo(
+    () =>
+      Array.from(
+        { length: Math.ceil(matching.length / BESTSELLER_PAGE_SIZE) },
+        (_, i) =>
+          matching.slice(
+            i * BESTSELLER_PAGE_SIZE,
+            i * BESTSELLER_PAGE_SIZE + BESTSELLER_PAGE_SIZE
+          )
+      ),
+    [matching]
+  );
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (el.clientWidth === 0) return;
+      setPage(Math.round(el.scrollLeft / el.clientWidth));
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Autoplay reads the live scroll position, so it picks up wherever the
+  // reader left off instead of yanking the track back.
+  useEffect(() => {
+    if (reduced || hovered || held || pages.length <= 1) return;
+    const id = window.setInterval(() => {
+      const el = trackRef.current;
+      if (!el || el.clientWidth === 0) return;
+      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % pages.length;
+      el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+    }, AUTOPLAY_MS);
+    return () => window.clearInterval(id);
+  }, [reduced, hovered, held, pages.length]);
+
+  useEffect(
+    () => () => {
+      if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    },
+    []
+  );
+
+  /** A touch or drag holds autoplay off for a while rather than forever. */
+  const holdAutoplay = useCallback(() => {
+    setHeld(true);
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => setHeld(false), 6000);
+  }, []);
+
+  const goTo = useCallback((index: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+  }, []);
+
+  const step = useCallback((direction: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth, behavior: "smooth" });
+  }, []);
 
   if (matching.length === 0) return null;
 
@@ -660,7 +776,10 @@ function BestsellerGrid({ product, related }: ProductDetailProps) {
             <button
               key={g.slug}
               type="button"
-              onClick={() => setGroup(g.slug)}
+              onClick={() => {
+                setGroup(g.slug);
+                trackRef.current?.scrollTo({ left: 0 });
+              }}
               aria-pressed={group === g.slug}
               className={`flex-1 whitespace-nowrap border-r border-line-strong px-5 py-3.5 text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 last:border-r-0 ${
                 group === g.slug
@@ -682,13 +801,111 @@ function BestsellerGrid({ product, related }: ProductDetailProps) {
       </p>
 
       <div
-        key={group}
-        className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4 lg:gap-x-8"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocusCapture={() => setHovered(true)}
+        onBlurCapture={() => setHovered(false)}
       >
-        {matching.slice(0, 8).map((item, i) => (
-          <ProductCard key={item.id} product={item} index={i} />
-        ))}
+        <div
+          ref={trackRef}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Bestsellers"
+          onTouchStart={holdAutoplay}
+          onPointerDown={holdAutoplay}
+          className="hide-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        >
+          {pages.map((chunk, pageIndex) => (
+            <div
+              key={`${group}-${pageIndex}`}
+              role="group"
+              aria-label={`Pagina ${pageIndex + 1} van ${pages.length}`}
+              className="w-full shrink-0 snap-start"
+            >
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6 lg:gap-x-8">
+                {chunk.map((item, i) => (
+                  <ProductCard
+                    key={item.id}
+                    product={item}
+                    index={i}
+                    reveal={false}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {pages.length > 1 && (
+          <div className="mt-7 flex items-center gap-4 md:justify-between">
+            <div className="flex items-center gap-2">
+              {pages.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    holdAutoplay();
+                    goTo(i);
+                  }}
+                  aria-label={`Ga naar pagina ${i + 1}`}
+                  aria-current={i === page}
+                  className="flex h-11 items-center"
+                >
+                  <span
+                    className={`block h-[3px] transition-[width,background-color] duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${
+                      i === page ? "w-10 bg-navy" : "w-5 bg-line-strong"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="flex shrink-0 gap-2">
+              <ArrowButton
+                direction="prev"
+                disabled={page === 0}
+                onClick={() => {
+                  holdAutoplay();
+                  step(-1);
+                }}
+              />
+              <ArrowButton
+                direction="next"
+                disabled={page >= pages.length - 1}
+                onClick={() => {
+                  holdAutoplay();
+                  step(1);
+                }}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </Section>
+  );
+}
+
+function ArrowButton({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: "prev" | "next";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const Icon = direction === "prev" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={
+        direction === "prev" ? "Vorige bestsellers" : "Volgende bestsellers"
+      }
+      className="flex h-11 w-11 items-center justify-center border border-line-strong transition-colors duration-500 hover:bg-navy hover:text-ink-invert disabled:pointer-events-none disabled:opacity-30"
+    >
+      <Icon className="h-4 w-4" />
+    </button>
   );
 }

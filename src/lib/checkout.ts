@@ -26,17 +26,41 @@ export interface HandoffLine {
   name: string;
 }
 
+/** Public suffixes that take two labels, so the site is the third. */
+const TWO_LABEL_SUFFIXES = new Set([
+  "co.uk", "org.uk", "me.uk", "com.au", "net.au", "co.nz", "co.za",
+  "com.br", "co.jp", "com.tr",
+]);
+
 /**
- * Woo's cart cookie lives on the shop's domain. The browser only sends it
- * from a page on the same registrable domain, so the hand-off works from
- * new.hoodfash.com but not from a vercel.app preview.
+ * The registrable domain: "hoodfash.com" for hoodfash.com, www.hoodfash.com
+ * and wp.hoodfash.com alike. A cookie set on one is sent to the others,
+ * which is the whole basis of the checkout hand-off.
+ */
+function registrableDomain(host: string): string {
+  const labels = host.toLowerCase().replace(/\.$/, "").split(".");
+  if (labels.length <= 2) return labels.join(".");
+  const lastTwo = labels.slice(-2).join(".");
+  const take = TWO_LABEL_SUFFIXES.has(lastTwo) ? 3 : 2;
+  return labels.slice(-take).join(".");
+}
+
+/**
+ * Woo's cart cookie lives on the shop's domain, and the browser only sends
+ * it from a page on the same registrable domain.
+ *
+ * This used to ask whether the page sat *under* the shop's host, which held
+ * while the shop was the apex and this site a subdomain. It breaks the
+ * moment they swap — WordPress on wp.hoodfash.com and the shop on the apex
+ * — and the checkout would have fallen back to a cold cart without
+ * anything looking wrong. Comparing registrable domains holds either way.
  */
 export function canTransferSession(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const shopHost = new URL(WOO_SITE).hostname.replace(/^www\./, "");
-    const here = window.location.hostname.replace(/^www\./, "");
-    return here === shopHost || here.endsWith(`.${shopHost}`);
+    const shop = registrableDomain(new URL(WOO_SITE).hostname);
+    const here = registrableDomain(window.location.hostname);
+    return Boolean(shop) && shop === here;
   } catch {
     return false;
   }

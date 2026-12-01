@@ -7,7 +7,6 @@ import { Section } from "@/components/Section";
 import { ProductCard } from "@/components/ProductCard";
 import {
   getFeaturedProducts,
-  getNewProducts,
   products,
   type Product,
 } from "@/data/products";
@@ -32,8 +31,15 @@ type TabId = (typeof TABS)[number]["id"];
 export function TabbedRail() {
   const [active, setActive] = useState<TabId>("nieuw");
 
+  // getNewProducts already caps at eight, so sorting it would only reshuffle
+  // the same rows. Take the newest from the whole catalogue instead: plenty of
+  // items carry both labels and the two tabs need to look different.
+  const newest = products
+    .filter((p) => p.categories.includes("NIEUW"))
+    .sort((a, b) => b.id - a.id);
+
   const sets: Record<TabId, Product[]> = {
-    nieuw: topUp(getNewProducts()),
+    nieuw: topUp(newest),
     bestsellers: topUp(getFeaturedProducts()),
   };
 

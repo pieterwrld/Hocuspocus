@@ -40,6 +40,21 @@ export interface DealConfig {
 }
 
 export const products: Product[] = [
+  // The client's Deal van de Week pick. Figures taken from the live shop.
+  {
+    id: 73367,
+    name: "Moncler Vezere Winterjas",
+    slug: "moncler-vezere-winterjas",
+    image: "https://hoodfash.com/wp-content/uploads/2026/10/img_8521.jpeg",
+    gallery: ["https://hoodfash.com/wp-content/uploads/2026/10/img_8522.jpeg"],
+    regularPrice: 150,
+    salePrice: 120,
+    categories: ["Winterjassen", "NIEUW", "BEST VERKOCHT", "-80% SALE"],
+    brand: "Moncler",
+    inStock: true,
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    badge: "BEST VERKOCHT",
+  },
   // WINTERJASSEN
   {
     id: 76403,

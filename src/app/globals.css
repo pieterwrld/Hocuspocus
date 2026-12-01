@@ -1,41 +1,42 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Warm neutral surfaces — the page never uses pure white */
-  --color-bone: #f7f4ee;
-  --color-ivory: #fbf9f5;
-  --color-sand: #ece5d9;
-  --color-linen: #ddd3c2;
+  /* Clean neutrals. The warm beige palette is gone: white page, black type. */
+  --color-bone: #ffffff;
+  --color-ivory: #fafafa;
+  --color-sand: #f2f2f2;
+  --color-linen: #e4e4e4;
 
-  /* Navy is the brand core: text, dark sections, primary buttons */
-  --color-navy: #13293f;
-  --color-navy-deep: #0a1829;
-  --color-navy-soft: #1d3c58;
-  --color-navy-tint: #2a5377;
+  /* Black is the brand core: type, dark bands, primary buttons.
+     The navy-* names are kept so every component moves at once. */
+  --color-navy: #000000;
+  --color-navy-deep: #000000;
+  --color-navy-soft: #1a1a1a;
+  --color-navy-tint: #2e2e2e;
 
-  /* Forest green accent */
-  --color-forest: #2a5744;
-  --color-forest-soft: #386d4c;
-  --color-moss: #6b8c7b;
+  /* Cyber December neon. forest-* keeps its name, carries the campaign green. */
+  --color-forest: #00b36b;
+  --color-forest-soft: #00e07c;
+  --color-moss: #5a5a5a;
 
-  /* Warm metal for deals, badges and highlights */
-  --color-camel: #a98253;
-  --color-camel-soft: #c9bea2;
-  --color-camel-pale: #e9e2d4;
+  /* Deal highlights, formerly the warm metal, now the same neon family */
+  --color-camel: #00e07c;
+  --color-camel-soft: #7dffc0;
+  --color-camel-pale: #e4fff2;
 
   /* Type */
-  --color-ink: #13293f;
-  --color-ink-soft: #4a5a68;
-  --color-ink-muted: #8b949d;
-  --color-ink-invert: #f3f0ea;
+  --color-ink: #000000;
+  --color-ink-soft: #4a4a4a;
+  --color-ink-muted: #8a8a8a;
+  --color-ink-invert: #ffffff;
 
   /* Hairlines */
-  --color-line: rgba(19, 41, 63, 0.14);
-  --color-line-strong: rgba(19, 41, 63, 0.28);
-  --color-line-dark: rgba(243, 240, 234, 0.18);
+  --color-line: rgba(0, 0, 0, 0.12);
+  --color-line-strong: rgba(0, 0, 0, 0.26);
+  --color-line-dark: rgba(255, 255, 255, 0.18);
 
-  /* The one signal colour, for struck prices and stock warnings */
-  --color-clay: #9c4a33;
+  /* Struck prices and stock warnings */
+  --color-clay: #d81f1f;
   --color-trustpilot: #00b67a;
 
   --font-heading: var(--font-oswald);
@@ -185,7 +186,7 @@ body {
 .pill-light {
   background: transparent;
   color: var(--color-ink-invert);
-  border: 1px solid rgba(243, 240, 234, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 .pill-light::before {
   background: var(--color-ink-invert);
@@ -236,7 +237,7 @@ body {
   background: linear-gradient(
     100deg,
     transparent 35%,
-    rgba(243, 240, 234, 0.22) 50%,
+    rgba(255, 255, 255, 0.22) 50%,
     transparent 65%
   );
   background-size: 250% 100%;
@@ -289,20 +290,20 @@ body {
   background:
     linear-gradient(
       90deg,
-      rgba(10, 24, 41, 0.82),
-      rgba(10, 24, 41, 0.58) 42%,
-      rgba(10, 24, 41, 0.24)
+      rgba(0, 0, 0, 0.78),
+      rgba(0, 0, 0, 0.52) 42%,
+      rgba(0, 0, 0, 0.20)
     ),
-    linear-gradient(0deg, rgba(10, 24, 41, 0.52), rgba(10, 24, 41, 0) 38%);
+    linear-gradient(0deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 38%);
 }
 
 @media (max-width: 767px) {
   .hero-scrim::after {
     background: linear-gradient(
       0deg,
-      rgba(10, 24, 41, 0.9) 8%,
-      rgba(10, 24, 41, 0.55) 48%,
-      rgba(10, 24, 41, 0.42)
+      rgba(0, 0, 0, 0.88) 8%,
+      rgba(0, 0, 0, 0.55) 48%,
+      rgba(0, 0, 0, 0.42)
     );
   }
 }
@@ -373,7 +374,7 @@ body {
   background-image: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(233, 226, 212, 0.7) 50%,
+    rgba(0, 224, 124, 0.55) 50%,
     transparent 80%
   );
   background-size: 200% 100%;

@@ -7,8 +7,6 @@ export interface NavChild {
 export interface NavItem {
   label: string;
   href: string;
-  /** Shown under the label in the mobile drawer. */
-  subtitle?: string;
   highlight?: boolean;
   children?: NavChild[];
 }
@@ -30,17 +28,16 @@ export const siteConfig = {
   trustpilotUrl: "https://nl.trustpilot.com/review/hoodfash.com",
   trustpilotLogo:
     "https://hoodfash.com/wp-content/mu-plugins/hoodfash-trustpilot/img/trustpilot-logo-black.svg",
-  trustpilotScore: 4.8,
-  trustpilotReviews: 258,
-  happyCustomers: "1150+",
+  trustpilotScore: 4.9,
+  trustpilotReviews: 318,
+  happyCustomers: "1000+",
 };
 
 export const navigation: NavItem[] = [
-  { label: "Nieuw", href: "/collectie/nieuw", subtitle: "De laatste binnenkomers" },
+  { label: "Nieuw", href: "/collectie/nieuw" },
   {
     label: "Mannen",
     href: "/collectie/mannen",
-    subtitle: "Jassen, schoenen, trainingspakken",
     children: [
       { label: "Schoenen", href: "/collectie/schoenen-heren" },
       { label: "Winterjassen", href: "/collectie/winterjassen" },
@@ -66,7 +63,6 @@ export const navigation: NavItem[] = [
   {
     label: "Dames",
     href: "/collectie/dames",
-    subtitle: "Jassen, tassen, sieraden",
     children: [
       { label: "Winterjassen Dames", href: "/collectie/winterjassen-dames" },
       { label: "Sieraden", href: "/collectie/sieraden" },
@@ -77,7 +73,6 @@ export const navigation: NavItem[] = [
   {
     label: "Accessoires",
     href: "/collectie/accessoires",
-    subtitle: "Petten, brillen, horloges",
     children: [
       { label: "Petten", href: "/collectie/petten" },
       { label: "Brillen", href: "/collectie/zonnebrillen" },
@@ -90,11 +85,10 @@ export const navigation: NavItem[] = [
       { label: "Exclusief", href: "/collectie/exclusief" },
     ],
   },
-  { label: "Kids", href: "/collectie/kids", subtitle: "Voor de kleine garderobe" },
+  { label: "Kids", href: "/collectie/kids" },
   {
     label: "-80% Sale",
     href: "/collectie/80-sale",
-    subtitle: "Tot 80% korting",
     highlight: true,
   },
 ];
@@ -233,7 +227,7 @@ export const heroUsps: UspItem[] = [
   { icon: "shield", label: "Betaal veilig met iDEAL" },
   { icon: "truck", label: "Binnen 2 werkdagen in huis" },
   { icon: "gift", label: "4 Halen = 3 Betalen" },
-  { icon: "bolt", label: "Tot 80% korting op de sale" },
+  { icon: "bolt", label: "Cyber December, tot 80% korting" },
   { icon: "return", label: "14 dagen retourrecht" },
   { icon: "chat", label: "24/7 WhatsApp support" },
 ];
@@ -246,8 +240,8 @@ export const footerUsps = [
 ];
 
 export const announcements = [
+  "Cyber December sale, tot 80% korting op alles",
   "4 Halen = 3 Betalen op de hele collectie",
-  "Tot 80% korting op de sale",
   "Gratis verzending vanaf € 100",
   "Voor 17:00 besteld, morgen in huis",
 ];

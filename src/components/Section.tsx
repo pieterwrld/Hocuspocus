@@ -53,6 +53,8 @@ export function Section({
 }
 
 interface SectionHeaderProps {
+  /** Accepted but no longer rendered: the client asked for the eyebrow copy
+   *  to go in favour of a cleaner page. Kept so callers stay unchanged. */
   eyebrow?: string;
   title: ReactNode;
   intro?: string;
@@ -63,7 +65,6 @@ interface SectionHeaderProps {
 }
 
 export function SectionHeader({
-  eyebrow,
   title,
   intro,
   href,
@@ -86,19 +87,6 @@ export function SectionHeader({
       }`}
     >
       <div className={`flex flex-col gap-3 ${centered ? "items-center" : ""}`}>
-        {eyebrow && (
-          <motion.p
-            variants={{
-              hidden: { opacity: 0, y: 12 },
-              show: { opacity: 1, y: 0 },
-            }}
-            transition={{ duration: 0.7, ease: EASE }}
-            className={`eyebrow ${invert ? "text-ink-invert/60" : "text-ink-muted"}`}
-          >
-            {eyebrow}
-          </motion.p>
-        )}
-
         {/* The heading rises out of a mask, echoing the hero */}
         <h2 className="h-display overflow-hidden text-[clamp(28px,4.4vw,52px)]">
           <motion.span

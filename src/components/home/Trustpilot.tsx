@@ -3,32 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Section } from "@/components/Section";
 import { ChevronLeft, ChevronRight, CheckIcon } from "@/components/Icons";
+import { Stars, TrustpilotBadge } from "@/components/TrustpilotBadge";
 import { siteConfig, trustpilotReviews } from "@/data/site";
-
-/**
- * Trustpilot's mark is a row of filled green squares with a white star punched
- * out of each, never outline stars. One SVG, five 24px tiles on a 2px rhythm.
- */
-function Stars({ className = "h-4" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 128 24"
-      className={`${className} w-auto shrink-0`}
-      role="img"
-      aria-label="5 van de 5 sterren"
-    >
-      {[0, 26, 52, 78, 104].map((x) => (
-        <g key={x} transform={`translate(${x})`}>
-          <rect width="24" height="24" fill="#00b67a" />
-          <path
-            d="M12 4.2l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.8-5 2.8 1.2-5.6L4 10l5.6-.6z"
-            fill="#fff"
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 /** Set just above the bulk of the review lengths, so a few clip as on the shop. */
 const MAX_BODY = 195;
@@ -98,28 +74,7 @@ export function Trustpilot({ compact, tone = "bone" }: TrustpilotProps) {
       {/* The rating link sits above the heading, as on the live shop */}
       <header className="mb-8 flex flex-col gap-6 md:mb-12 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col items-start gap-3">
-          <a
-            href={siteConfig.trustpilotUrl}
-            target="_blank"
-            rel="noopener nofollow"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={siteConfig.trustpilotLogo}
-              alt="Trustpilot"
-              width={82}
-              height={20}
-              className="h-[18px] w-auto"
-            />
-            <Stars className="h-[18px]" />
-            <span className="text-[13px] text-ink-soft">
-              <strong className="font-semibold text-ink">Uitstekend</strong> ·
-              gebaseerd op{" "}
-              <span className="tabular">{siteConfig.trustpilotReviews}</span>{" "}
-              reviews
-            </span>
-          </a>
+          <TrustpilotBadge size="md" />
 
           <h2 className="h-display text-[clamp(26px,4.2vw,48px)]">
             Wat klanten zeggen

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { getDiscountPercentage, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
 import { formatPrice, useCart } from "@/lib/cart";
 import { CheckIcon } from "./Icons";
 
@@ -28,7 +28,6 @@ export function ProductCard({
   const frameRef = useRef<HTMLDivElement>(null);
   const [justAdded, setJustAdded] = useState<string | null>(null);
 
-  const discount = getDiscountPercentage(product);
   const price = product.salePrice ?? product.regularPrice;
   const onSale = product.salePrice !== null;
 
@@ -70,14 +69,14 @@ export function ProductCard({
 
         {/* Square badge, top-left, never a rounded pill */}
         <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5 sm:left-4 sm:top-4">
-          {product.badge === "NIEUW" && (
-            <span className="bg-forest px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink-invert">
-              Nieuw
+          {onSale && (
+            <span className="bg-camel px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink">
+              Cyber December
             </span>
           )}
-          {discount !== null && discount > 0 && (
-            <span className="bg-ivory/90 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink">
-              −{discount}%
+          {product.badge === "NIEUW" && (
+            <span className="bg-navy px-2.5 py-1.5 text-[10px] uppercase tracking-[0.22em] text-ink-invert">
+              Nieuw
             </span>
           )}
         </div>

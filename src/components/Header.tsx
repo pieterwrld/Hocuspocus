@@ -219,9 +219,6 @@ function DropdownPanel({ item }: { item: NavItem }) {
     <div className="grid grid-cols-4 gap-x-10 gap-y-8">
       <div className="col-span-1">
         <p className="eyebrow mb-3">{item.label}</p>
-        {item.subtitle && (
-          <p className="max-w-[26ch] text-[14px] text-ink-soft">{item.subtitle}</p>
-        )}
         <Link
           href={item.href}
           className="nav-link mt-5 inline-block text-[11px] uppercase tracking-[0.26em]"
@@ -339,11 +336,6 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                       <span className="block text-[clamp(15px,4.2vw,19px)] uppercase leading-none tracking-[0.16em]">
                         {item.label}
                       </span>
-                      {item.subtitle && (
-                        <small className="mt-1 block text-[12px] normal-case tracking-normal text-ink-muted">
-                          {item.subtitle}
-                        </small>
-                      )}
                     </Link>
 
                     {item.children && (

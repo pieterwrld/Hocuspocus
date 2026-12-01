@@ -1,0 +1,266 @@
+import "server-only";
+
+/**
+ * Read-only client for the WooCommerce Store API on the live shop.
+ *
+ * Everything here is unauthenticated and never writes, so the running
+ * WordPress installation is untouched. Wordfence sits in front of it, so
+ * responses are cached hard rather than fetched per request.
+ */
+
+const BASE =
+  process.env.WOO_STORE_URL?.replace(/\/$/, "") ??
+  "https://hoodfash.com/wp-json/wc/store/v1";
+
+export const WOO_SITE =
+  process.env.WOO_SITE_URL?.replace(/\/$/, "") ?? "https://hoodfash.com";
+
+/** Long enough to stay well clear of Wordfence rate limiting. */
+const REVALIDATE = Number(process.env.WOO_REVALIDATE ?? 900);
+
+export interface WooImage {
+  id: number;
+  src: string;
+  thumbnail: string;
+  alt: string;
+}
+
+export interface WooCategoryRef {
+  id: number;
+  name: string;
+  slug: string;
+  link: string;
+}
+
+interface WooPrices {
+  price: string;
+  regular_price: string;
+  sale_price: string;
+  currency_minor_unit: number;
+  currency_code: string;
+}
+
+interface WooAddToCart {
+  text: string;
+  description: string;
+  url: string;
+  minimum: number;
+  maximum: number;
+}
+
+/** Raw Store API product, trimmed to the fields we actually read. */
+interface WooRaw {
+  id: number;
+  name: string;
+  slug: string;
+  parent: number;
+  type: string;
+  permalink: string;
+  description: string;
+  short_description: string;
+  on_sale: boolean;
+  prices: WooPrices;
+  images: WooImage[];
+  categories: WooCategoryRef[];
+  variations: { id: number; attributes: { name: string; value: string }[] }[];
+  attributes: {
+    id: number;
+    name: string;
+    taxonomy: string | null;
+    has_variations: boolean;
+    terms: { id: number; name: string; slug: string }[];
+  }[];
+  is_purchasable: boolean;
+  is_in_stock: boolean;
+  variation?: string;
+  add_to_cart: WooAddToCart;
+}
+
+export interface WooVariant {
+  id: number;
+  /** The size label as the shop spells it, e.g. "L" or "42". */
+  label: string;
+  price: number;
+  inStock: boolean;
+  /** Units the shop will actually sell right now, when it reveals that. */
+  maximum: number;
+  /** Classic add-to-cart URL the Store API hands us, used for checkout. */
+  addToCartUrl: string;
+  image?: string;
+}
+
+export interface WooProduct {
+  id: number;
+  name: string;
+  slug: string;
+  permalink: string;
+  description: string;
+  shortDescription: string;
+  price: number;
+  regularPrice: number;
+  onSale: boolean;
+  images: string[];
+  categories: WooCategoryRef[];
+  categorySlugs: string[];
+  brand: string;
+  inStock: boolean;
+  isVariable: boolean;
+  /** Only the sizes that genuinely exist as variations. */
+  variants: WooVariant[];
+  addToCartUrl: string;
+}
+
+export interface WooCategory {
+  id: number;
+  name: string;
+  slug: string;
+  parent: number;
+  count: number;
+  image: string | null;
+  permalink: string;
+}
+
+/** Prices arrive as strings in minor units, so "12000" is €120,00. */
+function toMajor(value: string, minorUnit: number): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return n / 10 ** minorUnit;
+}
+
+async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | null> {
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      headers: { Accept: "application/json" },
+      next: { revalidate, tags: ["woo"] },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    // The live shop being unreachable must never take the storefront down.
+    return null;
+  }
+}
+
+/** The shop keeps brands as a taxonomy; fall back to the first word of the name. */
+function brandOf(raw: WooRaw): string {
+  const brands = (raw as unknown as { brands?: { name: string }[] }).brands;
+  if (brands?.length) return brands[0].name;
+  return raw.name.split(" ")[0] ?? "";
+}
+
+function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
+  const unit = raw.prices.currency_minor_unit ?? 2;
+  return {
+    id: raw.id,
+    name: raw.name,
+    slug: raw.slug,
+    permalink: raw.permalink,
+    description: raw.description ?? "",
+    shortDescription: raw.short_description ?? "",
+    price: toMajor(raw.prices.price, unit),
+    regularPrice: toMajor(raw.prices.regular_price, unit),
+    onSale: Boolean(raw.on_sale),
+    images: raw.images?.map((i) => i.src) ?? [],
+    categories: raw.categories ?? [],
+    categorySlugs: (raw.categories ?? []).map((c) => c.slug),
+    brand: brandOf(raw),
+    inStock: Boolean(raw.is_in_stock),
+    isVariable: raw.type === "variable",
+    variants,
+    addToCartUrl: raw.add_to_cart?.url ?? raw.permalink,
+  };
+}
+
+export async function getCategories(): Promise<WooCategory[]> {
+  const raw = await wooFetch<
+    {
+      id: number;
+      name: string;
+      slug: string;
+      parent: number;
+      count: number;
+      image: { src: string } | null;
+      permalink: string;
+    }[]
+  >("/products/categories?per_page=100");
+  if (!raw) return [];
+  return raw.map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    parent: c.parent,
+    count: c.count,
+    image: c.image?.src ?? null,
+    permalink: c.permalink,
+  }));
+}
+
+interface ListOptions {
+  perPage?: number;
+  page?: number;
+  category?: string;
+  search?: string;
+  orderby?: "date" | "price" | "popularity" | "title";
+  order?: "asc" | "desc";
+}
+
+export async function listProducts(opts: ListOptions = {}): Promise<WooProduct[]> {
+  const params = new URLSearchParams({
+    per_page: String(opts.perPage ?? 24),
+    page: String(opts.page ?? 1),
+  });
+  if (opts.category) params.set("category", opts.category);
+  if (opts.search) params.set("search", opts.search);
+  if (opts.orderby) params.set("orderby", opts.orderby);
+  if (opts.order) params.set("order", opts.order);
+
+  const raw = await wooFetch<WooRaw[]>(`/products?${params}`);
+  if (!raw) return [];
+  // Listing pages do not need per-size stock, so variations stay unfetched.
+  return raw.filter((p) => p.type !== "variation").map((p) => normalise(p));
+}
+
+/**
+ * A variable product advertises every size its attribute ever had, but only
+ * the entries in `variations` can actually be bought, so the picker is built
+ * from those. Each one is a product in its own right.
+ */
+async function getVariants(raw: WooRaw): Promise<WooVariant[]> {
+  if (!raw.variations?.length) return [];
+  const results: (WooVariant | null)[] = await Promise.all(
+    raw.variations.slice(0, 24).map(async (v): Promise<WooVariant | null> => {
+      const child = await wooFetch<WooRaw>(`/products/${v.id}`);
+      if (!child) return null;
+      const unit = child.prices.currency_minor_unit ?? 2;
+      const label =
+        v.attributes?.[0]?.value ??
+        child.variation?.split(":").pop()?.trim() ??
+        String(v.id);
+      return {
+        id: child.id,
+        label,
+        price: toMajor(child.prices.price, unit),
+        inStock: Boolean(child.is_in_stock),
+        maximum: child.add_to_cart?.maximum ?? 0,
+        addToCartUrl: child.add_to_cart?.url ?? child.permalink,
+        image: child.images?.[0]?.src,
+      };
+    })
+  );
+  return results.filter((v): v is WooVariant => v !== null && v.inStock);
+}
+
+export async function getProduct(slug: string): Promise<WooProduct | null> {
+  const found = await wooFetch<WooRaw[]>(
+    `/products?slug=${encodeURIComponent(slug)}&per_page=1`
+  );
+  const raw = found?.[0];
+  if (!raw) return null;
+  return normalise(raw, await getVariants(raw));
+}
+
+/** True when the live shop answered, used to decide on falling back. */
+export async function wooReachable(): Promise<boolean> {
+  const res = await wooFetch<unknown[]>("/products?per_page=1", 300);
+  return Array.isArray(res) && res.length > 0;
+}

@@ -16,6 +16,8 @@ import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeader } from "@/components/Section";
 import { Trustpilot } from "@/components/home/Trustpilot";
 import { QualitySection } from "@/components/home/QualitySection";
+import { SizeChartModal } from "@/components/shop/SizeChartModal";
+import type { SizeChart } from "@/lib/content";
 import {
   ChatIcon,
   CheckIcon,
@@ -125,9 +127,15 @@ function Stars({ size = "h-4 w-4" }: { size?: string }) {
 interface ProductDetailProps {
   product: Product;
   related: Product[];
+  /** Resolved server-side: product override first, then its category. */
+  sizeChart?: SizeChart | null;
 }
 
-export function ProductDetail({ product, related }: ProductDetailProps) {
+export function ProductDetail({
+  product,
+  related,
+  sizeChart,
+}: ProductDetailProps) {
   const { add } = useCart();
 
   const desktopFrameRef = useRef<HTMLDivElement>(null);
@@ -437,19 +445,23 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
             {/* Sizes */}
             <fieldset className="mt-9">
               <legend className="sr-only">Maat kiezen</legend>
-              <div className="mb-4 flex items-baseline justify-between gap-4">
+              <div className="mb-4 flex items-center justify-between gap-4">
                 <span className="eyebrow">
                   Maat
                   <span className="ml-3 normal-case tracking-normal text-ink-soft">
                     {size ?? "Kies een optie"}
                   </span>
                 </span>
-                <Link
-                  href="/maattabel"
-                  className="nav-link shrink-0 text-[10.5px] uppercase tracking-[0.2em] text-ink-muted"
-                >
-                  Maattabel
-                </Link>
+                {sizeChart ? (
+                  <SizeChartModal chart={sizeChart} />
+                ) : (
+                  <Link
+                    href="/maattabel"
+                    className="nav-link shrink-0 text-[10.5px] uppercase tracking-[0.2em] text-ink-muted"
+                  >
+                    Maattabel
+                  </Link>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2">

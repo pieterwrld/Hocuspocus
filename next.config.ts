@@ -8,6 +8,16 @@ const nextConfig: NextConfig = {
         hostname: "hoodfash.com",
         pathname: "/wp-content/uploads/**",
       },
+      {
+        protocol: "https",
+        hostname: "www.hoodfash.com",
+        pathname: "/wp-content/uploads/**",
+      },
+      // Photos uploaded through the admin panel
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
+      },
     ],
   },
   turbopack: {

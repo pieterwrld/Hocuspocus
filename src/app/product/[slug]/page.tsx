@@ -2,6 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProductBySlug, products } from "@/data/products";
 import { ProductDetail } from "@/components/shop/ProductDetail";
+import { getContent, resolveSizeChart } from "@/lib/content";
+
+/** Matches the slugify the collection pages use. */
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -57,5 +66,14 @@ export default async function ProductPage({
       ? scored
       : products.filter((p) => p.id !== product.id).slice(0, 8);
 
-  return <ProductDetail product={product} related={related} />;
+  const content = await getContent();
+  const sizeChart = resolveSizeChart(
+    content,
+    product.slug,
+    product.categories.map(slugify)
+  );
+
+  return (
+    <ProductDetail product={product} related={related} sizeChart={sizeChart} />
+  );
 }

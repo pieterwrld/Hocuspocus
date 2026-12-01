@@ -3,7 +3,7 @@ import Image from "next/image";
 import { PageIntro } from "@/components/PageIntro";
 import { Section } from "@/components/Section";
 import { getCategories, listProducts, WOO_SITE } from "@/lib/woo";
-import { formatPrice } from "@/lib/cart";
+import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Live koppeling",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 /** Cached for 15 minutes so Wordfence never sees a burst of requests. */
-export const revalidate = 900;
+export const dynamic = "force-dynamic";
 
 export default async function LivePage() {
   const [products, categories] = await Promise.all([

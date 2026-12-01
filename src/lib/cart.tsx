@@ -243,9 +243,4 @@ export function useCart() {
   return ctx;
 }
 
-export const formatPrice = (value: number) =>
-  new Intl.NumberFormat("nl-NL", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-  }).format(value);
+export { formatPrice } from "./format";

@@ -30,7 +30,7 @@ export function StorySection() {
             className="absolute inset-0"
           >
             <Image
-              src="https://d8j0ntlcm91z4.cloudfront.net/user_39WeBHpArgwqAA6KWPPrgy2ftwr/hf_20261201_213845_97a6efd9-67db-4e5c-bcd6-521ae3c40ec0.png"
+              src="https://d8j0ntlcm91z4.cloudfront.net/user_39WeBHpArgwqAA6KWPPrgy2ftwr/hf_20261201_213845_ac87aee9-f162-4b42-b209-6d9b223c9365.png"
               alt="HOODFASH collectie"
               fill
               sizes="(min-width: 1024px) 45vw, 100vw"

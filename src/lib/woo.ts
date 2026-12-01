@@ -286,7 +286,13 @@ export async function listProducts(opts: ListOptions = {}): Promise<WooProduct[]
 export async function listAllProducts(max = 600): Promise<WooProduct[]> {
   const out: WooProduct[] = [];
   for (let page = 1; page <= Math.ceil(max / 100); page += 1) {
-    const raw = await wooFetch<WooRaw[]>(`/products?per_page=100&page=${page}`);
+    // `menu_order` is WooCommerce's own default catalogue sort: the manual
+    // order first, then title. Checked against the live /winkel page, it
+    // reproduces that page exactly, and it keeps following the shop if the
+    // products are ever reordered by hand there.
+    const raw = await wooFetch<WooRaw[]>(
+      `/products?per_page=100&page=${page}&orderby=menu_order&order=asc`
+    );
     if (!raw || raw.length === 0) break;
     for (const item of raw) {
       if (item.type !== "variation") out.push(normalise(item));

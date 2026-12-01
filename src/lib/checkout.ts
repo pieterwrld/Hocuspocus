@@ -152,3 +152,97 @@ export function singleItemUrl(line: HandoffLine): string {
   }
   return `${WOO_SITE}/?${params}`;
 }
+
+export interface BasketLine {
+  slug: string;
+  size: string;
+  quantity: number;
+  name: string;
+}
+
+export interface StartCheckoutResult {
+  ok: boolean;
+  /** Shown to the customer when something could not be transferred. */
+  message?: string;
+  skipped?: string[];
+}
+
+/**
+ * The whole way out: resolve the basket into WooCommerce lines, fill the
+ * shop's cart, then land the customer on its checkout, where iDEAL and
+ * every other gateway already work.
+ *
+ * On a host that cannot share the cart cookie — a vercel.app preview —
+ * there is still a way through for a single item, so the customer is not
+ * simply stuck.
+ */
+export async function startCheckout(
+  basket: BasketLine[]
+): Promise<StartCheckoutResult> {
+  if (basket.length === 0) {
+    return { ok: false, message: "Je winkelwagen is leeg." };
+  }
+
+  let resolved: HandoffLine[];
+  let skipped: string[] = [];
+
+  try {
+    const res = await fetch("/api/checkout-lines", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lines: basket.map((l) => ({
+          slug: l.slug,
+          size: l.size,
+          quantity: l.quantity,
+        })),
+      }),
+    });
+
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok || !data?.lines?.length) {
+      return {
+        ok: false,
+        message:
+          data?.error ??
+          "We konden de winkelwagen nu niet doorzetten. Probeer het zo nog eens.",
+        skipped: data?.skipped,
+      };
+    }
+
+    resolved = data.lines as HandoffLine[];
+    skipped = (data.skipped as string[]) ?? [];
+  } catch {
+    return {
+      ok: false,
+      message: "Geen verbinding. Probeer het zo nog eens.",
+    };
+  }
+
+  if (!canTransferSession()) {
+    // Off the shop's own domain the cookie cannot follow, so the basket
+    // cannot be rebuilt. One item can still go over in the URL.
+    const first = resolved[0];
+    if (first) {
+      window.location.href = singleItemUrl(first);
+      return {
+        ok: true,
+        message: "Je wordt doorgestuurd naar de winkel.",
+        skipped: resolved.slice(1).map((l) => l.name),
+      };
+    }
+    return { ok: false, message: "Afrekenen kan hier niet." };
+  }
+
+  const result = await handoffToWoo(resolved);
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: "Doorzetten naar de kassa lukte niet. Probeer het zo nog eens.",
+      skipped: [...skipped, ...(result.skipped ?? [])],
+    };
+  }
+
+  return { ok: true, skipped: [...skipped, ...(result.skipped ?? [])] };
+}

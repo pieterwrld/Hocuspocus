@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { products } from "@/data/products";
+import { useCatalogue } from "@/lib/useCatalogue";
 import { categoryTiles } from "@/data/site";
 import { formatPrice } from "@/lib/cart";
 import { CloseIcon, SearchIcon } from "./Icons";
@@ -43,6 +43,9 @@ export function SearchDrawer({
     };
   }, [open, onClose]);
 
+  // Only fetched once the drawer is actually opened.
+  const products = useCatalogue(open);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
@@ -54,7 +57,7 @@ export function SearchDrawer({
           p.categories.some((c) => c.toLowerCase().includes(q))
       )
       .slice(0, 8);
-  }, [query]);
+  }, [query, products]);
 
   const matchedCategories = useMemo(() => {
     const q = query.trim().toLowerCase();

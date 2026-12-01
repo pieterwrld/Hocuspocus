@@ -14,7 +14,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { products } from "@/data/products";
+import { useCatalogue } from "@/lib/useCatalogue";
 import { formatPrice, useCart } from "@/lib/cart";
 import { PaymentBadge } from "../PaymentBadge";
 import { DealMeter } from "./DealMeter";
@@ -143,6 +143,8 @@ export function CartDrawer() {
   const showUpsell =
     count > 0 && (deal.unitsToNextFree === 1 || deal.unitsToNextFree === 2);
 
+  const products = useCatalogue(open);
+
   const upsells = useMemo(() => {
     const inBasket = new Set(lines.map((l) => l.id));
     return products
@@ -152,7 +154,7 @@ export function CartDrawer() {
           (a.salePrice ?? a.regularPrice) - (b.salePrice ?? b.regularPrice)
       )
       .slice(0, 6);
-  }, [lines]);
+  }, [lines, products]);
 
   if (!mounted) return null;
 

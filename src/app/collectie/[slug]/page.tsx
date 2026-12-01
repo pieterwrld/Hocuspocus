@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { categories, products } from "@/data/products";
-import { categoryTiles } from "@/data/site";
+import { categoryTiles, imageForHref } from "@/data/site";
 import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";
 
@@ -56,6 +56,7 @@ function resolve(slug: string) {
 
   const image =
     tile?.image ??
+    imageForHref(`/collectie/${slug}`) ??
     category?.image ??
     matched[0]?.image ??
     categoryTiles.find((t) => group?.slugs.includes(t.slug))?.image;

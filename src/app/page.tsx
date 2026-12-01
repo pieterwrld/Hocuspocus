@@ -28,6 +28,8 @@ export default function HomePage() {
 
       <UspMarquee tone="navy" duration={40} />
 
+      <ShopGrid />
+
       <CategoryGrid />
 
       {/* The 4=3 mechanic sits high, right after the categories */}
@@ -51,8 +53,6 @@ export default function HomePage() {
           { label: "Shop nieuw", href: "/collectie/nieuw", variant: "navy" },
         ]}
       />
-
-      <ShopGrid />
 
       <UspMarquee tone="sand" duration={46} reverse />
 

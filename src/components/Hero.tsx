@@ -54,7 +54,7 @@ function Countdown() {
             className="tabular flex min-w-11 items-baseline justify-center gap-0.5 border border-ink-invert/25 bg-navy-deep/40 px-2 py-1.5 text-[14px] font-medium text-ink-invert backdrop-blur-sm"
           >
             {typeof value === "number" ? String(value).padStart(2, "0") : value}
-            <span className="text-[9px] uppercase tracking-[0.1em] text-ink-invert/60">
+            <span className="text-[10px] uppercase tracking-[0.1em] text-ink-invert/60">
               {unit}
             </span>
           </span>

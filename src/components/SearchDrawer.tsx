@@ -193,7 +193,7 @@ export function SearchDrawer({
                               />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="text-[9.5px] uppercase tracking-[0.26em] text-ink-muted">
+                              <p className="text-[10px] uppercase tracking-[0.26em] text-ink-muted">
                                 {p.brand}
                               </p>
                               <p className="truncate text-[12px] uppercase tracking-[0.14em]">

@@ -30,7 +30,7 @@ export function StorySection() {
             className="absolute inset-0"
           >
             <Image
-              src="https://hoodfash.com/wp-content/uploads/2026/10/WhatsApp-Image-2026-10-06-at-11.51.01-768x1025.jpeg"
+              src="https://hoodfash.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-13.20.15-768x1024.jpeg"
               alt="HOODFASH collectie"
               fill
               sizes="(min-width: 1024px) 45vw, 100vw"

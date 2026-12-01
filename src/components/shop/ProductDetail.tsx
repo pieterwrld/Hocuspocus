@@ -10,10 +10,12 @@ import {
   products,
   type Product,
 } from "@/data/products";
-import { siteConfig, trustpilotReviews } from "@/data/site";
+import { dealGroups, siteConfig } from "@/data/site";
 import { formatPrice, useCart } from "@/lib/cart";
 import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeader } from "@/components/Section";
+import { Trustpilot } from "@/components/home/Trustpilot";
+import { QualitySection } from "@/components/home/QualitySection";
 import {
   ChatIcon,
   CheckIcon,
@@ -31,6 +33,8 @@ import {
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
+const BESTSELLER_TAG = "BEST VERKOCHT";
+
 /** Labels used for merchandising rather than describing the garment. */
 const MERCH_TAGS = new Set([
   "NIEUW",
@@ -41,27 +45,12 @@ const MERCH_TAGS = new Set([
   "Exclusief",
 ]);
 
+/** A quiet reassurance strip, not a feature block: one line per cell. */
 const USPS = [
-  {
-    Icon: TruckIcon,
-    title: "Binnen 2 werkdagen thuis",
-    text: "Voor 17:00 besteld, morgen verzonden",
-  },
-  {
-    Icon: ShieldIcon,
-    title: "Veilig betalen met iDEAL",
-    text: "Beveiligde checkout",
-  },
-  {
-    Icon: ReturnIcon,
-    title: "14 dagen retourrecht",
-    text: "Niet goed? Gewoon terugsturen",
-  },
-  {
-    Icon: ChatIcon,
-    title: "24/7 WhatsApp support",
-    text: "Direct antwoord op je vragen",
-  },
+  { Icon: TruckIcon, label: "Binnen 2 werkdagen thuis" },
+  { Icon: ShieldIcon, label: "Veilig betalen met iDEAL" },
+  { Icon: ReturnIcon, label: "14 dagen retourrecht" },
+  { Icon: ChatIcon, label: "24/7 WhatsApp support" },
 ];
 
 const SHIPPING_BULLETS = [
@@ -71,6 +60,24 @@ const SHIPPING_BULLETS = [
   "Veilig en discreet verzonden.",
   "14 dagen retourrecht, niet goed is geld terug.",
 ];
+
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** Product categories are coarser than the group slugs, so match on prefix too. */
+function inGroup(product: Product, matches: string[]): boolean {
+  if (matches.length === 0) return true;
+  return product.categories.some((category) => {
+    const slug = slugify(category);
+    return matches.some(
+      (m) => m === slug || m.startsWith(`${slug}-`) || slug.startsWith(`${m}-`)
+    );
+  });
+}
 
 /** Trustpilot renders white stars on green tiles, not bare glyphs. */
 function Stars({ size = "h-4 w-4" }: { size?: string }) {
@@ -386,12 +393,6 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
               )}
             </div>
 
-            <p className="mt-5 max-w-[56ch] text-[15px] leading-relaxed text-ink-soft">
-              Dit exclusieve item van HoodFash is zorgvuldig geselecteerd op
-              uitstraling, kwaliteit en draagcomfort. Perfect voor wie houdt van
-              een luxe look met oog voor detail.
-            </p>
-
             {/* 4=3 deal */}
             <div className="mt-8 flex items-start gap-4 border border-camel bg-camel-pale px-5 py-4">
               <GiftIcon className="mt-0.5 h-6 w-6 shrink-0 text-camel" />
@@ -500,19 +501,16 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
               </button>
             </div>
 
-            {/* 2x2 USP grid on a hairline */}
-            <div className="mt-9 grid grid-cols-2 gap-px bg-[color:var(--color-line)]">
-              {USPS.map(({ Icon, title, text }) => (
+            {/* Compact reassurance strip */}
+            <div className="mt-7 grid grid-cols-2 gap-px bg-[color:var(--color-line)]">
+              {USPS.map(({ Icon, label }) => (
                 <div
-                  key={title}
-                  className="flex flex-col gap-2.5 bg-ivory p-5"
+                  key={label}
+                  className="flex items-center gap-2.5 bg-ivory px-3.5 py-3"
                 >
-                  <Icon className="h-7 w-7 text-forest" />
-                  <p className="text-[11px] uppercase leading-snug tracking-[0.16em]">
-                    {title}
-                  </p>
-                  <p className="text-[12.5px] leading-snug text-ink-soft">
-                    {text}
+                  <Icon className="h-4 w-4 shrink-0 text-forest" />
+                  <p className="text-[11.5px] leading-snug text-ink-soft">
+                    {label}
                   </p>
                 </div>
               ))}
@@ -595,133 +593,102 @@ export function ProductDetail({ product, related }: ProductDetailProps) {
         </div>
       </div>
 
-      {/* ---------------- Why this item ---------------- */}
-      <Section tone="navy">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div>
-            <p className="eyebrow mb-4 text-camel-soft">Waarom dit item</p>
-            <h2 className="h-display text-[clamp(24px,3.2vw,40px)]">
-              Geselecteerd, niet ingekocht
-            </h2>
-          </div>
-          <div className="grid gap-px bg-[color:var(--color-line-dark)] sm:grid-cols-3">
-            {[
-              {
-                numeral: "I",
-                title: "Handmatig gecontroleerd",
-                text: "Elk stuk wordt op afwerking en stiksel nagekeken voordat het wordt ingepakt.",
-              },
-              {
-                numeral: "II",
-                title: "Direct ingekocht",
-                text: "Geen tussenhandel, dus premium kwaliteit tegen een eerlijke prijs.",
-              },
-              {
-                numeral: "III",
-                title: "Snel bij je thuis",
-                text: "Voor 17:00 besteld betekent binnen één tot twee werkdagen in huis.",
-              },
-            ].map((pillar) => (
-              <div key={pillar.numeral} className="bg-navy p-6">
-                <span className="font-[family-name:var(--font-playfair)] text-[26px] leading-none text-camel">
-                  {pillar.numeral}
-                </span>
-                <h3 className="mb-2 mt-4 text-[11px] uppercase tracking-[0.18em] text-ink-invert">
-                  {pillar.title}
-                </h3>
-                <p className="text-[13px] leading-relaxed text-ink-invert/70">
-                  {pillar.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Section>
+      <BestsellerGrid product={product} related={related} />
 
-      {/* ---------------- Social proof ---------------- */}
-      <Section tone="ivory">
-        <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
-          <div>
-            <p className="eyebrow mb-4">Wat klanten zeggen</p>
-            <div className="flex items-baseline gap-3">
-              <span className="h-display text-[clamp(44px,6vw,72px)]">
-                {siteConfig.trustpilotScore.toString().replace(".", ",")}
-              </span>
-              <span className="text-[13px] text-ink-soft">van de 5</span>
-            </div>
-            <div className="mt-4">
-              <Stars />
-            </div>
-            {/* External SVG, so a plain img rather than next/image */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={siteConfig.trustpilotLogo}
-              alt="Trustpilot"
-              width={110}
-              height={28}
-              className="mt-5 h-6 w-auto"
-            />
-            <p className="mt-3 text-[13px] text-ink-soft">
-              <strong className="font-medium">Uitstekend</strong> · gebaseerd op{" "}
-              {siteConfig.trustpilotReviews} reviews
-            </p>
-            <a
-              href={siteConfig.trustpilotUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="pill pill-outline mt-6"
-            >
-              Bekijk alle reviews
-            </a>
-          </div>
+      <Trustpilot compact tone="ivory" />
 
-          <div className="grid gap-px bg-[color:var(--color-line)] sm:grid-cols-3">
-            {trustpilotReviews.slice(0, 3).map((review, i) => (
-              <motion.blockquote
-                key={review.author}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.7, delay: i * 0.08, ease: EASE }}
-                className="flex flex-col gap-4 bg-ivory p-6"
-              >
-                <Stars size="h-3.5 w-3.5" />
-                <p className="flex-1 text-[14px] leading-relaxed text-ink-soft">
-                  {review.body}
-                </p>
-                <footer className="text-[10.5px] uppercase tracking-[0.2em] text-ink-muted">
-                  {review.author} · {review.date}
-                </footer>
-              </motion.blockquote>
-            ))}
-          </div>
-        </div>
-
-        <p className="mt-8 text-[13px] text-ink-muted">
-          Een selectie uit onze reviews op Trustpilot.
-        </p>
-      </Section>
-
-      {/* ---------------- Related ---------------- */}
-      {related.length > 0 && (
-        <Section tone="bone">
-          <SectionHeader
-            eyebrow="Meer van dit kaliber"
-            title="Ontdek onze bestsellers"
-            href="/collectie"
-          />
-          <ul className="hide-scrollbar flex snap-x gap-4 overflow-x-auto overscroll-x-contain py-1 sm:gap-5 lg:gap-6">
-            {related.slice(0, 8).map((item, i) => (
-              <li
-                key={item.id}
-                className="w-[210px] shrink-0 snap-start sm:w-[250px] lg:w-[280px]"
-              >
-                <ProductCard product={item} index={i} reveal={false} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      <QualitySection tone="bone" />
     </>
+  );
+}
+
+/** "Ontdek onze bestsellers", filterable by the same segments as the homepage. */
+function BestsellerGrid({ product, related }: ProductDetailProps) {
+  const defaultGroup = useMemo(() => {
+    const match = dealGroups.find(
+      (g) => g.matches.length > 0 && inGroup(product, g.matches)
+    );
+    return match?.slug ?? "alle";
+  }, [product]);
+
+  const [group, setGroup] = useState(defaultGroup);
+
+  // Moving to another product resets the segment to that product's own group.
+  const [lastId, setLastId] = useState(product.id);
+  if (lastId !== product.id) {
+    setLastId(product.id);
+    setGroup(defaultGroup);
+  }
+
+  const relatedIds = useMemo(
+    () => new Set(related.map((p) => p.id)),
+    [related]
+  );
+
+  const matching = useMemo(() => {
+    const matches = dealGroups.find((g) => g.slug === group)?.matches ?? [];
+    // Closest matches first, then genuine bestsellers, then the rest.
+    const rank = (p: Product) =>
+      (relatedIds.has(p.id) ? 0 : 2) +
+      (p.categories.includes(BESTSELLER_TAG) ? 0 : 1);
+
+    return products
+      .filter((p) => p.id !== product.id && p.inStock && inGroup(p, matches))
+      .sort((a, b) => rank(a) - rank(b));
+  }, [group, product.id, relatedIds]);
+
+  if (matching.length === 0) return null;
+
+  return (
+    <Section tone="bone">
+      <SectionHeader
+        eyebrow="Meer van dit kaliber"
+        title="Ontdek onze bestsellers"
+        href="/collectie"
+      />
+
+      {/* Segments, scrollable to the page edge on mobile */}
+      <div
+        className="mb-6 hide-scrollbar overflow-x-auto"
+        style={{
+          marginInline: "calc(var(--gut) * -1)",
+          paddingInline: "var(--gut)",
+        }}
+      >
+        <div className="flex w-max min-w-full border border-line-strong">
+          {dealGroups.map((g) => (
+            <button
+              key={g.slug}
+              type="button"
+              onClick={() => setGroup(g.slug)}
+              aria-pressed={group === g.slug}
+              className={`flex-1 whitespace-nowrap border-r border-line-strong px-5 py-3.5 text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 last:border-r-0 ${
+                group === g.slug
+                  ? "bg-navy text-ink-invert"
+                  : "text-ink hover:bg-sand"
+              }`}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="mb-6 text-[13px] text-ink-muted">
+        <strong className="tabular text-[15px] font-semibold text-ink">
+          {matching.length}
+        </strong>{" "}
+        producten
+      </p>
+
+      <div
+        key={group}
+        className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4 lg:gap-x-8"
+      >
+        {matching.slice(0, 8).map((item, i) => (
+          <ProductCard key={item.id} product={item} index={i} />
+        ))}
+      </div>
+    </Section>
   );
 }

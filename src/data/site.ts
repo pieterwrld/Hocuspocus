@@ -371,7 +371,20 @@ export const tileImageBySlug = new Map(
   categoryTiles.map((tile) => [tile.slug, tile.image])
 );
 
+/** Slugs that appear in the menu or footer but are not category tiles. */
+const extraImages: Record<string, string> = {
+  nieuw: `${UPLOADS}/2026/11/img_6658.jpeg`,
+  "best-verkocht": `${UPLOADS}/2026/11/03e00894-2f29-4324-b19b-44c2fdd144de-1024x1024.jpeg`,
+  "80-sale": `${UPLOADS}/2026/10/Luxe-Dior-sneaker-unboxing-in-grijstinten-819x1024.png`,
+  mannen: `${UPLOADS}/2026/10/dc37519e-607a-41ec-a7a5-c8d617849e34-5.jpeg`,
+  dames: `${UPLOADS}/2026/10/9813ec3f-db0c-4638-9cf4-c416e186478d-600x800.png`,
+  accessoires: `${UPLOADS}/2026/10/images.jpeg`,
+  voetbalshirts: `${UPLOADS}/2026/05/wkbosna1-600x800.jpeg`,
+  "truien-hoodies": `${UPLOADS}/2026/10/TRUIEN.jpeg`,
+  kids: `${UPLOADS}/2026/05/WhatsApp-Image-2026-05-14-at-16.13.44-3-768x1024.jpeg`,
+};
+
 export function imageForHref(href: string): string | undefined {
   const slug = href.replace("/collectie/", "").replace("/collectie", "");
-  return tileImageBySlug.get(slug);
+  return tileImageBySlug.get(slug) ?? extraImages[slug];
 }

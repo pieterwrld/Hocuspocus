@@ -13,7 +13,8 @@ import {
   type DealFilters,
 } from "./FilterDrawer";
 
-const PAGE_SIZE = 12;
+// Eight is the full grid on every breakpoint, so a page never ends ragged.
+const PAGE_SIZE = 8;
 
 const slugify = (value: string) =>
   value
@@ -158,7 +159,7 @@ export function ShopGrid() {
               >
                 {brand}
                 <span
-                  className={`tabular text-[9px] leading-none ${
+                  className={`tabular text-[10px] leading-none ${
                     active ? "text-ink-invert/60" : "text-ink-muted"
                   }`}
                 >
@@ -222,7 +223,7 @@ export function ShopGrid() {
         <>
           <div
             key={`${group}-${sort}-${activeCount}-${filters.brands.join()}`}
-            className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4 lg:gap-x-8 2xl:grid-cols-5"
+            className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6 lg:gap-x-8"
           >
             {filtered.slice(0, visible).map((product, i) => (
               <ProductCard key={product.id} product={product} index={i} />

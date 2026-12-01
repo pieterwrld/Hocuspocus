@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { dealConfig } from "@/data/products";
-import { siteConfig } from "@/data/site";
+import { PaymentBadge } from "../PaymentBadge";
 import { formatPrice, useCart } from "@/lib/cart";
 import {
   CheckIcon,
@@ -167,7 +167,7 @@ export function CartView() {
                 </Link>
 
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <p className="text-[9.5px] uppercase tracking-[0.26em] text-ink-muted">
+                  <p className="text-[10px] uppercase tracking-[0.26em] text-ink-muted">
                     {line.brand}
                   </p>
                   <h2 className="mt-1.5 text-[11.5px] uppercase leading-snug tracking-[0.18em]">
@@ -335,13 +335,7 @@ export function CartView() {
               </li>
             </ul>
 
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={siteConfig.paymentIcons}
-              alt="Betaalmethoden: iDEAL, Visa, Mastercard, PayPal"
-              height={24}
-              className="mt-6 h-6 w-auto opacity-80"
-            />
+            <PaymentBadge className="mt-6" />
           </div>
         </aside>
       </div>

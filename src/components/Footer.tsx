@@ -6,6 +6,7 @@ import {
   TikTokIcon,
   WhatsAppIcon,
 } from "./Icons";
+import { PaymentBadge } from "./PaymentBadge";
 import { footerColumns, footerUsps, siteConfig } from "@/data/site";
 
 const SOCIALS = [
@@ -63,7 +64,7 @@ export function Footer() {
               href={siteConfig.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="nav-link tabular text-[14px] text-ink-invert/80"
+              className="nav-link tabular inline-flex min-h-9 items-center text-[14px] text-ink-invert/80"
             >
               {siteConfig.whatsappNumber}
             </a>
@@ -97,12 +98,12 @@ export function Footer() {
           {footerColumns.map((column) => (
             <nav key={column.title} className="flex flex-col gap-5">
               <h2 className="eyebrow text-ink-invert/50">{column.title}</h2>
-              <ul className="flex flex-col gap-3.5">
+              <ul className="flex flex-col gap-1">
                 {column.links.map((link) => (
                   <li key={link.href + link.label}>
                     <Link
                       href={link.href}
-                      className="nav-link text-[13.5px] text-ink-invert/75 hover:text-ink-invert"
+                      className="nav-link inline-flex min-h-9 items-center text-[13.5px] text-ink-invert/75 hover:text-ink-invert"
                     >
                       {link.label}
                     </Link>
@@ -117,16 +118,7 @@ export function Footer() {
           <p className="text-[11px] uppercase tracking-[0.22em] text-ink-invert/50">
             © 2026 HoodFash. Alle rechten voorbehouden.
           </p>
-          <div className="bg-ivory px-4 py-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={siteConfig.paymentIcons}
-              alt="iDEAL, Visa, Mastercard, PayPal, Klarna"
-              width={280}
-              height={24}
-              className="h-6 w-auto"
-            />
-          </div>
+          <PaymentBadge variant="inline" invert />
         </div>
       </div>
     </footer>

@@ -20,9 +20,9 @@ const BEATS = 7;
 const BEAT_MS = 950;
 
 const STEPS = [
-  { numeral: "01", title: "Kies 4 artikelen", text: "Door de hele collectie, merken en categorieën mogen door elkaar." },
-  { numeral: "02", title: "Leg ze in je mandje", text: "De teller houdt bij hoeveel je er nog nodig hebt." },
-  { numeral: "03", title: "Het goedkoopste is gratis", text: "Automatisch van je totaal af. Geen code, geen gedoe." },
+  { numeral: "01", title: "Kies 4 artikelen" },
+  { numeral: "02", title: "Leg ze in je mandje" },
+  { numeral: "03", title: "Het goedkoopste is gratis" },
 ];
 
 export function DealSection() {
@@ -141,24 +141,24 @@ export function DealSection() {
         </div>
 
         {/* How it works + the live meter */}
-        <div className="mt-14 grid gap-12 border-t border-line-dark pt-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+        <div className="mt-12 grid gap-10 border-t border-line-dark pt-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
           <div>
-            <p className="eyebrow mb-7 text-ink-invert/55">Zo werkt het</p>
-            <div className="grid gap-px bg-[color:var(--color-line-dark)] sm:grid-cols-3">
-              {STEPS.map((s) => (
-                <div key={s.numeral} className="bg-navy p-5">
-                  <span className="tabular block text-[11px] tracking-[0.24em] text-camel">
+            <p className="eyebrow mb-5 text-ink-invert/55">Zo werkt het</p>
+            <ol className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+              {STEPS.map((s, i) => (
+                <li key={s.numeral} className="flex items-center gap-3">
+                  <span className="tabular shrink-0 text-[11px] tracking-[0.24em] text-camel">
                     {s.numeral}
                   </span>
-                  <h3 className="mb-2 mt-3 text-[11.5px] uppercase tracking-[0.18em] text-ink-invert">
+                  <span className="text-[12px] uppercase tracking-[0.14em] text-ink-invert">
                     {s.title}
-                  </h3>
-                  <p className="text-[13px] leading-relaxed text-ink-invert/65">
-                    {s.text}
-                  </p>
-                </div>
+                  </span>
+                  {i < STEPS.length - 1 && (
+                    <span className="hidden h-px w-6 shrink-0 bg-line-dark sm:block" />
+                  )}
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
 
           <div className="flex flex-col justify-between gap-7">
@@ -196,7 +196,7 @@ function Lockup({
       >
         {value}
       </span>
-      <span className="mt-2.5 text-[9.5px] uppercase tracking-[0.3em] text-ink-invert/55">
+      <span className="mt-2.5 text-[10px] uppercase tracking-[0.3em] text-ink-invert/55">
         {label}
       </span>
     </div>
@@ -257,7 +257,7 @@ function DemoCard({
           className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.06]"
         />
 
-        <span className="tabular absolute left-1.5 top-1.5 bg-navy-deep/80 px-1.5 py-1 text-[9px] text-ink-invert/80 sm:left-2 sm:top-2">
+        <span className="tabular absolute left-1.5 top-1.5 bg-navy-deep/80 px-1.5 py-1 text-[10px] text-ink-invert/80 sm:left-2 sm:top-2">
           {index + 1}
         </span>
 
@@ -271,7 +271,7 @@ function DemoCard({
           transition={{ duration: 0.5, ease: EASE }}
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
-          <span className="bg-camel px-2 py-1 text-[9px] uppercase tracking-[0.18em] text-navy-deep sm:px-3 sm:py-1.5 sm:text-[11px]">
+          <span className="bg-camel px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-navy-deep sm:px-3 sm:py-1.5 sm:text-[11px]">
             Gratis
           </span>
         </motion.span>
@@ -280,7 +280,7 @@ function DemoCard({
           type="button"
           onClick={handleAdd}
           aria-label={`${product.name} toevoegen aan winkelwagen`}
-          className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-1.5 bg-ink-invert/92 py-2 text-[9px] uppercase tracking-[0.2em] text-navy transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] sm:py-2.5 sm:text-[10px] md:translate-y-full md:group-hover:translate-y-0"
+          className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-1.5 bg-ink-invert/92 py-2 text-[10px] uppercase tracking-[0.2em] text-navy transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] sm:py-2.5 sm:text-[10px] md:translate-y-full md:group-hover:translate-y-0"
         >
           {added ? (
             <CheckIcon className="h-3.5 w-3.5" />

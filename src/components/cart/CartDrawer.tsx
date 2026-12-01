@@ -15,15 +15,14 @@ import {
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { products } from "@/data/products";
-import { siteConfig } from "@/data/site";
 import { formatPrice, useCart } from "@/lib/cart";
+import { PaymentBadge } from "../PaymentBadge";
 import { DealMeter } from "./DealMeter";
 import {
   CheckIcon,
   CloseIcon,
   MinusIcon,
   PlusIcon,
-  ShieldIcon,
   TruckIcon,
 } from "../Icons";
 
@@ -203,11 +202,11 @@ export function CartDrawer() {
             <div className="flex-1 overflow-y-auto">
               {/* Trust row */}
               <div className="grid grid-cols-2 gap-px border-b border-line bg-[color:var(--color-line)]">
-                <span className="flex items-center gap-2 bg-ivory px-4 py-3 text-[9.5px] uppercase tracking-[0.16em] text-ink-soft">
+                <span className="flex items-center gap-2 bg-ivory px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-ink-soft">
                   <TruckIcon className="h-4 w-4 shrink-0 text-forest" />
                   Binnen 2 werkdagen thuis
                 </span>
-                <span className="flex items-center gap-2 bg-ivory px-4 py-3 text-[9.5px] uppercase tracking-[0.16em] text-ink-soft">
+                <span className="flex items-center gap-2 bg-ivory px-4 py-3 text-[10px] uppercase tracking-[0.16em] text-ink-soft">
                   <CheckIcon className="h-4 w-4 shrink-0 text-forest" />
                   10.000+ tevreden klanten
                 </span>
@@ -315,7 +314,7 @@ export function CartDrawer() {
                             </Link>
 
                             <div className="flex min-w-0 flex-1 flex-col">
-                              <p className="text-[9px] uppercase tracking-[0.22em] text-ink-muted">
+                              <p className="text-[10px] uppercase tracking-[0.22em] text-ink-muted">
                                 {line.brand}
                               </p>
                               <Link
@@ -482,19 +481,7 @@ export function CartDrawer() {
                   Bekijk winkelwagen
                 </Link>
 
-                <div className="mt-4 flex flex-col items-center gap-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- transparent payment strip, served as-is */}
-                  <img
-                    src={siteConfig.paymentIcons}
-                    alt="Betaalmethoden: iDEAL, Visa, Mastercard, PayPal"
-                    height={20}
-                    className="h-5 w-auto opacity-80"
-                  />
-                  <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                    <ShieldIcon className="h-3.5 w-3.5" />
-                    Veilig betalen met iDEAL
-                  </span>
-                </div>
+                <PaymentBadge variant="inline" className="mt-4 justify-center" />
               </div>
             )}
           </motion.div>

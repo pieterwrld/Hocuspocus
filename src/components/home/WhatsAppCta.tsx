@@ -50,7 +50,7 @@ export function WhatsAppCta() {
                 <span className="h-display text-[clamp(26px,3.6vw,42px)]">
                   {stat.value}
                 </span>
-                <span className="text-[9.5px] uppercase tracking-[0.26em] text-ink-invert/60">
+                <span className="text-[10px] uppercase tracking-[0.26em] text-ink-invert/60">
                   {stat.label}
                 </span>
               </dd>

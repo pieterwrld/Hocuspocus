@@ -77,7 +77,7 @@ export function DealMeter({
                     animate={{ rotateX: 0, opacity: 1 }}
                     transition={{ duration: 0.55, ease: EASE }}
                     className={`relative font-medium uppercase tracking-[0.18em] ${
-                      inline ? "text-[9px]" : "text-[11px] md:text-[13px]"
+                      inline ? "text-[10px]" : "text-[11px] md:text-[13px]"
                     }`}
                   >
                     Gratis

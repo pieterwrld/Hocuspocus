@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { dealConfig } from "@/data/products";
 import { PaymentBadge } from "../PaymentBadge";
 import { formatPrice, useCart } from "@/lib/cart";
-import { startCheckout } from "@/lib/checkout";
 import {
   CheckIcon,
   CloseIcon,
@@ -23,41 +22,6 @@ const COUPON_CODE = "HOOD20";
 
 export function CartView() {
   const { lines, deal, subtotal, total, remove, setQuantity } = useCart();
-  const [checkingOut, setCheckingOut] = useState(false);
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [skipped, setSkipped] = useState<string[]>([]);
-
-  /**
-   * Hands the basket to the shop's own checkout, where iDEAL lives. The
-   * button stays disabled while that happens, because a second click would
-   * add every line to Woo's cart twice.
-   */
-  const goToCheckout = async () => {
-    if (checkingOut || lines.length === 0) return;
-    setCheckingOut(true);
-    setCheckoutError(null);
-    setSkipped([]);
-
-    const result = await startCheckout(
-      lines.map((l) => ({
-        slug: l.slug,
-        size: l.size,
-        quantity: l.quantity,
-        name: l.name,
-      }))
-    );
-
-    if (!result.ok) {
-      setCheckoutError(result.message ?? "Afrekenen lukte niet.");
-      setSkipped(result.skipped ?? []);
-      setCheckingOut(false);
-      return;
-    }
-
-    // On success the browser is already leaving for the shop's checkout,
-    // so the button deliberately stays disabled.
-    if (result.skipped?.length) setSkipped(result.skipped);
-  };
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -311,28 +275,18 @@ export function CartView() {
               </p>
             )}
 
-            <button
-              type="button"
-              onClick={goToCheckout}
-              disabled={checkingOut || lines.length === 0}
-              className="btn-block mt-7 w-full disabled:cursor-not-allowed disabled:opacity-60"
+            {/* Our own checkout, which places the order on the shop over
+                its Store API and sends the customer straight to iDEAL. */}
+            <Link
+              href="/afrekenen"
+              aria-disabled={lines.length === 0}
+              className={`btn-block mt-7 w-full ${
+                lines.length === 0 ? "pointer-events-none opacity-60" : ""
+              }`}
             >
-              <span className="relative z-[2]">
-                {checkingOut ? "Bezig…" : "Afrekenen"}
-              </span>
-            </button>
+              <span className="relative z-[2]">Afrekenen</span>
+            </Link>
 
-            {checkoutError && (
-              <p role="alert" className="mt-3 text-[13px] text-clay">
-                {checkoutError}
-              </p>
-            )}
-
-            {skipped.length > 0 && (
-              <p className="mt-2 text-[12.5px] text-ink-soft">
-                Niet meegenomen: {skipped.join(", ")}.
-              </p>
-            )}
 
             <Link
               href="/collectie"

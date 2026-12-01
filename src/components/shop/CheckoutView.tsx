@@ -1,0 +1,440 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+import { formatPrice, useCart } from "@/lib/cart";
+import { PaymentBadge } from "../PaymentBadge";
+import { CheckIcon, ShieldIcon, TruckIcon } from "@/components/Icons";
+
+interface Totals {
+  subtotal: number;
+  shipping: number;
+  discount: number;
+  total: number;
+}
+
+const METHODS = [
+  { id: "nxt7_tikkie", label: "iDEAL", note: "Betaal direct via je eigen bank" },
+  { id: "nxt7_bunq", label: "iDEAL via bunq", note: "Alternatieve iDEAL-route" },
+  { id: "bacs", label: "Bankoverschrijving", note: "Je order wacht op je overboeking" },
+];
+
+const field =
+  "h-12 w-full border border-line-strong bg-bone px-3.5 text-[14px] outline-none transition-colors duration-300 focus:border-navy";
+
+const label =
+  "font-condensed mb-1.5 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft";
+
+export function CheckoutView() {
+  const { lines, clear } = useCart();
+  const router = useRouter();
+
+  const [form, setForm] = useState({
+    email: "",
+    firstName: "",
+    lastName: "",
+    address1: "",
+    address2: "",
+    postcode: "",
+    city: "",
+    country: "NL",
+    phone: "",
+    note: "",
+  });
+
+  const [method, setMethod] = useState("nxt7_tikkie");
+  const [quoted, setQuoted] = useState<{
+    key: string;
+    totals: Totals;
+    paymentMethods: string[] | null;
+  } | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+
+  const set = (key: keyof typeof form) => (value: string) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const basket = lines.map((l) => ({
+    slug: l.slug,
+    size: l.size,
+    quantity: l.quantity,
+  }));
+
+  /**
+   * Asks WooCommerce what this basket actually costs. Shipping depends on
+   * the address, so the quote is refreshed once a postcode is in — the
+   * figures shown are always the shop's own, never a second set kept here.
+   */
+  /** Everything a quote depends on, so a stale answer is recognisable. */
+  const quoteKey = JSON.stringify([basket, form.postcode, form.country]);
+
+  const quote = useCallback(async () => {
+    if (lines.length === 0) return;
+    const key = quoteKey;
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        quoteOnly: true,
+        lines: basket,
+        postcode: form.postcode,
+        country: form.country,
+      }),
+    }).catch(() => null);
+
+    const data = await res?.json().catch(() => null);
+    if (res?.ok && data?.totals) {
+      setQuoted({
+        key,
+        totals: data.totals,
+        paymentMethods: data.paymentMethods ?? null,
+      });
+      setSkipped(data.skipped ?? []);
+    }
+    // basket is derived from lines, so quoteKey is the real dependency
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteKey, lines.length]);
+
+  useEffect(() => {
+    // Fetching the shop's own totals is exactly the "synchronise with an
+    // external system" the rule is written for, and no state is touched
+    // before that fetch resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state lands after an await
+    void quote();
+  }, [quote]);
+
+  const totals = quoted?.totals ?? null;
+  const available = quoted?.paymentMethods ?? null;
+  const quoting = quoted === null || quoted.key !== quoteKey;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (placing || lines.length === 0) return;
+    setPlacing(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, paymentMethod: method, lines: basket }),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data?.ok) {
+        setError(data?.error ?? "De bestelling kon niet worden geplaatst.");
+        setSkipped(data?.skipped ?? []);
+        setPlacing(false);
+        return;
+      }
+
+      // The order exists on the shop now, so the basket here has done its
+      // job. Clearing before leaving stops a refresh ordering twice.
+      clear();
+
+      if (data.redirectUrl) {
+        window.location.href = data.redirectUrl as string;
+        return;
+      }
+
+      router.push(`/bedankt?order=${data.orderId}`);
+    } catch {
+      setError("Geen verbinding. Probeer het zo nog eens.");
+      setPlacing(false);
+    }
+  };
+
+  if (lines.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-6 py-24 text-center">
+        <p className="text-[15px] text-ink-soft">Je winkelwagen is leeg.</p>
+        <Link href="/collectie" className="pill pill-navy">
+          Verder winkelen
+        </Link>
+      </div>
+    );
+  }
+
+  const shown = totals ?? {
+    subtotal: lines.reduce((s, l) => s + l.price * l.quantity, 0),
+    shipping: 0,
+    discount: 0,
+    total: lines.reduce((s, l) => s + l.price * l.quantity, 0),
+  };
+
+  const methods = METHODS.filter(
+    (m) => !available || available.includes(m.id)
+  );
+
+  return (
+    <form
+      onSubmit={submit}
+      className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16"
+    >
+      <div className="flex flex-col gap-8">
+        <section>
+          <h2 className="h-display mb-5 text-[22px]">Contact</h2>
+          <label>
+            <span className={label}>E-mailadres</span>
+            <input
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => set("email")(e.target.value)}
+              autoComplete="email"
+              className={field}
+              placeholder="jouw@email.nl"
+            />
+          </label>
+        </section>
+
+        <section>
+          <h2 className="h-display mb-5 text-[22px]">Bezorgadres</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              <span className={label}>Voornaam</span>
+              <input
+                required
+                value={form.firstName}
+                onChange={(e) => set("firstName")(e.target.value)}
+                autoComplete="given-name"
+                className={field}
+              />
+            </label>
+            <label>
+              <span className={label}>Achternaam</span>
+              <input
+                required
+                value={form.lastName}
+                onChange={(e) => set("lastName")(e.target.value)}
+                autoComplete="family-name"
+                className={field}
+              />
+            </label>
+            <label className="sm:col-span-2">
+              <span className={label}>Straat en huisnummer</span>
+              <input
+                required
+                value={form.address1}
+                onChange={(e) => set("address1")(e.target.value)}
+                autoComplete="address-line1"
+                className={field}
+              />
+            </label>
+            <label className="sm:col-span-2">
+              <span className={label}>Toevoeging (optioneel)</span>
+              <input
+                value={form.address2}
+                onChange={(e) => set("address2")(e.target.value)}
+                autoComplete="address-line2"
+                className={field}
+              />
+            </label>
+            <label>
+              <span className={label}>Postcode</span>
+              <input
+                required
+                value={form.postcode}
+                onChange={(e) => set("postcode")(e.target.value)}
+                onBlur={() => void quote()}
+                autoComplete="postal-code"
+                className={field}
+                placeholder="1012 AB"
+              />
+            </label>
+            <label>
+              <span className={label}>Woonplaats</span>
+              <input
+                required
+                value={form.city}
+                onChange={(e) => set("city")(e.target.value)}
+                autoComplete="address-level2"
+                className={field}
+              />
+            </label>
+            <label>
+              <span className={label}>Land</span>
+              <select
+                value={form.country}
+                onChange={(e) => {
+                  set("country")(e.target.value);
+                }}
+                onBlur={() => void quote()}
+                className={`${field} cursor-pointer`}
+              >
+                <option value="NL">Nederland</option>
+                <option value="BE">België</option>
+                <option value="DE">Duitsland</option>
+              </select>
+            </label>
+            <label>
+              <span className={label}>Telefoon (optioneel)</span>
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={(e) => set("phone")(e.target.value)}
+                autoComplete="tel"
+                className={field}
+              />
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="h-display mb-5 text-[22px]">Betaalmethode</h2>
+          <div className="flex flex-col gap-2">
+            {methods.map((m) => (
+              <label
+                key={m.id}
+                className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors duration-300 ${
+                  method === m.id ? "border-navy bg-ivory" : "border-line-strong"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  value={m.id}
+                  checked={method === m.id}
+                  onChange={() => setMethod(m.id)}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="font-condensed block text-[14px] font-bold uppercase tracking-[0.12em]">
+                    {m.label}
+                  </span>
+                  <span className="mt-0.5 block text-[12.5px] text-ink-soft">
+                    {m.note}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
+
+        <label>
+          <span className={label}>Opmerking bij je bestelling (optioneel)</span>
+          <textarea
+            value={form.note}
+            onChange={(e) => set("note")(e.target.value)}
+            rows={3}
+            className="w-full border border-line-strong bg-bone p-3.5 text-[14px] outline-none transition-colors duration-300 focus:border-navy"
+          />
+        </label>
+      </div>
+
+      {/* ---- Summary ---- */}
+      <aside className="lg:sticky lg:top-[calc(var(--hdr-stack)+24px)] lg:self-start">
+        <div className="border border-line bg-ivory p-5">
+          <h2 className="h-display mb-5 text-[20px]">Je bestelling</h2>
+
+          <ul className="flex flex-col gap-3.5">
+            {lines.map((line) => (
+              <li key={`${line.id}-${line.size}`} className="flex gap-3">
+                <span className="relative block h-16 w-14 shrink-0 overflow-hidden bg-sand">
+                  {line.image && (
+                    <Image
+                      src={line.image}
+                      alt=""
+                      fill
+                      sizes="56px"
+                      unoptimized
+                      className="object-cover"
+                    />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="font-condensed block text-[12.5px] font-bold uppercase leading-tight">
+                    {line.name}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] text-ink-muted">
+                    Maat {line.size} · {line.quantity}x
+                  </span>
+                </span>
+                <span className="price shrink-0 text-[14px]">
+                  {formatPrice(line.price * line.quantity)}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="mt-5 flex flex-col gap-2 border-t border-line pt-5 text-[13.5px]">
+            <div className="flex justify-between">
+              <dt>Subtotaal</dt>
+              <dd className="price">{formatPrice(shown.subtotal)}</dd>
+            </div>
+            {shown.discount > 0 && (
+              <div className="flex justify-between text-forest">
+                <dt>Korting</dt>
+                <dd className="price">− {formatPrice(shown.discount)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <dt>Verzending</dt>
+              <dd className="price">
+                {shown.shipping > 0 ? formatPrice(shown.shipping) : "Gratis"}
+              </dd>
+            </div>
+            <div className="mt-2 flex justify-between border-t border-line pt-3">
+              <dt className="font-condensed text-[15px] font-bold uppercase tracking-[0.12em]">
+                Totaal
+              </dt>
+              <dd className="price text-[20px] font-bold">
+                {formatPrice(shown.total)}
+              </dd>
+            </div>
+          </dl>
+
+          <p className="mt-2 text-[11.5px] text-ink-muted">
+            {quoting
+              ? "Bedragen worden bijgewerkt…"
+              : "Bedragen komen rechtstreeks uit de winkel."}
+          </p>
+
+          <button
+            type="submit"
+            disabled={placing}
+            className="btn-block mt-5 w-full disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span className="relative z-[2]">
+              {placing ? "Bezig…" : "Bestelling plaatsen"}
+            </span>
+          </button>
+
+          {error && (
+            <p role="alert" className="mt-3 text-[13px] text-clay">
+              {error}
+            </p>
+          )}
+
+          {skipped.length > 0 && (
+            <p className="mt-2 text-[12.5px] text-ink-soft">
+              Niet meegenomen: {skipped.join(", ")}.
+            </p>
+          )}
+
+          <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5">
+            <span className="flex items-center gap-2 text-[12.5px] text-ink-soft">
+              <ShieldIcon className="h-4 w-4 shrink-0 text-camel" />
+              Veilig betalen met iDEAL
+            </span>
+            <span className="flex items-center gap-2 text-[12.5px] text-ink-soft">
+              <TruckIcon className="h-4 w-4 shrink-0 text-camel" />
+              Binnen 2 werkdagen in huis
+            </span>
+            <span className="flex items-center gap-2 text-[12.5px] text-ink-soft">
+              <CheckIcon className="h-4 w-4 shrink-0 text-camel" />
+              14 dagen retourrecht
+            </span>
+          </div>
+
+          <div className="mt-5">
+            <PaymentBadge variant="inline" />
+          </div>
+        </div>
+      </aside>
+    </form>
+  );
+}

@@ -18,6 +18,7 @@ import { Trustpilot } from "@/components/home/Trustpilot";
 import { TrustpilotBadge } from "@/components/TrustpilotBadge";
 import { CountdownUnits } from "@/components/CountdownBar";
 import { StockAlert } from "./StockAlert";
+import { fullSizeRun } from "@/data/sizeRuns";
 import { QualitySection } from "@/components/home/QualitySection";
 import { SizeAdvisor } from "@/components/shop/SizeAdvisor";
 import { slugifyCategory } from "@/data/sizeAdvice";
@@ -168,6 +169,7 @@ export function ProductDetail({
   const [active, setActive] = useState(0);
   const [size, setSize] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [notifySize, setNotifySize] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -199,6 +201,8 @@ export function ProductDetail({
 
   const specCategory =
     product.categories.find((c) => !MERCH_TAGS.has(c)) ?? product.categories[0];
+
+  const sizeRun = useMemo(() => fullSizeRun(product), [product]);
 
   const discount = getDiscountPercentage(product);
   const price = product.salePrice ?? product.regularPrice;
@@ -458,27 +462,50 @@ export function ProductDetail({
                 />
               </div>
 
+              {/* The whole run, as the live shop shows it: what is gone stays
+                  on screen with a way to be told when it returns. */}
               <div className="flex flex-wrap gap-2">
-                {product.sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={size === s}
-                    onClick={() => {
-                      setSize(s);
-                      setError(false);
-                    }}
-                    className={`tabular font-condensed min-w-14 border px-4 py-3 text-[14px] font-bold transition-colors duration-300 ${
-                      size === s
-                        ? "border-navy bg-navy text-ink-invert"
-                        : error
-                          ? "border-clay"
-                          : "border-line-strong hover:border-navy"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {sizeRun.map((s) => {
+                  const available = product.inStock && product.sizes.includes(s);
+                  const selected = size === s;
+                  const notifying = notifySize === s;
+
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={available ? selected : undefined}
+                      aria-expanded={available ? undefined : notifying}
+                      onClick={() => {
+                        if (available) {
+                          setSize(s);
+                          setError(false);
+                          setNotifySize(null);
+                          return;
+                        }
+                        setNotifySize(notifying ? null : s);
+                      }}
+                      className={`tabular font-condensed flex min-w-14 flex-col items-center justify-center gap-0.5 border px-4 py-2.5 text-[14px] font-bold transition-colors duration-300 ${
+                        !available
+                          ? `bg-sand text-ink-muted ${
+                              notifying ? "border-navy" : "border-line"
+                            }`
+                          : selected
+                            ? "border-navy bg-navy text-ink-invert"
+                            : error
+                              ? "border-clay"
+                              : "border-line-strong hover:border-navy"
+                      }`}
+                    >
+                      {s}
+                      {!available && (
+                        <span className="text-[9.5px] font-medium uppercase tracking-[0.06em]">
+                          Mail mij
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               {error && (
@@ -488,8 +515,16 @@ export function ProductDetail({
               )}
             </fieldset>
 
-            {/* Sold out: take an address rather than show a dead button */}
-            {!product.inStock && <StockAlert slug={product.slug} size={size} />}
+            {/* Opened by a size that is gone, or standing open when the whole
+                item is sold out. */}
+            {(notifySize || !product.inStock) && (
+              <StockAlert
+                key={notifySize ?? "all"}
+                slug={product.slug}
+                size={notifySize}
+                onClose={notifySize ? () => setNotifySize(null) : undefined}
+              />
+            )}
 
             {/* Quantity and add sit on one row and match in height */}
             <div
@@ -539,6 +574,24 @@ export function ProductDetail({
                   <span className="relative z-[2]">In winkelwagen</span>
                 )}
               </button>
+            </div>
+
+            {/* The campaign strip sits right under the button, exactly where
+                the live product page puts it */}
+            <div className="mt-4 flex flex-nowrap items-center gap-x-2.5 overflow-hidden whitespace-nowrap border border-camel bg-camel px-3.5 py-2.5 sm:gap-x-4">
+              <span
+                className="h-display shrink-0 font-bold text-ink"
+                style={{ fontSize: "clamp(12px, 3.2vw, 16px)" }}
+              >
+                Cyber December sale
+              </span>
+              <span
+                className="font-condensed shrink-0 font-semibold text-ink/70"
+                style={{ fontSize: "clamp(10px, 2.6vw, 13px)" }}
+              >
+                eindigt over
+              </span>
+              <CountdownUnits variant="inline" tone="onNeon" />
             </div>
 
             {/* The shop's own payment and carrier marks */}
@@ -660,11 +713,6 @@ export function ProductDetail({
                 </span>{" "}
                 — het goedkoopste artikel gaat er automatisch af.
               </p>
-              <CountdownUnits
-                variant="inline"
-                tone="onNeon"
-                className="shrink-0"
-              />
             </div>
           </motion.div>
         </div>

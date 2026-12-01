@@ -4,7 +4,9 @@ import { head, put } from "@vercel/blob";
 const BLOB_PATH = "content/stock-alerts.json";
 
 export interface StockAlert {
+  name: string;
   email: string;
+  phone?: string;
   productId: number;
   productName: string;
   productSlug: string;
@@ -58,6 +60,21 @@ export async function addStockAlert(alert: StockAlert): Promise<void> {
   const next = [{ ...alert, email }, ...rest].slice(0, MAX_ALERTS);
 
   await put(BLOB_PATH, JSON.stringify(next, null, 2), {
+    access: "public",
+    contentType: "application/json",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+  });
+}
+
+/** Overwrites the whole list; used when marking people as notified. */
+export async function saveStockAlerts(next: StockAlert[]): Promise<void> {
+  if (!hasBlobStore()) {
+    throw new Error(
+      "Geen Blob-opslag gekoppeld. Zet BLOB_READ_WRITE_TOKEN in de omgeving."
+    );
+  }
+  await put(BLOB_PATH, JSON.stringify(next.slice(0, MAX_ALERTS), null, 2), {
     access: "public",
     contentType: "application/json",
     addRandomSuffix: false,

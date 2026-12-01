@@ -85,7 +85,7 @@ export function QualitySection({ tone = "ivory" }: { tone?: Tone }) {
             }`}
           >
             <Image
-              src="https://hoodfash.com/wp-content/uploads/2026/09/2aecf0cb-a710-4398-b958-1886c109dee6.jpeg"
+              src="https://d8j0ntlcm91z4.cloudfront.net/user_39WeBHpArgwqAA6KWPPrgy2ftwr/hf_20261201_213845_ac87aee9-f162-4b42-b209-6d9b223c9365.png"
               alt="Hoodie uit de collectie, gedragen"
               fill
               sizes="(min-width: 1024px) 26vw, 55vw"
@@ -101,7 +101,7 @@ export function QualitySection({ tone = "ivory" }: { tone?: Tone }) {
             }`}
           >
             <Image
-              src="https://hoodfash.com/wp-content/uploads/2026/05/WhatsApp-Image-2026-05-24-at-12.21.06-600x800.jpeg"
+              src="https://d8j0ntlcm91z4.cloudfront.net/user_39WeBHpArgwqAA6KWPPrgy2ftwr/hf_20261201_213845_4ab25ee8-f399-4b36-97a0-cbf686e740fd.png"
               alt="Trainingspak uit de collectie, gedragen"
               fill
               sizes="(min-width: 1024px) 24vw, 50vw"

@@ -8,7 +8,6 @@ import {
   iconMap,
   SnapchatIcon,
   TikTokIcon,
-  GiftIcon,
   WhatsAppIcon,
 } from "./Icons";
 import { PaymentBadge } from "./PaymentBadge";
@@ -177,14 +176,14 @@ function FooterColumn({
 }
 
 /** Sits on every page, so the WhatsApp channel is always one tap away.
- *  Copy and structure follow the live shop's own members band. */
+ *  Laid out the way the live shop does it: centred, one column. */
 function MemberBand() {
   return (
     <section className="relative overflow-hidden bg-navy text-ink-invert">
       {/* A single neon wash, so the band lifts off the black footer */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/3 rounded-full opacity-20 blur-3xl"
         style={{
           background:
             "radial-gradient(circle, var(--color-camel) 0%, transparent 70%)",
@@ -192,58 +191,56 @@ function MemberBand() {
       />
 
       <div
-        className="relative mx-auto grid w-full max-w-[1600px] gap-10 py-14 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20"
+        className="relative mx-auto flex w-full max-w-[760px] flex-col items-center gap-5 py-14 text-center md:py-20"
         style={{ paddingInline: "var(--gut)" }}
       >
-        <div className="flex flex-col items-start gap-5">
-          <p className="font-condensed flex items-center gap-2.5 text-[11px] uppercase tracking-[0.3em] text-camel">
-            <span className="h-[6px] w-[6px] rotate-45 bg-camel" />
-            Exclusief voor leden
-          </p>
+        <p className="font-condensed inline-flex items-center gap-2.5 rounded-full border border-camel/40 bg-camel/10 px-5 py-2 text-[11px] font-bold uppercase tracking-[0.26em] text-camel">
+          <span aria-hidden="true">✦</span>
+          Exclusief voor leden
+        </p>
 
-          <h2 className="h-display text-[clamp(28px,4.6vw,52px)]">
-            Blijf als eerste op de hoogte
-          </h2>
+        <h2 className="h-display text-[clamp(30px,7vw,54px)] leading-[1.02]">
+          Blijf als eerste
+          <br />
+          <span className="text-camel">op de hoogte!</span>
+        </h2>
 
-          <p className="max-w-[48ch] text-[15px] leading-relaxed text-ink-invert/70">
-            Ontvang exclusieve kortingen en updates over nieuwe collecties
-            direct in je WhatsApp.
-          </p>
+        <p className="max-w-[46ch] text-[15px] leading-relaxed text-ink-invert/70">
+          Ontvang exclusieve kortingen en updates over nieuwe collecties direct
+          in je WhatsApp.
+        </p>
 
-          <p className="flex items-center gap-3 border border-camel/40 bg-camel/10 px-4 py-3 text-[14px] text-ink-invert">
-            <GiftIcon className="h-4 w-4 shrink-0 text-camel" />
-            Meld je aan en pak 10% korting op je volgende aankoop
-          </p>
+        <p className="flex items-center justify-center gap-2.5 text-[15px] font-semibold text-camel">
+          <span aria-hidden="true">🎁</span>
+          Meld je aan en pak 10% korting op je volgende aankoop!
+        </p>
 
-          <a
-            href={siteConfig.whatsappChannel}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-block btn-block-light mt-1 !py-0 h-[56px] !px-8 !text-[12px] !tracking-[0.18em]"
-          >
-            <WhatsAppIcon className="h-4 w-4" />
-            Join de WhatsApp groep
-          </a>
+        <a
+          href={siteConfig.whatsappChannel}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-condensed mt-2 inline-flex h-[62px] w-full max-w-[420px] items-center justify-center gap-3 rounded-full bg-whatsapp-soft px-8 text-[15px] font-bold uppercase tracking-[0.12em] text-ink-invert transition-colors duration-500 hover:bg-whatsapp"
+        >
+          <WhatsAppIcon className="h-5 w-5" />
+          Join de WhatsApp groep
+        </a>
 
-          <p className="text-[13px] text-ink-invert/55">
-            Mis geen enkele aanbieding — word deel van onze community
-          </p>
-        </div>
+        <p className="text-[13px] text-ink-invert/45">
+          Mis geen enkele aanbieding — word deel van onze community
+        </p>
 
-        <dl className="grid grid-cols-3 border border-line-dark">
-          {STATS.map((stat, i) => (
+        <dl className="mt-6 grid w-full max-w-[520px] grid-cols-3 border-t border-line-dark pt-8">
+          {STATS.map((stat) => (
             <div
               key={stat.label}
-              className={`flex flex-col items-center gap-2 px-3 py-8 text-center ${
-                i > 0 ? "border-l border-line-dark" : ""
-              }`}
+              className="flex flex-col items-center gap-1.5 px-2 text-center"
             >
               <dt className="sr-only">{stat.label}</dt>
-              <dd className="flex flex-col items-center gap-2">
-                <span className="h-display text-[clamp(26px,3.6vw,42px)] text-camel">
+              <dd className="flex flex-col items-center gap-1.5">
+                <span className="h-display text-[clamp(26px,5.6vw,40px)] text-ink-invert">
                   {stat.value}
                 </span>
-                <span className="font-condensed text-[10px] uppercase tracking-[0.24em] text-ink-invert/60">
+                <span className="font-condensed text-[10px] uppercase tracking-[0.24em] text-ink-invert/55">
                   {stat.label}
                 </span>
               </dd>

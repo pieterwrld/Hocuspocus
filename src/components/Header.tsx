@@ -239,7 +239,7 @@ function DesktopNavItem({
       <Link
         href={item.href}
         data-active={active || open}
-        className={`nav-link flex items-center gap-1.5 whitespace-nowrap py-2 text-[11.5px] uppercase tracking-[0.22em] transition-colors ${
+        className={`nav-link font-condensed flex items-center gap-1.5 whitespace-nowrap py-2 text-[14px] font-bold uppercase tracking-[0.14em] transition-colors ${
           item.highlight ? "text-clay" : "hover:text-forest"
         }`}
       >
@@ -262,7 +262,7 @@ function DropdownPanel({ item }: { item: NavItem }) {
         <p className="eyebrow mb-3">{item.label}</p>
         <Link
           href={item.href}
-          className="nav-link mt-5 inline-block text-[11px] uppercase tracking-[0.26em]"
+          className="nav-link font-condensed mt-5 inline-block text-[12px] font-bold uppercase tracking-[0.2em]"
         >
           Bekijk alles
         </Link>
@@ -290,7 +290,7 @@ function DropdownPanel({ item }: { item: NavItem }) {
                     />
                   )}
                 </span>
-                <span className="min-w-0 text-[11px] uppercase leading-tight tracking-[0.16em] transition-colors group-hover/tile:text-forest">
+                <span className="font-condensed min-w-0 text-[13px] font-bold uppercase leading-tight tracking-[0.1em] transition-colors group-hover/tile:text-forest">
                   {child.label}
                 </span>
               </Link>
@@ -301,7 +301,7 @@ function DropdownPanel({ item }: { item: NavItem }) {
                     <Link
                       key={sub.label}
                       href={sub.href}
-                      className="text-[12px] text-ink-soft hover:text-forest"
+                      className="font-condensed text-[12.5px] font-semibold uppercase tracking-[0.08em] text-ink-soft hover:text-forest"
                     >
                       {sub.label}
                     </Link>
@@ -421,9 +421,9 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                         transition={{ duration: 0.45, ease: EASE }}
                         className="overflow-hidden"
                       >
-                        {/* One column of short rows reads better on a phone
-                            than a grid of large squares */}
-                        <div className="flex flex-col pb-5">
+                        {/* Two per row on a phone, divided by a hairline
+                            grid so the pairs read as a set. */}
+                        <div className="mb-5 grid grid-cols-2 gap-px bg-[color:var(--color-line)]">
                           {item.children.map((child) => {
                             const thumb = imageForHref(child.href);
                             return (
@@ -431,21 +431,21 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                                 key={child.label}
                                 href={child.href}
                                 onClick={onClose}
-                                className="group/row flex min-h-14 items-center gap-3 border-t border-line py-2"
+                                className="group/row flex min-h-14 items-center gap-2.5 bg-ivory py-2 pr-1.5"
                               >
-                                <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[12px] border border-line bg-sand">
+                                <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-[10px] border border-line bg-sand">
                                   {thumb && (
                                     <Image
                                       src={thumb}
                                       alt=""
                                       fill
-                                      sizes="44px"
+                                      sizes="40px"
                                       unoptimized
                                       className="object-cover"
                                     />
                                   )}
                                 </span>
-                                <span className="min-w-0 text-[11px] uppercase leading-tight tracking-[0.16em] text-ink-soft">
+                                <span className="font-condensed min-w-0 hyphens-auto break-words text-[11.5px] font-bold uppercase leading-tight tracking-[0.04em] text-ink">
                                   {child.label}
                                 </span>
                               </Link>

@@ -1,23 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { CheckIcon } from "@/components/Icons";
+import { useEffect, useRef, useState } from "react";
+import { CheckIcon, CloseIcon } from "@/components/Icons";
 
 interface StockAlertProps {
   slug: string;
-  /** The size the shopper picked, when the page knows one. */
+  /** The sold-out size this panel is for; null for a whole sold-out item. */
   size: string | null;
+  onClose?: () => void;
 }
 
+const field =
+  "h-12 w-full border border-line-strong bg-bone px-3.5 text-[14px] outline-none transition-colors duration-300 focus:border-navy";
+
 /**
- * Sold out: instead of a dead button, take an address and tell the shopper
- * once it is back. The request is stored on the shop's own side, so the list
- * survives and can be mailed from the admin panel.
+ * "Mail me als er weer voorraad is", the panel the live shop opens when you
+ * tap a size that is gone. Name and e-mail are required, the phone number is
+ * optional, and the request is stored on the shop's own side.
  */
-export function StockAlert({ slug, size }: StockAlertProps) {
+export function StockAlert({ slug, size, onClose }: StockAlertProps) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    firstFieldRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,7 +40,7 @@ export function StockAlert({ slug, size }: StockAlertProps) {
       const res = await fetch("/api/voorraad-melding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, slug, size }),
+        body: JSON.stringify({ name, email, phone, slug, size }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -44,58 +55,98 @@ export function StockAlert({ slug, size }: StockAlertProps) {
     }
   };
 
-  if (state === "done") {
-    return (
-      <div className="mt-8 flex items-start gap-3 border border-camel bg-camel-pale px-4 py-4">
-        <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
-        <p className="text-[13px] leading-relaxed text-ink">
+  return (
+    <div className="mt-5 border border-line-strong bg-ivory p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-condensed flex items-center gap-2 text-[15px] font-bold uppercase tracking-[0.1em] text-ink">
+            <span aria-hidden="true">🔔</span>
+            Mail me als er weer voorraad is
+          </p>
+          {size && (
+            <p className="mt-1.5 text-[13px] text-ink-soft">
+              Maat: <strong className="font-semibold text-ink">{size}</strong>
+            </p>
+          )}
+        </div>
+
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Sluiten"
+            className="-mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center text-ink-muted transition-colors duration-300 hover:text-ink"
+          >
+            <CloseIcon className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {state === "done" ? (
+        <p className="mt-4 flex items-start gap-3 border border-camel bg-camel-pale px-4 py-3.5 text-[13.5px] leading-relaxed text-ink">
+          <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
           Gelukt. Je krijgt een mail zodra
           {size ? ` maat ${size} ` : " dit item "}
           weer op voorraad is.
         </p>
-      </div>
-    );
-  }
+      ) : (
+        <form onSubmit={submit} className="mt-4 flex flex-col gap-2.5">
+          <label>
+            <span className="sr-only">Jouw naam</span>
+            <input
+              ref={firstFieldRef}
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Jouw naam *"
+              autoComplete="name"
+              className={field}
+            />
+          </label>
 
-  return (
-    <form onSubmit={submit} className="mt-8 border border-line-strong p-4">
-      <p className="font-condensed text-[12px] font-bold uppercase tracking-[0.18em] text-ink">
-        Uitverkocht — hou mij op de hoogte
-      </p>
-      <p className="mt-1.5 text-[12.5px] leading-snug text-ink-soft">
-        Laat je e-mailadres achter, dan krijg je bericht zodra
-        {size ? ` maat ${size}` : " dit item"} terug is.
-      </p>
+          <label>
+            <span className="sr-only">E-mailadres</span>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="E-mailadres *"
+              autoComplete="email"
+              className={field}
+            />
+          </label>
 
-      <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
-        <label className="flex-1">
-          <span className="sr-only">E-mailadres</span>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="jouw@email.nl"
-            autoComplete="email"
-            className="h-12 w-full border border-line-strong px-3.5 text-[14px] outline-none transition-colors duration-300 focus:border-navy"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={state === "sending"}
-          className="btn-block h-12 !py-0 shrink-0 !px-6 !text-[11px]"
-        >
-          <span className="relative z-[2]">
-            {state === "sending" ? "Bezig…" : "Hou mij op de hoogte"}
-          </span>
-        </button>
-      </div>
+          <label>
+            <span className="sr-only">Telefoonnummer</span>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Telefoonnummer (optioneel)"
+              autoComplete="tel"
+              className={field}
+            />
+          </label>
 
-      {error && (
-        <p role="alert" className="mt-2.5 text-[12.5px] text-clay">
-          {error}
-        </p>
+          <button
+            type="submit"
+            disabled={state === "sending"}
+            className="btn-block mt-1.5 h-13 min-h-13 !py-0 !text-[12px]"
+          >
+            <span className="relative z-[2]">
+              {state === "sending" ? "Bezig…" : "Voorraadupdate ontvangen"}
+            </span>
+          </button>
+
+          {error && (
+            <p role="alert" className="text-[12.5px] text-clay">
+              {error}
+            </p>
+          )}
+        </form>
       )}
-    </form>
+    </div>
   );
 }

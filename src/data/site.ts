@@ -92,8 +92,13 @@ export const navigation: NavItem[] = [
 ];
 
 export interface HeroSlideV2 {
+  /** Small line above the headline, as the live shop runs it. */
+  eyebrow?: string;
   /** Each entry is rendered as its own masked line that rises into view. */
   lines: string[];
+  /** Set on its own neon panel under the lines, the way the live hero
+   *  puts "80% KORTING" in a block of campaign colour. */
+  highlight?: string;
   lead?: string;
   image: string;
   imageMobile?: string;
@@ -103,37 +108,40 @@ export interface HeroSlideV2 {
 
 export const heroSlides: HeroSlideV2[] = [
   {
-    lines: ["4 Halen", "3 Betalen"],
-    lead: "Op de hele collectie. Het goedkoopste artikel gaat er automatisch gratis af.",
+    eyebrow: "Cyber December sale",
+    lines: ["Profiteer van tot wel"],
+    highlight: "80% korting",
     image: "https://hoodfash.com/wp-content/uploads/2026/10/Moody-Canal-Walk-at-Dusk.png",
     imageMobile:
       "https://hoodfash.com/wp-content/uploads/2026/10/e1f93269-c95c-4e3a-b2c9-d87e4e64884c.png",
     countdown: true,
     actions: [
-      { label: "Shop de collectie", href: "/collectie", variant: "light" },
-      { label: "Shop winterjassen", href: "/collectie/winterjassen", variant: "navy" },
+      { label: "Shop winterjassen", href: "/collectie/winterjassen", variant: "light" },
+      { label: "Shop tussenjassen", href: "/collectie/tussenjassen", variant: "light" },
     ],
   },
   {
+    eyebrow: "Hood Fash — Nr.1 in kwaliteit",
     lines: ["De nieuwste", "collecties"],
-    lead: "Elke week nieuwe binnenkomers van de merken waar het om draait.",
+    lead: "Bekijk direct de nieuwste collectie",
     image:
       "https://hoodfash.com/wp-content/uploads/2026/10/644f3d71-79ef-4ff3-801f-dd5cd2d3dc39.png",
     imageMobile:
       "https://hoodfash.com/wp-content/uploads/2026/10/Luxe-modewinkel-met-designermerken.jpg",
     actions: [
       { label: "Shop nieuwe collectie", href: "/collectie/nieuw", variant: "light" },
-      { label: "Bekijk alles", href: "/collectie", variant: "navy" },
+      { label: "Bekijk alles", href: "/collectie", variant: "light" },
     ],
   },
   {
+    eyebrow: "4 Halen = 3 Betalen",
     lines: ["De beste kleding,", "scherpste prijzen"],
     lead: "Premium designer kleding, binnen twee werkdagen bij je thuis.",
     image:
       "https://hoodfash.com/wp-content/uploads/2026/05/8D1E40B5-A7FC-4193-A5BC-C6AB012ECE18.png",
     actions: [
       { label: "Shop sale", href: "/collectie/80-sale", variant: "light" },
-      { label: "Shop bestsellers", href: "/collectie/best-verkocht", variant: "navy" },
+      { label: "Shop bestsellers", href: "/collectie/best-verkocht", variant: "light" },
     ],
   },
 ];

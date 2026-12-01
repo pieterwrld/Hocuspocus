@@ -57,10 +57,12 @@ export function CountdownUnits({
   const values = useMidnightCountdown();
 
   if (variant === "inline") {
-    const digit =
-      tone === "onDark" ? "text-camel" : tone === "onLight" ? "text-ink" : "text-ink";
-    const unit =
-      tone === "onDark" ? "text-camel/70" : "text-ink/55";
+    // Small pale chips with the campaign colour inside them, the way the live
+    // shop draws its strip. They stay boxed at every width.
+    const chip =
+      tone === "onDark"
+        ? "bg-navy-soft text-camel"
+        : "bg-bone text-ink";
 
     return (
       <span
@@ -71,17 +73,13 @@ export function CountdownUnits({
         {values.map((value, i) => (
           <span
             key={COUNTDOWN_UNITS[i]}
-            className={`tabular font-condensed inline-flex items-baseline justify-center gap-[1px] font-semibold leading-none sm:gap-0.5 sm:border sm:px-2 sm:py-1.5 ${digit} ${
-              tone === "onDark"
-                ? "sm:border-camel/40 sm:bg-navy-soft"
-                : "sm:border-ink/25 sm:bg-bone/70"
-            }`}
-            style={{ fontSize: "clamp(12px, 3.4vw, 16px)" }}
+            className={`tabular font-condensed inline-flex items-baseline justify-center gap-[1px] rounded-[5px] px-1.5 py-1 font-bold leading-none sm:gap-0.5 sm:px-2 ${chip}`}
+            style={{ fontSize: "clamp(11px, 3.1vw, 15px)" }}
           >
             {pad(value)}
             <span
-              className={`uppercase ${unit}`}
-              style={{ fontSize: "clamp(9px, 2.4vw, 11px)" }}
+              className="uppercase opacity-55"
+              style={{ fontSize: "clamp(8.5px, 2.2vw, 10px)" }}
             >
               {COUNTDOWN_UNITS[i]}
             </span>
@@ -155,14 +153,16 @@ export function CountdownBar({
       }`}
     >
       <div
-        className="mx-auto flex max-w-[1600px] flex-nowrap items-center justify-center gap-x-2 overflow-hidden whitespace-nowrap py-2.5 sm:gap-x-4"
+        className="mx-auto flex max-w-[1600px] flex-nowrap items-center justify-center gap-x-2.5 overflow-hidden whitespace-nowrap py-2 sm:gap-x-4"
         style={{ paddingInline: "var(--gut)" }}
       >
+        {/* Sentence case, as the live strip runs it: it reads calmer and
+            leaves room for the clock on one line at every width. */}
         <span
-          className={`font-condensed shrink-0 font-semibold uppercase leading-none tracking-[0.14em] sm:tracking-[0.22em] ${
-            neon ? "text-ink" : "text-ink-invert/80"
+          className={`font-condensed shrink-0 font-semibold leading-none ${
+            neon ? "text-ink" : "text-ink-invert/85"
           }`}
-          style={{ fontSize: "clamp(10px, 2.9vw, 14px)" }}
+          style={{ fontSize: "clamp(11px, 3.1vw, 15px)" }}
         >
           <span className="sm:hidden">{labelShort}</span>
           <span className="hidden sm:inline">{label}</span>

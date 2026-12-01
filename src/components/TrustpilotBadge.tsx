@@ -92,7 +92,7 @@ const MARK_HEIGHT = {
   md: "h-[21px]",
 } as const;
 const TEXT_SIZE = {
-  xs: "text-[11px] sm:text-[13px]",
+  xs: "text-[10px] sm:text-[13px]",
   sm: "text-[13px]",
   md: "text-[15px]",
 } as const;
@@ -110,7 +110,7 @@ export function TrustpilotBadge({
       href={siteConfig.trustpilotUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex w-fit max-w-full items-center gap-x-2 gap-y-1 transition-opacity duration-300 hover:opacity-80 sm:gap-x-2.5 ${
+      className={`inline-flex w-fit max-w-full items-center gap-x-1.5 gap-y-1 transition-opacity duration-300 hover:opacity-80 sm:gap-x-2.5 ${
         full ? "flex-wrap" : ""
       } ${className}`}
     >

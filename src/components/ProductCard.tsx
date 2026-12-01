@@ -51,7 +51,7 @@ export function ProductCard({
     >
       <div
         ref={frameRef}
-        className="relative aspect-[4/5] overflow-hidden bg-sand"
+        className="relative aspect-[3/4] overflow-hidden bg-sand"
       >
         <Link href={`/product/${product.slug}`} className="absolute inset-0 z-10">
           <span className="sr-only">{product.name}</span>
@@ -116,7 +116,7 @@ export function ProductCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 pt-4">
+      <div className="flex flex-col gap-1 pt-3">
         <p className="font-condensed text-[11px] uppercase tracking-[0.2em] text-ink-muted">
           {product.brand}
         </p>
@@ -125,7 +125,7 @@ export function ProductCard({
             {product.name}
           </Link>
         </h3>
-        <div className="mt-auto flex items-baseline gap-2 pt-1.5">
+        <div className="flex items-baseline gap-2 pt-0.5">
           {onSale && (
             <span className="price text-[13px] text-ink-muted line-through">
               {formatPrice(product.regularPrice)}
@@ -140,17 +140,17 @@ export function ProductCard({
 
         {/* Mobile has no hover, so sizes live inline under the card */}
         {product.inStock && (
-          <div className="flex flex-wrap gap-1.5 pt-1.5 md:hidden">
+          <div className="hide-scrollbar flex flex-nowrap gap-[3px] overflow-x-auto pt-2 md:hidden">
             {product.sizes.map((size) => (
               <button
                 key={size}
                 type="button"
                 onClick={() => handleAdd(size)}
                 aria-label={`${product.name}, maat ${size}, toevoegen aan winkelwagen`}
-                className="tabular flex h-10 min-w-10 items-center justify-center border border-line px-2.5 text-[11px] transition-colors duration-300 active:bg-navy active:text-ink-invert"
+                className="tabular flex h-8 min-w-7 shrink-0 items-center justify-center border border-line px-1 text-[10px] leading-none transition-colors duration-300 active:bg-navy active:text-ink-invert"
               >
                 {justAdded === size ? (
-                  <CheckIcon className="mx-auto h-3 w-3" />
+                  <CheckIcon className="mx-auto h-2.5 w-2.5" />
                 ) : (
                   size
                 )}

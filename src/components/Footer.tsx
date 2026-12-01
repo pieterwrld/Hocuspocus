@@ -9,6 +9,7 @@ import {
   InstagramIcon,
   SnapchatIcon,
   TikTokIcon,
+  GiftIcon,
   WhatsAppIcon,
 } from "./Icons";
 import { PaymentBadge } from "./PaymentBadge";
@@ -22,7 +23,7 @@ const SOCIALS = [
 ];
 
 const STATS = [
-  { value: siteConfig.happyCustomers, label: "Leden" },
+  { value: "1150+", label: "Leden" },
   { value: "10%", label: "Korting" },
   { value: "24/7", label: "Updates" },
 ];
@@ -177,58 +178,74 @@ function FooterColumn({
   );
 }
 
-/** Sits on every page, so the WhatsApp channel is always one tap away. */
+/** Sits on every page, so the WhatsApp channel is always one tap away.
+ *  Copy and structure follow the live shop's own members band. */
 function MemberBand() {
   return (
-    <section className="bg-forest text-ink-invert">
+    <section className="relative overflow-hidden bg-navy text-ink-invert">
+      {/* A single neon wash, so the band lifts off the black footer */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full opacity-25 blur-3xl"
+        style={{
+          background:
+            "radial-gradient(circle, var(--color-camel) 0%, transparent 70%)",
+        }}
+      />
+
       <div
-        className="mx-auto grid w-full max-w-[1600px] gap-10 py-12 md:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-20"
+        className="relative mx-auto grid w-full max-w-[1600px] gap-10 py-14 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-20"
         style={{ paddingInline: "var(--gut)" }}
       >
-        <div className="flex flex-col gap-5">
-          <p className="eyebrow flex items-center gap-2.5 text-camel-soft">
-            <span className="h-[5px] w-[5px] rotate-45 bg-camel-soft" />
+        <div className="flex flex-col items-start gap-5">
+          <p className="font-condensed flex items-center gap-2.5 text-[11px] uppercase tracking-[0.3em] text-camel">
+            <span className="h-[6px] w-[6px] rotate-45 bg-camel" />
             Exclusief voor leden
           </p>
 
-          <h2 className="h-display text-[clamp(26px,4.2vw,48px)]">
+          <h2 className="h-display text-[clamp(28px,4.6vw,52px)]">
             Blijf als eerste op de hoogte
           </h2>
 
-          <p className="max-w-[48ch] text-[15px] leading-relaxed text-ink-invert/75">
-            Ontvang exclusieve kortingen en updates over nieuwe collecties direct
-            in je WhatsApp.
+          <p className="max-w-[48ch] text-[15px] leading-relaxed text-ink-invert/70">
+            Ontvang exclusieve kortingen en updates over nieuwe collecties
+            direct in je WhatsApp.
           </p>
 
-          <p className="border-l-2 border-camel-soft pl-5 text-[14px] text-ink-invert">
-            Meld je aan en pak 10% korting op je volgende aankoop.
+          <p className="flex items-center gap-3 border border-camel/40 bg-camel/10 px-4 py-3 text-[14px] text-ink-invert">
+            <GiftIcon className="h-4 w-4 shrink-0 text-camel" />
+            Meld je aan en pak 10% korting op je volgende aankoop
           </p>
 
           <a
             href={siteConfig.whatsappChannel}
             target="_blank"
             rel="noopener noreferrer"
-            className="pill pill-light mt-1 self-start"
+            className="btn-block btn-block-light mt-1 !py-0 h-[56px] !px-8 !text-[12px] !tracking-[0.18em]"
           >
             <WhatsAppIcon className="h-4 w-4" />
             Join de WhatsApp groep
           </a>
+
+          <p className="text-[13px] text-ink-invert/55">
+            Mis geen enkele aanbieding — word deel van onze community
+          </p>
         </div>
 
         <dl className="grid grid-cols-3 border border-line-dark">
           {STATS.map((stat, i) => (
             <div
               key={stat.label}
-              className={`flex flex-col items-center gap-2 px-3 py-7 text-center ${
+              className={`flex flex-col items-center gap-2 px-3 py-8 text-center ${
                 i > 0 ? "border-l border-line-dark" : ""
               }`}
             >
               <dt className="sr-only">{stat.label}</dt>
               <dd className="flex flex-col items-center gap-2">
-                <span className="h-display text-[clamp(24px,3.4vw,40px)]">
+                <span className="h-display text-[clamp(26px,3.6vw,42px)] text-camel">
                   {stat.value}
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.24em] text-ink-invert/60">
+                <span className="font-condensed text-[10px] uppercase tracking-[0.24em] text-ink-invert/60">
                   {stat.label}
                 </span>
               </dd>

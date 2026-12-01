@@ -14,15 +14,20 @@
   --color-navy-soft: #1a1a1a;
   --color-navy-tint: #2e2e2e;
 
-  /* Cyber December neon. forest-* keeps its name, carries the campaign green. */
-  --color-forest: #00b36b;
-  --color-forest-soft: #00e07c;
+  /* Cyber December neon blue. forest-* keeps its name, carries the campaign
+     colour: the deep tone is the one safe for small type on white (4.8:1). */
+  --color-forest: #0072c6;
+  --color-forest-soft: #27c6ff;
   --color-moss: #5a5a5a;
 
-  /* Deal highlights, formerly the warm metal, now the same neon family */
-  --color-camel: #00e07c;
-  --color-camel-soft: #7dffc0;
-  --color-camel-pale: #e4fff2;
+  /* Deal highlights: the light neon blue, always carrying black type */
+  --color-camel: #00cfff;
+  --color-camel-soft: #8ae9ff;
+  --color-camel-pale: #e2f8ff;
+
+  /* WhatsApp keeps its own brand green, it is not a campaign colour */
+  --color-whatsapp: #1faa52;
+  --color-whatsapp-soft: #25d366;
 
   /* Type */
   --color-ink: #000000;
@@ -275,6 +280,29 @@ body {
   }
 }
 
+/* The inverse, for white-on-black bands such as the deal of the week */
+.btn-block-light {
+  background: var(--color-ink-invert);
+  color: var(--color-ink);
+  border-color: var(--color-ink-invert);
+}
+
+.btn-block-light:hover:not(:disabled) {
+  background: var(--color-camel);
+  border-color: var(--color-camel);
+}
+
+.btn-block-light::after {
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(0, 0, 0, 0.12) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+}
+
+
 /* Nav underline grows from the left */
 .nav-link {
   position: relative;
@@ -390,7 +418,7 @@ body {
   background-image: linear-gradient(
     110deg,
     transparent 20%,
-    rgba(0, 224, 124, 0.55) 50%,
+    rgba(0, 207, 255, 0.6) 50%,
     transparent 80%
   );
   background-size: 200% 100%;

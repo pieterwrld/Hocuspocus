@@ -79,10 +79,8 @@ export const navigation: NavItem[] = [
       { label: "Heren Tassen", href: "/collectie/heren-tassen" },
       { label: "Horloges", href: "/collectie/horloges" },
       { label: "Riemen", href: "/collectie/riemen" },
-      { label: "Wallets", href: "/collectie/wallets" },
       { label: "Parfums", href: "/collectie/parfums" },
       { label: "Mutsen", href: "/collectie/mutsen" },
-      { label: "Exclusief", href: "/collectie/exclusief" },
     ],
   },
   { label: "Kids", href: "/collectie/kids" },
@@ -176,9 +174,6 @@ export const categoryTiles: CategoryTile[] = [
   { label: "Sieraden", slug: "sieraden", image: "/categorieen/sieraden.webp" },
   { label: "Kids", slug: "kids", image: "/categorieen/kids.webp" },
   { label: "Riemen", slug: "riemen", image: `${UPLOADS}/2026/10/images-1.jpeg` },
-  { label: "Wallets", slug: "wallets", image: `${UPLOADS}/2026/10/images-2.jpeg` },
-  { label: "Exclusief", slug: "exclusief", image: `${UPLOADS}/2026/10/WhatsApp-Image-2026-10-06-at-11.51.01-768x1025.jpeg` },
-  { label: "WK 2026", slug: "wk-2026", image: `${UPLOADS}/2026/05/wkbosna1-600x800.jpeg` },
 ];
 
 /** Coarse grouping behind the Black Friday category pills. */
@@ -366,6 +361,10 @@ export const tileImageBySlug = new Map(
 
 /** Slugs that appear in the menu or footer but are not category tiles. */
 const extraImages: Record<string, string> = {
+  // Dropped from the category index but still in the nav menu, so they keep
+  // their old lifestyle shot rather than showing an empty frame.
+  wallets: `${UPLOADS}/2026/10/images-2.jpeg`,
+  exclusief: `${UPLOADS}/2026/10/WhatsApp-Image-2026-10-06-at-11.51.01-768x1025.jpeg`,
   // Group and merchandising pages borrow a representative cutout.
   nieuw: "/categorieen/hoodies.webp",
   "best-verkocht": "/categorieen/winterjassen.webp",

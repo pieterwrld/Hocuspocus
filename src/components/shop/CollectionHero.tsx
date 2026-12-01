@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CountdownBar } from "@/components/CountdownBar";
 
 interface CollectionHeroProps {
   title: string;
@@ -46,8 +45,6 @@ export function CollectionHero({ title, parent }: CollectionHeroProps) {
           </h1>
         </div>
       </div>
-
-      <CountdownBar />
     </header>
   );
 }

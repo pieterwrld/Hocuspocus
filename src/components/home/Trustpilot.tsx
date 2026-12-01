@@ -107,7 +107,7 @@ export function Trustpilot({ compact, tone = "bone" }: TrustpilotProps) {
             reviews
           </span>
           <span className="h-9 w-px bg-[color:var(--color-line)]" />
-          <TrustpilotWordmark className="text-[15px]" />
+          <TrustpilotWordmark className="h-[18px]" />
         </a>
       </header>
 

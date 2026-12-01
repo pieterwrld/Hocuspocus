@@ -5,42 +5,21 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { heroSlides, siteConfig } from "@/data/site";
-import { ArrowDiagonal, StarIcon } from "./Icons";
+import { ArrowDiagonal } from "./Icons";
+import { Stars, TrustpilotWordmark } from "./TrustpilotBadge";
+import { COUNTDOWN_UNITS, useMidnightCountdown } from "./CountdownBar";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const SLIDE_MS = 7000;
 
-/** Milliseconds left until the end of the current month. */
-function msUntilMonthEnd() {
-  const now = new Date();
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-  return Math.max(0, end.getTime() - now.getTime());
-}
-
 function Countdown() {
-  const [left, setLeft] = useState<number | null>(null);
+  // The same midnight clock the header strip runs on, so the two can never
+  // disagree on how long Cyber December has left.
+  const values = useMidnightCountdown();
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock starts after hydration so server and client markup match
-    setLeft(msUntilMonthEnd());
-    const id = window.setInterval(() => setLeft(msUntilMonthEnd()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const units =
-    left === null
-      ? [
-          ["--", "d"],
-          ["--", "u"],
-          ["--", "m"],
-          ["--", "s"],
-        ]
-      : [
-          [Math.floor(left / 86400000), "d"],
-          [Math.floor(left / 3600000) % 24, "u"],
-          [Math.floor(left / 60000) % 60, "m"],
-          [Math.floor(left / 1000) % 60, "s"],
-        ];
+  const units = values.map(
+    (value, i) => [value ?? "--", COUNTDOWN_UNITS[i]] as const
+  );
 
   return (
     <div className="flex items-center gap-2.5">
@@ -181,17 +160,22 @@ export function Hero() {
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 1.1, delay: 0.45, ease: EASE }}
-                  className="mb-7 inline-flex items-center gap-2.5 border border-ink-invert/25 bg-navy-deep/30 px-3.5 py-2 backdrop-blur-sm"
+                  className="mb-7 inline-flex max-w-full items-center gap-2.5 border border-ink-invert/25 bg-navy-deep/40 px-3.5 py-2.5 backdrop-blur-sm"
                 >
-                  <span className="flex gap-0.5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <StarIcon key={i} className="h-3 w-3 text-trustpilot" />
-                    ))}
+                  <Stars className="h-[15px] sm:h-[17px]" />
+                  <span className="whitespace-nowrap text-[12px] text-ink-invert/80 sm:text-[13px]">
+                    <strong className="font-semibold text-ink-invert">
+                      Uitstekend{" "}
+                      <span className="tabular">
+                        {siteConfig.trustpilotScore.toFixed(1).replace(".", ",")}
+                      </span>
+                    </strong>
+                    <span className="hidden sm:inline">
+                      {" "}
+                      · {siteConfig.happyCustomers} tevreden klanten
+                    </span>
                   </span>
-                  <span className="text-[10px] uppercase tracking-[0.22em] text-ink-invert">
-                    {siteConfig.trustpilotScore.toString().replace(".", ",")}/5 ·{" "}
-                    {siteConfig.trustpilotReviews} reviews
-                  </span>
+                  <TrustpilotWordmark invert className="h-[15px] sm:h-[17px]" />
                 </motion.a>
 
                 {/* Each line rises out of its own mask */}

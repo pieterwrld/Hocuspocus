@@ -23,6 +23,8 @@ interface SectionProps {
   large?: boolean;
   /** Let the content run edge-to-edge instead of inside the page gutter. */
   bleed?: boolean;
+  /** Trims the gap where two pale sections meet. */
+  tightBottom?: boolean;
   className?: string;
   id?: string;
 }
@@ -33,14 +35,19 @@ export function Section({
   tone = "bone",
   large,
   bleed,
+  tightBottom,
   className = "",
   id,
 }: SectionProps) {
+  const pad = large ? "var(--section-y-lg)" : "var(--section-y)";
   return (
     <section
       id={id}
       className={`${toneClass[tone]} ${className}`}
-      style={{ paddingBlock: large ? "var(--section-y-lg)" : "var(--section-y)" }}
+      style={{
+        paddingTop: pad,
+        paddingBottom: tightBottom ? "clamp(22px, 2.4vw, 34px)" : pad,
+      }}
     >
       <div
         className="mx-auto w-full max-w-[1600px]"

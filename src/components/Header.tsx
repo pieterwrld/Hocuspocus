@@ -6,19 +6,36 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { imageForHref, navigation, siteConfig, type NavItem } from "@/data/site";
+import { TrustpilotBadge } from "./TrustpilotBadge";
 import { useCart } from "@/lib/cart";
 import { useCartDrawer } from "./cart/CartDrawer";
 import {
   CartIcon,
+  ChatIcon,
   ChevronDown,
   CloseIcon,
   MenuIcon,
   SearchIcon,
+  ShieldIcon,
 } from "./Icons";
 import { SearchDrawer } from "./SearchDrawer";
 import { AnnouncementBar } from "./AnnouncementBar";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+/** Closes the mobile menu on the two things people actually worry about. */
+const MENU_USPS = [
+  {
+    Icon: ShieldIcon,
+    title: "Topkwaliteit",
+    text: "Elk item met de hand gecontroleerd",
+  },
+  {
+    Icon: ChatIcon,
+    title: "Klantenservice",
+    text: "24/7 bereikbaar via WhatsApp",
+  },
+];
 
 export function Header() {
   const pathname = usePathname();
@@ -293,11 +310,19 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           animate={{ x: 0 }}
           exit={{ x: "-100%" }}
           transition={{ duration: 0.6, ease: EASE }}
-          className="fixed inset-0 z-[60] grid grid-rows-[auto_1fr_auto] bg-ivory xl:hidden"
+          className="fixed inset-0 z-[60] grid grid-rows-[auto_auto_1fr_auto] bg-ivory xl:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Hoofdmenu"
         >
+          {/* The rating sits above everything, the first thing you see */}
+          <div
+            className="flex items-center justify-center border-b border-line bg-bone py-2.5"
+            style={{ paddingInline: "var(--gut)" }}
+          >
+            <TrustpilotBadge size="xs" full />
+          </div>
+
           {/* The logo stays on screen while the menu is open */}
           <div
             className="flex h-[var(--hdr)] items-center justify-between border-b border-line"
@@ -337,7 +362,13 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                       onClick={onClose}
                       className={`flex-1 py-3.5 ${item.highlight ? "text-clay" : ""}`}
                     >
-                      <span className="block text-[clamp(15px,4.2vw,19px)] uppercase leading-none tracking-[0.16em]">
+                      <span
+                        className={`font-condensed block uppercase leading-none ${
+                          item.highlight
+                            ? "text-[clamp(18px,5.2vw,24px)] font-bold tracking-[0.1em]"
+                            : "text-[clamp(16px,4.6vw,21px)] font-semibold tracking-[0.14em]"
+                        }`}
+                      >
                         {item.label}
                       </span>
                     </Link>
@@ -406,24 +437,27 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
 
           <div
-            className="border-t border-line py-5"
+            className="grid grid-cols-2 border-t border-line"
             style={{ paddingInline: "var(--gut)" }}
           >
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.26em] text-ink-muted">
-              <span className="text-trustpilot">★★★★★</span>
-              <span>
-                {siteConfig.trustpilotScore.toString().replace(".", ",")} ·{" "}
-                {siteConfig.trustpilotReviews} reviews
-              </span>
-            </div>
-            <a
-              href={siteConfig.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="pill pill-navy mt-4 w-full"
-            >
-              Stuur ons een appje
-            </a>
+            {MENU_USPS.map((usp, i) => (
+              <div
+                key={usp.title}
+                className={`flex items-start gap-2.5 py-4 pr-3 ${
+                  i > 0 ? "border-l border-line pl-4" : ""
+                }`}
+              >
+                <usp.Icon className="mt-[2px] h-4 w-4 shrink-0 text-forest" />
+                <span className="min-w-0">
+                  <span className="font-condensed block text-[12px] font-bold uppercase tracking-[0.12em]">
+                    {usp.title}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-ink-muted">
+                    {usp.text}
+                  </span>
+                </span>
+              </div>
+            ))}
           </div>
         </motion.div>
       )}

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckIcon } from "@/components/Icons";
+import { CartIcon, CheckIcon } from "@/components/Icons";
 import {
   getProductBySlug,
   getSaleProducts,
@@ -186,10 +186,10 @@ export function DealOfTheWeek() {
                     setError(false);
                   }}
                   aria-pressed={size === s}
-                  className={`tabular flex h-11 min-w-11 items-center justify-center border px-3 text-[13px] transition-colors duration-300 ${
+                  className={`tabular font-condensed flex h-12 min-w-12 items-center justify-center border px-3.5 text-[14px] font-medium transition-colors duration-300 ${
                     size === s
                       ? "border-ink-invert bg-ink-invert text-ink"
-                      : "border-line-dark text-ink-invert hover:border-ink-invert"
+                      : "border-ink-invert/35 text-ink-invert hover:border-ink-invert hover:bg-ink-invert/10"
                   }`}
                 >
                   {s}
@@ -201,18 +201,18 @@ export function DealOfTheWeek() {
             )}
           </div>
 
-          <div className="mt-7 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
-            {/* White on black, so it cannot reuse the dark .btn-block */}
+          <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
             <button
               type="button"
               onClick={handleAdd}
-              className="flex h-[60px] flex-1 items-center justify-center bg-ink-invert px-7 text-[12px] font-medium uppercase tracking-[0.26em] text-ink transition-colors duration-500 hover:bg-camel"
+              className="btn-block btn-block-light !py-0 h-[56px] w-full !gap-3 !px-7 !text-[12px] !tracking-[0.18em] sm:w-auto sm:min-w-[260px] sm:!text-[13px]"
             >
+              <CartIcon className="h-4 w-4" />
               In winkelwagen
             </button>
             <Link
               href={`/product/${product.slug}`}
-              className="nav-link self-center text-[14px] text-ink-invert/80 hover:text-ink-invert"
+              className="nav-link font-condensed self-center text-[13px] uppercase tracking-[0.18em] text-ink-invert/75 hover:text-ink-invert sm:self-auto"
             >
               Bekijk product
             </Link>

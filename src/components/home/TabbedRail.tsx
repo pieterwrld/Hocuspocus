@@ -1,23 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Section } from "@/components/Section";
 import { ProductCard } from "@/components/ProductCard";
+import { ChevronDown } from "@/components/Icons";
 import {
   getFeaturedProducts,
   products,
   type Product,
 } from "@/data/products";
+import { dealGroups } from "@/data/site";
 
 const PER_TAB = 8;
 
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** Category slugs on products are coarser than the group slugs, so match on prefix too. */
+function inGroup(product: Product, matches: string[]): boolean {
+  if (matches.length === 0) return true;
+  return product.categories.some((category) => {
+    const slug = slugify(category);
+    return matches.some(
+      (m) => m === slug || m.startsWith(`${slug}-`) || slug.startsWith(`${m}-`)
+    );
+  });
+}
+
 /** Keeps a tab populated even when its merchandising label is thin. */
-function topUp(list: Product[]): Product[] {
+function topUp(list: Product[], pool: Product[]): Product[] {
   if (list.length >= PER_TAB) return list.slice(0, PER_TAB);
   const seen = new Set(list.map((p) => p.id));
-  const filler = products.filter((p) => !seen.has(p.id));
+  const filler = pool.filter((p) => !seen.has(p.id));
   return [...list, ...filler].slice(0, PER_TAB);
 }
 
@@ -30,59 +50,87 @@ type TabId = (typeof TABS)[number]["id"];
 
 export function TabbedRail() {
   const [active, setActive] = useState<TabId>("nieuw");
+  const [group, setGroup] = useState("alle");
 
-  // getNewProducts already caps at eight, so sorting it would only reshuffle
-  // the same rows. Take the newest from the whole catalogue instead: plenty of
-  // items carry both labels and the two tabs need to look different.
-  const newest = products
-    .filter((p) => p.categories.includes("NIEUW"))
-    .sort((a, b) => b.id - a.id);
+  const shown = useMemo(() => {
+    const matches = dealGroups.find((g) => g.slug === group)?.matches ?? [];
+    const pool = products.filter((p) => inGroup(p, matches));
 
-  const sets: Record<TabId, Product[]> = {
-    nieuw: topUp(newest),
-    bestsellers: topUp(getFeaturedProducts()),
-  };
+    // getNewProducts already caps at eight, so sorting it would only reshuffle
+    // the same rows. Take the newest from the whole catalogue instead: plenty
+    // of items carry both labels and the two tabs need to look different.
+    if (active === "nieuw") {
+      const newest = pool
+        .filter((p) => p.categories.includes("NIEUW"))
+        .sort((a, b) => b.id - a.id);
+      return topUp(newest, pool);
+    }
 
-  const shown = sets[active];
+    const featuredIds = new Set(getFeaturedProducts().map((p) => p.id));
+    return topUp(
+      pool.filter((p) => featuredIds.has(p.id)),
+      pool
+    );
+  }, [active, group]);
+
   const tab = TABS.find((t) => t.id === active) ?? TABS[0];
 
   return (
     <Section tone="bone">
-      {/* Plain labels with an underline, the way the shop already does it */}
-      <div
-        role="tablist"
-        aria-label="Nieuw of bestsellers"
-        className="mb-9 flex items-center justify-center gap-8 md:mb-12 md:gap-12"
-      >
-        {TABS.map((t) => {
-          const selected = t.id === active;
-          return (
-            <button
-              key={t.id}
-              role="tab"
-              type="button"
-              aria-selected={selected}
-              onClick={() => setActive(t.id)}
-              className="relative flex h-11 items-center text-[13px] uppercase tracking-[0.22em] transition-colors duration-300 md:text-[15px]"
-            >
-              <span className={selected ? "text-ink" : "text-ink-muted"}>
+      <div className="mb-9 flex flex-col gap-4 md:mb-12 md:flex-row md:items-center md:justify-between">
+        {/* Heavy condensed caps in a black box: unmissable, never faint */}
+        <div
+          role="tablist"
+          aria-label="Nieuw of bestsellers"
+          className="flex w-full border-2 border-navy md:w-auto"
+        >
+          {TABS.map((t) => {
+            const selected = t.id === active;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                type="button"
+                aria-selected={selected}
+                onClick={() => setActive(t.id)}
+                className={`font-condensed relative flex-1 whitespace-nowrap px-6 py-3.5 text-[17px] font-bold uppercase leading-none tracking-[0.1em] transition-colors duration-300 md:flex-none md:px-10 md:py-4 md:text-[22px] ${
+                  selected
+                    ? "bg-navy text-ink-invert"
+                    : "bg-bone text-ink hover:bg-sand"
+                }`}
+              >
                 {t.label}
-              </span>
-              {selected && (
-                <motion.span
-                  layoutId="tabbed-rail-underline"
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute inset-x-0 bottom-1.5 h-[2px] bg-ink"
-                />
-              )}
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* The filter carries the same weight, so the pair reads as one set */}
+        <div className="flex w-full items-stretch border-2 border-navy md:w-auto">
+          <span className="font-condensed flex shrink-0 items-center bg-navy px-4 text-[11px] font-bold uppercase tracking-[0.22em] text-ink-invert">
+            Filter
+          </span>
+          <label className="relative flex min-w-0 flex-1 items-center md:min-w-[210px]">
+            <span className="sr-only">Filter op categorie</span>
+            <select
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+              className="font-condensed w-full min-w-0 cursor-pointer appearance-none truncate bg-bone py-3.5 pl-4 pr-10 text-[13px] font-bold uppercase tracking-[0.16em] text-ink outline-none"
+            >
+              {dealGroups.map((g) => (
+                <option key={g.slug} value={g.slug}>
+                  {g.slug === "alle" ? "Alle categorieën" : g.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-4 h-3.5 w-3.5" />
+          </label>
+        </div>
       </div>
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={active}
+          key={`${active}-${group}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -94,6 +142,12 @@ export function TabbedRail() {
           ))}
         </motion.div>
       </AnimatePresence>
+
+      {shown.length === 0 && (
+        <p className="border border-line py-16 text-center text-[14px] text-ink-soft">
+          Geen producten in deze categorie.
+        </p>
+      )}
 
       <div className="mt-12 flex justify-center">
         <Link href={tab.href} className="pill pill-outline">

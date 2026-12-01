@@ -15,6 +15,7 @@ import { formatPrice, useCart } from "@/lib/cart";
 import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeader } from "@/components/Section";
 import { Trustpilot } from "@/components/home/Trustpilot";
+import { TrustpilotBadge } from "@/components/TrustpilotBadge";
 import { QualitySection } from "@/components/home/QualitySection";
 import { SizeAdvisor } from "@/components/shop/SizeAdvisor";
 import { slugifyCategory } from "@/data/sizeAdvice";
@@ -29,7 +30,6 @@ import {
   PlusIcon,
   ReturnIcon,
   ShieldIcon,
-  StarIcon,
   TruckIcon,
   WhatsAppIcon,
 } from "@/components/Icons";
@@ -107,22 +107,6 @@ function inGroup(product: Product, matches: string[]): boolean {
       (m) => m === slug || m.startsWith(`${slug}-`) || slug.startsWith(`${m}-`)
     );
   });
-}
-
-/** Trustpilot renders white stars on green tiles, not bare glyphs. */
-function Stars({ size = "h-4 w-4" }: { size?: string }) {
-  return (
-    <span className="flex gap-0.5" aria-hidden="true">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <span
-          key={i}
-          className={`flex items-center justify-center bg-trustpilot ${size}`}
-        >
-          <StarIcon className="h-[72%] w-[72%] text-ivory" />
-        </span>
-      ))}
-    </span>
-  );
 }
 
 interface ProductDetailProps {
@@ -299,8 +283,8 @@ export function ProductDetail({
                 />
 
                 {discount !== null && discount > 0 && (
-                  <span className="absolute left-4 top-4 z-10 bg-navy px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink-invert">
-                    {discount}% korting
+                  <span className="absolute left-4 top-4 z-10 bg-camel px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink">
+                    Cyber December
                   </span>
                 )}
 
@@ -358,8 +342,8 @@ export function ProductDetail({
                 </div>
 
                 {discount !== null && discount > 0 && (
-                  <span className="absolute left-3 top-3 z-10 bg-navy px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink-invert">
-                    {discount}% korting
+                  <span className="absolute left-3 top-3 z-10 bg-camel px-3 py-2 text-[10px] uppercase tracking-[0.22em] text-ink">
+                    Cyber December
                   </span>
                 )}
                 {counter}
@@ -398,18 +382,8 @@ export function ProductDetail({
             transition={{ duration: 0.9, delay: 0.12, ease: EASE }}
             className="flex min-w-0 flex-col pb-16"
           >
-            <a
-              href={siteConfig.trustpilotUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mb-6 inline-flex w-fit items-center gap-2.5 transition-opacity duration-300 hover:opacity-70"
-            >
-              <Stars size="h-3.5 w-3.5" />
-              <span className="tabular text-[11px] uppercase tracking-[0.18em] text-ink-soft">
-                {siteConfig.trustpilotScore.toString().replace(".", ",")} ·{" "}
-                {siteConfig.trustpilotReviews} reviews
-              </span>
-            </a>
+            {/* The same rating bar as the hero and De Heeren Amsterdam */}
+            <TrustpilotBadge className="mb-6" />
 
             <p className="eyebrow">{product.brand}</p>
             <h1 className="h-display mt-3 text-[clamp(26px,3.6vw,46px)]">

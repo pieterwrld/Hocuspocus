@@ -8,7 +8,7 @@ import { Section } from "@/components/Section";
 const PILLARS = [
   { numeral: "I", title: "Premium kwaliteit", text: "Stuk voor stuk gecontroleerd voordat het de deur uit gaat." },
   { numeral: "II", title: "Binnen 2 dagen thuis", text: "Voor 17:00 besteld, binnen 1 à 2 werkdagen in huis." },
-  { numeral: "III", title: "1150+ tevreden klanten", text: "Beoordeeld met een 4,8 op Trustpilot." },
+  { numeral: "III", title: "1150+ tevreden klanten", text: "Beoordeeld met een 4,9 op Trustpilot." },
 ];
 
 export function StorySection() {

@@ -199,13 +199,6 @@ export function ShopGrid() {
         </label>
       </div>
 
-      <p className="mt-6 text-[13px] text-ink-muted">
-        <strong className="tabular text-[15px] font-semibold text-ink">
-          {filtered.length}
-        </strong>{" "}
-        producten
-      </p>
-
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-5 border border-line py-20 text-center">
           <p className="text-[14px] text-ink-soft">
@@ -219,7 +212,7 @@ export function ShopGrid() {
         <>
           <div
             key={`${group}-${sort}-${activeCount}-${filters.brands.join()}`}
-            className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6 lg:gap-x-8"
+            className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6 lg:gap-x-8"
           >
             {filtered.slice(0, visible).map((product, i) => (
               <ProductCard key={product.id} product={product} index={i} />
@@ -227,11 +220,7 @@ export function ShopGrid() {
           </div>
 
           {visible < filtered.length && (
-            <div className="mt-14 flex flex-col items-center gap-4">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">
-                <span className="tabular">{Math.min(visible, filtered.length)}</span>{" "}
-                van <span className="tabular">{filtered.length}</span> getoond
-              </p>
+            <div className="mt-14 flex justify-center">
               <button
                 type="button"
                 onClick={() => setVisible((v) => v + PAGE_SIZE)}

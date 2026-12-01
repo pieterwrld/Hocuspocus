@@ -28,7 +28,7 @@ export function WhatsAppBubble() {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.7, y: 12 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-24 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-forest-soft text-ink-invert shadow-lg transition-colors duration-500 hover:bg-forest sm:right-6 lg:bottom-6"
+          className="fixed bottom-24 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-whatsapp-soft text-ink-invert shadow-lg transition-colors duration-500 hover:bg-whatsapp sm:right-6 lg:bottom-6"
         >
           <WhatsAppIcon className="h-7 w-7" />
         </motion.a>

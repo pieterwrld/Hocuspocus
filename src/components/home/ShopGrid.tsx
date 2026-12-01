@@ -100,11 +100,7 @@ export function ShopGrid() {
 
   return (
     <Section tone="bone" large id="shop">
-      <SectionHeader
-        eyebrow="De collectie"
-        title="Shop alles"
-        intro="Filter op merk, maat en prijs."
-      />
+      <SectionHeader title="Shop alles" />
 
       {/* Category segments */}
       <div

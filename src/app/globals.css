@@ -39,7 +39,7 @@
   --color-clay: #d81f1f;
   --color-trustpilot: #00b67a;
 
-  --font-heading: var(--font-oswald);
+  --font-heading: var(--font-condensed);
   --font-body: var(--font-inter);
   --font-display: var(--font-playfair);
 
@@ -102,8 +102,15 @@ body {
   line-height: 0.94;
 }
 
-/* Wide-tracked caps for labels, nav and buttons — the premium tell */
+/* Labels, buttons, prices and product titles all run condensed, as the
+   live shop does. Only paragraphs of running copy stay in Inter. */
+.font-condensed {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+}
+
+/* Wide-tracked caps for labels, nav and buttons */
 .caps {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.26em;
   font-weight: 500;
@@ -123,9 +130,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Prices read as condensed numerals on the live shop */
+.price {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
 /* ---- Buttons: hover wipes a panel up, never a colour fade ------------ */
 
 .pill {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -199,6 +214,7 @@ body {
 
 /* Square primary action, for the add-to-cart button */
 .btn-block {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
   position: relative;
   display: inline-flex;
   align-items: center;

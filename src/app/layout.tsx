@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Oswald, Inter, Playfair_Display } from "next/font/google";
+import { Barlow_Condensed, Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart";
 import { Header } from "@/components/Header";
@@ -9,8 +9,8 @@ import { FlyToCart } from "@/components/cart/FlyToCart";
 import { DealCelebration } from "@/components/cart/DealMeter";
 import { CartDrawer, CartDrawerProvider } from "@/components/cart/CartDrawer";
 
-const oswald = Oswald({
-  variable: "--font-oswald",
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-condensed",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="nl"
-      className={`${oswald.variable} ${inter.variable} ${playfair.variable} antialiased`}
+      className={`${barlowCondensed.variable} ${inter.variable} ${playfair.variable} antialiased`}
     >
       <body className="flex min-h-screen flex-col bg-bone text-ink">
         <CartProvider>

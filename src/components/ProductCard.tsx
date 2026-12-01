@@ -117,22 +117,22 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 pt-4">
-        <p className="text-[10px] uppercase tracking-[0.26em] text-ink-muted">
+        <p className="font-condensed text-[11px] uppercase tracking-[0.2em] text-ink-muted">
           {product.brand}
         </p>
-        <h3 className="text-[11.5px] uppercase leading-snug tracking-[0.18em]">
+        <h3 className="font-condensed text-[13px] uppercase leading-snug tracking-[0.1em]">
           <Link href={`/product/${product.slug}`} className="hover:text-forest">
             {product.name}
           </Link>
         </h3>
         <div className="mt-auto flex items-baseline gap-2 pt-1.5">
           {onSale && (
-            <span className="tabular text-[12px] text-ink-muted line-through">
+            <span className="price text-[13px] text-ink-muted line-through">
               {formatPrice(product.regularPrice)}
             </span>
           )}
           <span
-            className={`tabular text-[13px] font-medium ${onSale ? "text-clay" : "text-ink"}`}
+            className={`price text-[15px] ${onSale ? "text-clay" : "text-ink"}`}
           >
             {formatPrice(price)}
           </span>

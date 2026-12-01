@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   dealConfig,
   getDiscountPercentage,
-  products,
+  products as bundled,
   type Product,
 } from "@/data/products";
 import { dealGroups, siteConfig } from "@/data/site";
@@ -152,6 +152,8 @@ function GalleryArrows({
 interface ProductDetailProps {
   product: Product;
   related: Product[];
+  /** The live catalogue; falls back to the bundled one when absent. */
+  catalogue?: Product[];
   /** Resolved server-side: product override first, then its category. */
   sizeChart?: SizeChart | null;
 }
@@ -159,6 +161,7 @@ interface ProductDetailProps {
 export function ProductDetail({
   product,
   related,
+  catalogue,
   sizeChart,
 }: ProductDetailProps) {
   const { add } = useCart();
@@ -175,24 +178,19 @@ export function ProductDetail({
 
   // Most products carry a single image, so the rail is topped up with shots
   // from the same brand or category to keep it looking deliberate.
-  const images = useMemo(() => {
-    const list = [product.image, ...product.gallery].filter(Boolean);
-    const seen = new Set(list);
-    const pool = products.filter(
-      (p) =>
-        p.id !== product.id &&
-        (p.brand === product.brand ||
-          p.categories.some((c) => product.categories.includes(c)))
-    );
-    for (const p of pool) {
-      if (list.length >= 5) break;
-      if (!seen.has(p.image)) {
-        list.push(p.image);
-        seen.add(p.image);
-      }
-    }
-    return list;
-  }, [product]);
+  /**
+   * This product's own photos, and nothing else.
+   *
+   * The gallery used to pad itself up to five shots with pictures of other
+   * products from the same brand or category, to make thin listings look
+   * fuller. Against the live catalogue that is simply wrong: a Canada Goose
+   * page showed a different Canada Goose jacket and read as the item you
+   * were about to buy. One real photo beats five with four lies in them.
+   */
+  const images = useMemo(
+    () => [...new Set([product.image, ...product.gallery].filter(Boolean))],
+    [product]
+  );
 
   const categorySlugs = useMemo(
     () => product.categories.map(slugifyCategory),
@@ -718,7 +716,11 @@ export function ProductDetail({
         </div>
       </div>
 
-      <BestsellerGrid product={product} related={related} />
+      <BestsellerGrid
+        product={product}
+        related={related}
+        catalogue={catalogue}
+      />
 
       <Trustpilot compact tone="ivory" />
 
@@ -728,7 +730,12 @@ export function ProductDetail({
 }
 
 /** "Ontdek onze bestsellers", filterable by the same segments as the homepage. */
-function BestsellerGrid({ product, related }: ProductDetailProps) {
+function BestsellerGrid({
+  product,
+  related,
+  catalogue,
+}: ProductDetailProps) {
+  const pool = catalogue ?? bundled;
   const defaultGroup = useMemo(() => {
     const match = dealGroups.find(
       (g) => g.matches.length > 0 && inGroup(product, g.matches)
@@ -763,11 +770,11 @@ function BestsellerGrid({ product, related }: ProductDetailProps) {
       (relatedIds.has(p.id) ? 0 : 2) +
       (p.categories.includes(BESTSELLER_TAG) ? 0 : 1);
 
-    return products
+    return pool
       .filter((p) => p.id !== product.id && p.inStock && inGroup(p, matches))
       .sort((a, b) => rank(a) - rank(b))
       .slice(0, BESTSELLER_MAX);
-  }, [group, product.id, relatedIds]);
+  }, [group, product.id, relatedIds, pool]);
 
   const pages = useMemo(
     () =>

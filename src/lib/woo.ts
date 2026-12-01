@@ -115,6 +115,8 @@ export interface WooProduct {
    * still needs `variants`, which only a product page fetches.
    */
   sizes: string[];
+  /** The form key a variation needs at checkout, e.g. `attribute_maat`. */
+  sizeAttributeKey: string;
   addToCartUrl: string;
 }
 
@@ -180,10 +182,52 @@ async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | n
 }
 
 /** The shop keeps brands as a taxonomy; fall back to the first word of the name. */
+/**
+ * The shop's brands, longest first so "Canada Goose" wins over "Canada"
+ * and "Loro Piana" over "Loro". Taken from the brand filter the live shop
+ * shows on its own listings.
+ */
+const KNOWN_BRANDS = [
+  "Canada Goose", "Louis Vuitton", "Loro Piana", "Stone Island", "Off White",
+  "Off-White", "New Balance", "Saint Laurent", "Bottega Veneta", "Palm Angels",
+  "Trapstar", "Represent", "Parajumpers", "Balenciaga", "Burberry", "Moncler",
+  "Jacquemus", "Dsquared2", "Essentials", "Corteiz", "Hermès", "Hermes",
+  "Jordan", "Lacoste", "Chanel", "Stussy", "Stüssy", "Amiri", "Prada",
+  "Gucci", "Dior", "Nike", "Ralph Lauren", "Polo Ralph Lauren", "Alo",
+  "Ami", "Arcteryx", "Arc'teryx", "The North Face", "Versace", "Fendi",
+  "Givenchy", "Valentino", "Armani", "Boss", "Tommy Hilfiger", "Adidas",
+  "Puma", "Rolex", "Cartier", "Casablanca", "Rhude", "Supreme",
+].sort((a, b) => b.length - a.length);
+
 function brandOf(raw: WooRaw): string {
   const brands = (raw as unknown as { brands?: { name: string }[] }).brands;
   if (brands?.length) return decodeEntities(brands[0].name);
-  return decodeEntities(raw.name).split(" ")[0] ?? "";
+
+  // The shop leaves the brand taxonomy empty, so it has to come out of the
+  // title. Taking the first word turned "Canada Goose Macmillan" into the
+  // brand "Canada", which read as a mistake on every card.
+  const name = decodeEntities(raw.name);
+  const lower = name.toLowerCase();
+  const hit = KNOWN_BRANDS.find((b) => lower.startsWith(b.toLowerCase()));
+  if (hit) return hit;
+
+  return name.split(/[\s\u2013-]+/)[0] ?? "";
+}
+
+/**
+ * The form field WooCommerce expects for a variation, derived from the
+ * attribute that drives it. This shop calls it "Maat", so the key is
+ * `attribute_maat` — posting `attribute_size` would simply be ignored and
+ * the line would land in the cart without its size.
+ */
+function sizeAttributeKey(raw: WooRaw): string {
+  const attr = raw.attributes?.find((a) => a.has_variations) ?? raw.attributes?.[0];
+  if (!attr) return "attribute_size";
+  const slug = (attr.taxonomy ?? attr.name ?? "size")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `attribute_${slug || "size"}`;
 }
 
 /** The size of each real variation, in the order WooCommerce lists them. */
@@ -220,6 +264,7 @@ function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
     sizes: variants.length
       ? variants.map((v) => v.label)
       : sizeLabels(raw),
+    sizeAttributeKey: sizeAttributeKey(raw),
     addToCartUrl: raw.add_to_cart?.url ?? raw.permalink,
   };
 }

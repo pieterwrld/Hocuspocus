@@ -19,8 +19,10 @@ export interface HandoffLine {
   productId: number;
   /** The variation id when the customer picked a size. */
   variationId?: number;
-  /** The size as WooCommerce spells it, used for the attribute_size key. */
+  /** The size as WooCommerce spells it. */
   size?: string;
+  /** The form key for that size, e.g. `attribute_maat`. Comes from the shop. */
+  sizeKey?: string;
   quantity: number;
   /** Shown to the customer when a line cannot be transferred. */
   name: string;
@@ -81,7 +83,7 @@ async function addLine(line: HandoffLine): Promise<void> {
   body.set("quantity", String(line.quantity));
   if (line.variationId) {
     body.set("variation_id", String(line.variationId));
-    if (line.size) body.set("attribute_size", line.size);
+    if (line.size) body.set(line.sizeKey ?? "attribute_size", line.size);
   }
 
   await fetch(`${WOO_SITE}/`, {
@@ -146,7 +148,7 @@ export function singleItemUrl(line: HandoffLine): string {
   params.set("quantity", String(line.quantity));
   if (line.variationId) {
     params.set("variation_id", String(line.variationId));
-    if (line.size) params.set("attribute_size", line.size);
+    if (line.size) params.set(line.sizeKey ?? "attribute_size", line.size);
   }
   return `${WOO_SITE}/?${params}`;
 }

@@ -87,6 +87,11 @@ export default async function ProductPage({
   );
 
   return (
-    <ProductDetail product={product} related={related} sizeChart={sizeChart} />
+    <ProductDetail
+      product={product}
+      related={related}
+      catalogue={products}
+      sizeChart={sizeChart}
+    />
   );
 }

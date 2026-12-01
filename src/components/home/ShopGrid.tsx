@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Section, SectionHeader } from "@/components/Section";
 import { ProductCard } from "@/components/ProductCard";
 import { FilterIcon } from "@/components/Icons";
-import { products, type Product } from "@/data/products";
+import { products as bundled, type Product } from "@/data/products";
 import { dealGroups, sortOptions, type SortValue } from "@/data/site";
 import {
   FilterDrawer,
@@ -36,7 +36,8 @@ function inGroup(product: Product, matches: string[]): boolean {
 
 const priceOf = (p: Product) => p.salePrice ?? p.regularPrice;
 
-export function ShopGrid() {
+export function ShopGrid({ catalogue }: { catalogue?: Product[] }) {
+  const products = catalogue ?? bundled;
   const [group, setGroup] = useState("alle");
   const [sort, setSort] = useState<SortValue>("featured");
   const [filters, setFilters] = useState<DealFilters>(emptyFilters);

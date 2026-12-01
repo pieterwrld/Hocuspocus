@@ -7,8 +7,7 @@ import { Section } from "@/components/Section";
 import { ProductCard } from "@/components/ProductCard";
 import { ChevronDown } from "@/components/Icons";
 import {
-  getFeaturedProducts,
-  products,
+  products as bundled,
   type Product,
 } from "@/data/products";
 import { dealGroups } from "@/data/site";
@@ -48,7 +47,8 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-export function TabbedRail() {
+export function TabbedRail({ catalogue }: { catalogue?: Product[] }) {
+  const products = catalogue ?? bundled;
   const [active, setActive] = useState<TabId>("nieuw");
   const [group, setGroup] = useState("alle");
 
@@ -66,12 +66,11 @@ export function TabbedRail() {
       return topUp(newest, pool);
     }
 
-    const featuredIds = new Set(getFeaturedProducts().map((p) => p.id));
     return topUp(
-      pool.filter((p) => featuredIds.has(p.id)),
+      pool.filter((p) => p.categories.includes("BEST VERKOCHT")),
       pool
     );
-  }, [active, group]);
+  }, [active, group, products]);
 
   const tab = TABS.find((t) => t.id === active) ?? TABS[0];
 

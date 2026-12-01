@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { products } from "@/data/products";
+import { getCatalogue } from "@/lib/catalogue";
 import { categoryTiles } from "@/data/site";
 import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";
@@ -12,7 +12,9 @@ export const metadata: Metadata = {
     "De volledige HOODFASH collectie. Premium streetwear van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen.",
 };
 
-export default function CollectiePage() {
+export default async function CollectiePage() {
+  const { products } = await getCatalogue();
+
   return (
     <main>
       <CollectionHero

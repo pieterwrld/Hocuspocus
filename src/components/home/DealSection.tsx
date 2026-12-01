@@ -25,8 +25,12 @@ const STEPS = [
   { numeral: "03", title: "Het goedkoopste is gratis" },
 ];
 
-export function DealSection() {
-  const picks = getSaleProducts().slice(0, 4);
+export function DealSection({ catalogue }: { catalogue?: Product[] }) {
+  const picks = (
+    catalogue
+      ? catalogue.filter((p) => p.salePrice !== null && p.inStock)
+      : getSaleProducts()
+  ).slice(0, 4);
   const reduced = useReducedMotion();
 
   const [playing, setPlaying] = useState(false);

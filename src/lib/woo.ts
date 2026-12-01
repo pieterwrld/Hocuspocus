@@ -107,6 +107,14 @@ export interface WooProduct {
   isVariable: boolean;
   /** Only the sizes that genuinely exist as variations. */
   variants: WooVariant[];
+  /**
+   * Size labels straight off the product's own `variations` array. The
+   * attribute's `terms` over-advertise what was ever offered, while this
+   * lists what WooCommerce actually built, and it costs no extra request —
+   * which matters on a listing of hundreds of products. Per-size stock
+   * still needs `variants`, which only a product page fetches.
+   */
+  sizes: string[];
   addToCartUrl: string;
 }
 
@@ -178,6 +186,15 @@ function brandOf(raw: WooRaw): string {
   return decodeEntities(raw.name).split(" ")[0] ?? "";
 }
 
+/** The size of each real variation, in the order WooCommerce lists them. */
+function sizeLabels(raw: WooRaw): string[] {
+  const labels = (raw.variations ?? [])
+    .map((v) => v.attributes?.[0]?.value ?? "")
+    .map((v) => decodeEntities(v).trim())
+    .filter(Boolean);
+  return [...new Set(labels)];
+}
+
 function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
   const unit = raw.prices.currency_minor_unit ?? 2;
   return {
@@ -200,6 +217,9 @@ function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
     inStock: Boolean(raw.is_in_stock),
     isVariable: raw.type === "variable",
     variants,
+    sizes: variants.length
+      ? variants.map((v) => v.label)
+      : sizeLabels(raw),
     addToCartUrl: raw.add_to_cart?.url ?? raw.permalink,
   };
 }
@@ -258,6 +278,24 @@ export async function listProducts(opts: ListOptions = {}): Promise<WooProduct[]
  * the entries in `variations` can actually be bought, so the picker is built
  * from those. Each one is a product in its own right.
  */
+/**
+ * Every published product, paged 100 at a time. One cached pass feeds the
+ * home page, the collections and the search, so a visitor never waits on
+ * the live shop and Wordfence never sees a burst.
+ */
+export async function listAllProducts(max = 600): Promise<WooProduct[]> {
+  const out: WooProduct[] = [];
+  for (let page = 1; page <= Math.ceil(max / 100); page += 1) {
+    const raw = await wooFetch<WooRaw[]>(`/products?per_page=100&page=${page}`);
+    if (!raw || raw.length === 0) break;
+    for (const item of raw) {
+      if (item.type !== "variation") out.push(normalise(item));
+    }
+    if (raw.length < 100) break;
+  }
+  return out;
+}
+
 async function getVariants(raw: WooRaw): Promise<WooVariant[]> {
   if (!raw.variations?.length) return [];
   const results: (WooVariant | null)[] = await Promise.all(

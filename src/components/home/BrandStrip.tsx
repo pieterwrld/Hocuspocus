@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Section, SectionHeader } from "@/components/Section";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
-import { products } from "@/data/products";
+import { products as bundled, type Product } from "@/data/products";
 
 const slugify = (value: string) =>
   value
@@ -12,9 +12,9 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-function topBrands(limit: number) {
+function topBrands(list: Product[], limit: number) {
   const counts = new Map<string, number>();
-  for (const product of products) {
+  for (const product of list) {
     counts.set(product.brand, (counts.get(product.brand) ?? 0) + 1);
   }
   return [...counts.entries()]
@@ -23,8 +23,9 @@ function topBrands(limit: number) {
     .map(([brand, count]) => ({ brand, count }));
 }
 
-export function BrandStrip() {
-  const brands = useMemo(() => topBrands(20), []);
+export function BrandStrip({ catalogue }: { catalogue?: Product[] }) {
+  const products = catalogue ?? bundled;
+  const brands = useMemo(() => topBrands(products, 20), [products]);
   const trackRef = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);

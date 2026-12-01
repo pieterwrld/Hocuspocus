@@ -6,9 +6,7 @@ import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CartIcon, CheckIcon } from "@/components/Icons";
 import {
-  getProductBySlug,
-  getSaleProducts,
-  products,
+  products as bundled,
   type Product,
 } from "@/data/products";
 import { formatPrice, useCart } from "@/lib/cart";
@@ -50,14 +48,17 @@ function pointsFor(product: Product): string[] {
 }
 
 /** Never let a missing slug empty the section. */
-function resolveFeatured(): Product | null {
+function resolveFeatured(list: Product[]): Product | null {
   return (
-    getProductBySlug(FEATURED_SLUG) ?? getSaleProducts()[0] ?? products[0] ?? null
+    list.find((p) => p.slug === FEATURED_SLUG) ??
+    list.find((p) => p.salePrice !== null && p.inStock) ??
+    list[0] ??
+    null
   );
 }
 
-export function DealOfTheWeek() {
-  const product = resolveFeatured();
+export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
+  const product = resolveFeatured(catalogue ?? bundled);
   const { add } = useCart();
   const frameRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<string | null>(null);

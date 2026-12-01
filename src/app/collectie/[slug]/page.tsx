@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { categories, products } from "@/data/products";
+import { categories } from "@/data/products";
+import { getCatalogue } from "@/lib/catalogue";
 import { categoryTiles, imageForHref } from "@/data/site";
 import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";
@@ -36,9 +37,13 @@ const GROUPS: Record<string, { label: string; slugs: string[] }> = {
   },
 };
 
-function resolve(slug: string) {
+async function resolve(slug: string) {
   const group = GROUPS[slug];
   const targets = group ? group.slugs : [slug];
+
+  // Live from WooCommerce, with the bundled catalogue standing in when the
+  // shop cannot be reached.
+  const { products } = await getCatalogue();
 
   const matched = products.filter((p) =>
     p.categories.some((c) => targets.includes(slugify(c)))
@@ -79,7 +84,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { label, matched, image } = resolve(slug);
+  const { label, matched, image } = await resolve(slug);
   return {
     title: `${label} | HOODFASH`,
     description: `Shop ${label} bij HOODFASH. ${matched.length} producten, premium kwaliteit en 4 Halen = 3 Betalen.`,
@@ -93,7 +98,7 @@ export default async function CollectionCategoryPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { label, image, matched } = resolve(slug);
+  const { label, image, matched } = await resolve(slug);
 
   return (
     <main>

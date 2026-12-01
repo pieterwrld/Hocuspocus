@@ -1,4 +1,5 @@
 import { Hero } from "@/components/Hero";
+import { getCatalogue } from "@/lib/catalogue";
 import { UspMarquee } from "@/components/home/UspMarquee";
 import { CyberBand } from "@/components/home/CyberBand";
 import { TabbedRail } from "@/components/home/TabbedRail";
@@ -10,7 +11,10 @@ import { BrandStrip } from "@/components/home/BrandStrip";
 import { Trustpilot } from "@/components/home/Trustpilot";
 import { StorySection } from "@/components/home/StorySection";
 
-export default function HomePage() {
+export default async function HomePage() {
+  // One cached read of the live shop feeds every section below.
+  const { products } = await getCatalogue();
+
   return (
     <>
       <Hero />
@@ -18,20 +22,20 @@ export default function HomePage() {
       <UspMarquee tone="neon" duration={44} />
 
       {/* Nieuw and Bestsellers sit high: the fastest route into the catalogue */}
-      <DealOfTheWeek />
+      <DealOfTheWeek catalogue={products} />
 
-      <ShopGrid />
+      <ShopGrid catalogue={products} />
 
       {/* The campaign band before the category index */}
       <CyberBand />
 
       <CategoryGrid />
 
-      <TabbedRail />
+      <TabbedRail catalogue={products} />
 
-      <DealSection />
+      <DealSection catalogue={products} />
 
-      <BrandStrip />
+      <BrandStrip catalogue={products} />
 
       <Trustpilot />
 

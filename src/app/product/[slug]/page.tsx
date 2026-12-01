@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProductBySlug, products } from "@/data/products";
+import { products as bundled } from "@/data/products";
+import { getCatalogue, getCatalogueProduct } from "@/lib/catalogue";
 import { ProductDetail } from "@/components/shop/ProductDetail";
 import { getContent, resolveSizeChart } from "@/lib/content";
 
@@ -12,8 +13,15 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+/**
+ * Prerender the bundled slugs so the common pages are instant; every other
+ * product in the live shop renders on demand and is then cached, which
+ * keeps the build off the live shop's back.
+ */
+export const dynamicParams = true;
+
 export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+  return bundled.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({
@@ -22,7 +30,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const { product } = await getCatalogueProduct(slug);
 
   if (!product) return { title: "Product niet gevonden | HOODFASH" };
 
@@ -43,7 +51,10 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const [{ product }, { products }] = await Promise.all([
+    getCatalogueProduct(slug),
+    getCatalogue(),
+  ]);
 
   if (!product) notFound();
 

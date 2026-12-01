@@ -1,0 +1,125 @@
+import "server-only";
+import { unstable_cache } from "next/cache";
+import { getContent } from "@/lib/content";
+import { listAllProducts, getProduct as getWooProduct, type WooProduct } from "@/lib/woo";
+import { products as fallbackProducts, type Product } from "@/data/products";
+
+/**
+ * The storefront's single source of products.
+ *
+ * It reads the live WooCommerce shop, lays the admin panel's overrides on
+ * top, and hands back the same `Product` shape the components already use,
+ * so nothing downstream has to know where a product came from. If the live
+ * shop cannot be reached the bundled catalogue stands in, which means a
+ * Wordfence hiccup slows the shop down rather than emptying it.
+ *
+ * Nothing here ever writes to WooCommerce.
+ */
+
+/** Merchandising labels the shop keeps as categories. */
+const MERCH = new Set([
+  "NIEUW",
+  "BEST VERKOCHT",
+  "-80% SALE",
+  "80-SALE",
+  "SALE",
+]);
+
+function toProduct(woo: WooProduct): Product {
+  const onSale = woo.onSale && woo.regularPrice > woo.price;
+  return {
+    id: woo.id,
+    name: woo.name,
+    slug: woo.slug,
+    image: woo.images[0] ?? "",
+    gallery: woo.images.slice(1),
+    regularPrice: onSale ? woo.regularPrice : woo.price,
+    salePrice: onSale ? woo.price : null,
+    categories: woo.categories.map((c) => c.name),
+    brand: woo.brand,
+    inStock: woo.inStock,
+    sizes: woo.sizes,
+    badge: woo.categories.some((c) => MERCH.has(c.name.toUpperCase()))
+      ? woo.categories.find((c) => MERCH.has(c.name.toUpperCase()))?.name
+      : undefined,
+  };
+}
+
+async function build(): Promise<{ products: Product[]; live: boolean }> {
+  const live = await listAllProducts().catch(() => [] as WooProduct[]);
+
+  if (live.length === 0) {
+    return { products: fallbackProducts, live: false };
+  }
+
+  return { products: live.map(toProduct), live: true };
+}
+
+/**
+ * Cached for the same window as the Woo client itself. `products` is the
+ * raw live list; the overrides are applied per request because the admin
+ * panel busts its own cache, not this one.
+ */
+const buildCached = unstable_cache(build, ["catalogue"], {
+  tags: ["catalogue"],
+  revalidate: Number(process.env.WOO_REVALIDATE ?? 900),
+});
+
+export interface Catalogue {
+  products: Product[];
+  /** False when the bundled catalogue is standing in for the live shop. */
+  live: boolean;
+}
+
+/** Live products with the admin panel's hiding, badges and order applied. */
+export async function getCatalogue(): Promise<Catalogue> {
+  const [{ products, live }, content] = await Promise.all([
+    buildCached(),
+    getContent(),
+  ]);
+
+  const overrides = content.productOverrides ?? {};
+  const visible = products
+    .filter((p) => !overrides[p.slug]?.hidden)
+    .map((p) => {
+      const o = overrides[p.slug];
+      return o?.badge ? { ...p, badge: o.badge } : p;
+    });
+
+  const order = content.productOrder ?? [];
+  if (order.length === 0) return { products: visible, live };
+
+  // Anything the panel has not placed keeps its shop order, after the rest.
+  const rank = new Map(order.map((slug, i) => [slug, i]));
+  const sorted = [...visible].sort((a, b) => {
+    const ar = rank.get(a.slug) ?? Number.MAX_SAFE_INTEGER;
+    const br = rank.get(b.slug) ?? Number.MAX_SAFE_INTEGER;
+    return ar - br;
+  });
+
+  return { products: sorted, live };
+}
+
+/**
+ * One product with its real, buyable sizes. The listing pass only knows
+ * which variations exist; this fetches each one so the size picker can
+ * grey out what is gone and the hand-off can name the right variation.
+ */
+export async function getCatalogueProduct(
+  slug: string
+): Promise<{ product: Product | null; woo: WooProduct | null }> {
+  const woo = await getWooProduct(slug).catch(() => null);
+  if (woo) {
+    const content = await getContent();
+    const o = content.productOverrides?.[slug];
+    if (o?.hidden) return { product: null, woo: null };
+    const mapped = toProduct(woo);
+    return {
+      product: o?.badge ? { ...mapped, badge: o.badge } : mapped,
+      woo,
+    };
+  }
+
+  const fallback = fallbackProducts.find((p) => p.slug === slug) ?? null;
+  return { product: fallback, woo: null };
+}

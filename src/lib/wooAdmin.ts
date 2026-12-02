@@ -1366,3 +1366,54 @@ export async function addOrderNote(
     body: JSON.stringify({ note: text, customer_note: toCustomer }),
   });
 }
+
+/* ------------------------------------------------------------------ *
+ * The 4=3 discount, as something WooCommerce actually charges
+ * ------------------------------------------------------------------ */
+
+/**
+ * Makes a one-use coupon worth exactly this order's 4=3 discount.
+ *
+ * The shop's bundle plugin does not run on the Store API: a four-item
+ * cart comes back with a discount of zero, every time. So the cart drew
+ * €250 and WooCommerce asked for €300, and a customer rightly refused
+ * to pay it.
+ *
+ * A coupon is the one discount WooCommerce understands from the
+ * outside. It lands on the order as a real discount line, the gateway
+ * is asked for the right amount, and the figure shows up in the shop's
+ * own reports rather than only in ours.
+ *
+ * One per order, used once, expiring the next day — the code is random
+ * so it cannot be guessed and reused, and the limit means it could not
+ * be spent twice even if it were.
+ */
+export async function createDealCoupon(
+  amount: number,
+  note: string
+): Promise<WriteResult<{ code: string }>> {
+  if (!(amount > 0)) return { ok: false, error: "Geen korting te geven." };
+
+  const code = `hf43-${Math.random().toString(36).slice(2, 10)}`;
+  const tomorrow = new Date(Date.now() + 36 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19);
+
+  const res = await call<{ code: string }>("/coupons", {
+    method: "POST",
+    body: JSON.stringify({
+      code,
+      discount_type: "fixed_cart",
+      amount: amount.toFixed(2),
+      individual_use: false,
+      usage_limit: 1,
+      exclude_sale_items: false,
+      free_shipping: false,
+      date_expires: tomorrow,
+      description: `Automatisch 4=3 · ${note}`,
+    }),
+  });
+
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, data: { code } };
+}

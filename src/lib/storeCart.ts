@@ -44,6 +44,12 @@ export interface ShippingRate {
 export interface StoreCart {
   token: string;
   itemCount: number;
+  /**
+   * The shop's own price per line, which is what the 4=3 rule is worked
+   * out from. The browser's prices are a copy and may be stale; these
+   * are what the customer will actually be charged.
+   */
+  lines: { price: number; quantity: number }[];
   totals: CartTotals;
   paymentMethods: string[];
   /** Every delivery option this address can have. */
@@ -119,7 +125,11 @@ interface RawShippingRate {
 }
 
 interface RawCart {
-  items: { key: string; quantity: number }[];
+  items: {
+    key: string;
+    quantity: number;
+    prices?: { price?: string; currency_minor_unit?: number };
+  }[];
   totals: RawTotals;
   payment_methods?: string[];
   /** One entry per package; this shop ships everything as one. */
@@ -132,6 +142,10 @@ function shape(raw: RawCart, token: string): StoreCart {
   return {
     token,
     itemCount: (raw.items ?? []).reduce((n, i) => n + i.quantity, 0),
+    lines: (raw.items ?? []).map((i) => ({
+      price: toMajor(i.prices?.price ?? "0", i.prices?.currency_minor_unit ?? unit),
+      quantity: i.quantity,
+    })),
     totals: {
       subtotal: toMajor(raw.totals?.total_items, unit),
       shipping: toMajor(raw.totals?.total_shipping, unit),

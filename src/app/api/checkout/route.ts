@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { dealSavings, unitsOf } from "@/lib/deal";
+import { createDealCoupon } from "@/lib/wooAdmin";
 import {
   addItem,
   applyCoupon,
@@ -22,7 +24,7 @@ export const dynamic = "force-dynamic";
  * cart can never be left behind on the shop, and the customer's details
  * never touch anything but this route.
  *
- * WooCommerce works out shipping, tax, coupons and the 4=3 rule, so the
+ * WooCommerce works out shipping, tax and coupons, so the
  * figures the customer pays are the shop's own rather than a second set
  * maintained here that could drift.
  */
@@ -270,6 +272,20 @@ export async function POST(request: Request) {
     );
   }
 
+  /**
+   * The 4=3 discount, worked out from the shop's own line prices.
+   *
+   * It has to be worked out here because the shop does not do it: the
+   * bundle plugin never runs on the Store API, so a four-item cart comes
+   * back with a discount of zero. That is how a customer came to see
+   * €250 in the cart and be asked for €300 at the till.
+   *
+   * The prices come from the cart WooCommerce just returned, not from
+   * the browser, so a stale price in someone's tab cannot buy a bigger
+   * discount than the goods are worth.
+   */
+  const dealDiscount = dealSavings(unitsOf(settled.lines));
+
   if (quoteOnly) {
     return NextResponse.json({
       ok: true,
@@ -278,7 +294,21 @@ export async function POST(request: Request) {
       // cart instead of building an identical one from scratch.
       cartToken: token,
       itemCount: settled.itemCount,
-      totals: settled.totals,
+      // The quote states the figure the order will carry, discount and
+      // all, so the checkout page and the bill cannot disagree.
+      totals:
+        dealDiscount > 0
+          ? {
+              ...settled.totals,
+              discount:
+                Math.round((settled.totals.discount + dealDiscount) * 100) / 100,
+              total: Math.max(
+                0,
+                Math.round((settled.totals.total - dealDiscount) * 100) / 100
+              ),
+            }
+          : settled.totals,
+      dealDiscount,
       paymentMethods: settled.paymentMethods,
       shippingRates: settled.shippingRates,
       couponError,
@@ -295,6 +325,94 @@ export async function POST(request: Request) {
       },
       { status: 409 }
     );
+  }
+
+  /**
+   * Put the discount on the real cart before anything is charged.
+   *
+   * A coupon is the only discount WooCommerce takes from the outside,
+   * and it lands on the order as a proper discount line, so the gateway
+   * asks for the right amount and the shop's own reports show it.
+   *
+   * If it cannot be applied the order is refused rather than placed at
+   * full price. Blocking a sale is bad; charging someone fifty euros
+   * more than the cart promised is worse, and it is the kind of mistake
+   * that ends with a chargeback and a review.
+   */
+  if (dealDiscount > 0) {
+    const before = settled.totals.discount;
+    // What the checkout page showed, and therefore the most this order
+    // may ever come to.
+    const expectedTotal =
+      Math.round(Math.max(0, settled.totals.total - dealDiscount) * 100) / 100;
+    const made = await createDealCoupon(
+      dealDiscount,
+      `${settled.itemCount} artikelen`
+    );
+
+    const applied = made.ok && made.data
+      ? await applyCoupon(token, made.data.code)
+      : null;
+
+    if (!applied?.ok || !applied.data) {
+      return NextResponse.json(
+        {
+          error:
+            "De 4 = 3 korting kon niet worden vastgelegd. Probeer het zo nog een keer, je betaalt nooit meer dan in je winkelwagen staat.",
+          skipped,
+        },
+        { status: 502 }
+      );
+    }
+
+    settled = applied.data;
+    token = applied.token ?? token;
+
+    /**
+     * Take the free rate again if the discount knocked it off.
+     *
+     * Free shipping is earned on the amount before coupons, so the
+     * option survives — but WooCommerce re-rates the cart when a coupon
+     * lands and can leave a paid one selected. Without this the customer
+     * is quietly charged €9.99 on an order that earned free delivery.
+     */
+    const freeAfter = settled.shippingRates.find((r) => r.price === 0);
+    if (
+      freeAfter &&
+      !freeAfter.selected &&
+      settled.shippingPackageId !== null
+    ) {
+      const refreed = await selectShippingRate(
+        token,
+        settled.shippingPackageId,
+        freeAfter.id
+      );
+      if (refreed.ok && refreed.data) {
+        settled = refreed.data;
+        token = refreed.token ?? token;
+      }
+    }
+
+    /**
+     * Check the bill, not just the discount.
+     *
+     * Comparing only the discount would miss a shipping rate that moved
+     * underneath it. This compares what the shop will now charge against
+     * what the checkout page promised, to the cent, and refuses the
+     * order if they differ.
+     */
+    const gained = settled.totals.discount - before;
+    const offBy = Math.abs(settled.totals.total - expectedTotal);
+    if (Math.abs(gained - dealDiscount) > 0.01 || offBy > 0.01) {
+      return NextResponse.json(
+        {
+          error:
+            "De korting kwam niet goed aan bij de winkel. We hebben de bestelling niet geplaatst, zodat je niet te veel betaalt.",
+          skipped,
+        },
+        { status: 502 }
+      );
+    }
   }
 
   const order = await placeOrder(token, address, paymentMethod, note);

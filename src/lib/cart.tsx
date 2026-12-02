@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { dealConfig, type Product } from "@/data/products";
+import { dealSavings as savingsFor, unitsOf } from "./deal";
 
 export interface CartLine {
   id: number;
@@ -75,18 +76,11 @@ function computeDeal(lines: CartLine[]): DealState {
   const { buyQuantity, payQuantity } = dealConfig;
   const freePerBlock = buyQuantity - payQuantity;
 
-  const unitPrices: number[] = [];
-  for (const line of lines) {
-    for (let i = 0; i < line.quantity; i++) unitPrices.push(line.price);
-  }
-  unitPrices.sort((a, b) => a - b);
-
+  // One definition of the rule, shared with the checkout that charges it.
+  const unitPrices = unitsOf(lines);
   const units = unitPrices.length;
-  const blocks = Math.floor(units / buyQuantity);
-  const freeUnits = blocks * freePerBlock;
-  const dealSavings = unitPrices
-    .slice(0, freeUnits)
-    .reduce((sum, price) => sum + price, 0);
+  const freeUnits = Math.floor(units / buyQuantity) * freePerBlock;
+  const dealSavings = savingsFor(unitPrices);
 
   const intoBlock = units % buyQuantity;
   return {

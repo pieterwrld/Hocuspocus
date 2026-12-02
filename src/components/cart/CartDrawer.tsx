@@ -27,8 +27,9 @@ import {
 } from "../Icons";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+/** The shop works out shipping at checkout; quoting it here invented a
+ *  total WooCommerce would not have honoured. */
 const FREE_SHIPPING_FROM = 100;
-const SHIPPING_COST = 5.95;
 
 /** Long enough for the localStorage restore to settle, far shorter than any real click. */
 const PRIME_DELAY_MS = 250;
@@ -137,7 +138,7 @@ export function CartDrawer() {
 
   const remainingForShipping = Math.max(0, FREE_SHIPPING_FROM - subtotal);
   const hasFreeShipping = remainingForShipping === 0 && subtotal > 0;
-  const shipping = hasFreeShipping ? 0 : subtotal > 0 ? SHIPPING_COST : 0;
+  const shipping = 0;
   const grandTotal = total + shipping;
 
   const showUpsell =
@@ -454,7 +455,7 @@ export function CartDrawer() {
                   <div className="flex justify-between">
                     <dt className="text-ink-soft">Verzending</dt>
                     <dd className={`tabular ${hasFreeShipping ? "text-forest" : ""}`}>
-                      {hasFreeShipping ? "Gratis" : formatPrice(SHIPPING_COST)}
+                      Bij afrekenen
                     </dd>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">

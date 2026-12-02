@@ -16,8 +16,12 @@ import {
   TruckIcon,
 } from "@/components/Icons";
 
-const FREE_SHIPPING_FROM = 100;
-const SHIPPING_COST = 5.95;
+/**
+ * Shipping is WooCommerce's to decide — it depends on the address and the
+ * shop's own rules. This page used to quote 5.95 with free over 100 while
+ * the shop charges 9.99, so it promised a total it would not honour. It
+ * now says where the figure comes from instead of inventing one.
+ */
 const COUPON_CODE = "HOOD20";
 
 export function CartView() {
@@ -28,7 +32,7 @@ export function CartView() {
 
   const couponDiscount = applied ? total * 0.2 : 0;
   const afterDiscount = total - couponDiscount;
-  const shipping = afterDiscount >= FREE_SHIPPING_FROM ? 0 : SHIPPING_COST;
+  const shipping = 0;
   const grandTotal = afterDiscount + shipping;
 
   const { buyQuantity } = dealConfig;
@@ -254,7 +258,7 @@ export function CartView() {
               <div className="flex justify-between">
                 <dt className="text-ink-soft">Verzending</dt>
                 <dd className="tabular">
-                  {shipping === 0 ? "Gratis" : formatPrice(shipping)}
+                  Bij afrekenen
                 </dd>
               </div>
 
@@ -268,12 +272,9 @@ export function CartView() {
               </div>
             </dl>
 
-            {shipping > 0 && (
-              <p className="mt-4 text-[12.5px] text-ink-soft">
-                Nog {formatPrice(FREE_SHIPPING_FROM - afterDiscount)} tot gratis
-                verzending.
-              </p>
-            )}
+            <p className="mt-4 text-[12.5px] text-ink-soft">
+              Verzendkosten worden bij het afrekenen berekend.
+            </p>
 
             {/* Our own checkout, which places the order on the shop over
                 its Store API and sends the customer straight to iDEAL. */}

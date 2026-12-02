@@ -116,16 +116,23 @@ export function ProductCard({
 
         {/* The sizes that can actually be bought, the way the shop's own
             archive shows them: on the card, always, not behind a hover
-            that a phone does not have and a hurried eye never finds. */}
+            that a phone does not have and a hurried eye never finds.
+
+            They wrap rather than scroll. A sideways scroller on a phone
+            hides sizes behind an edge nobody thinks to drag, so a shoe
+            still available in 47 reads as a shoe that stops at 44. The
+            chips are sized to fit a full run of six or seven on one line
+            on the narrowest card, and a long run simply takes a second
+            line instead of disappearing. */}
         {product.inStock && product.sizes.length > 0 && (
-          <div className="hide-scrollbar flex flex-nowrap gap-[3px] overflow-x-auto pt-2">
+          <div className="flex flex-wrap gap-[2px] pt-2">
             {product.sizes.map((size) => (
               <button
                 key={size}
                 type="button"
                 onClick={() => handleAdd(size)}
                 aria-label={`${product.name}, maat ${size}, toevoegen aan winkelwagen`}
-                className="tabular font-condensed flex h-8 min-w-7 shrink-0 items-center justify-center border border-line-strong px-1 text-[11px] font-bold leading-none transition-colors duration-300 active:bg-navy active:text-ink-invert"
+                className="tabular font-condensed flex h-[26px] min-w-[1.45rem] shrink-0 items-center justify-center border border-line-strong px-[3px] text-[10px] font-bold leading-none transition-colors duration-300 active:bg-navy active:text-ink-invert"
               >
                 {justAdded === size ? (
                   <CheckIcon className="mx-auto h-2.5 w-2.5" />

@@ -376,6 +376,8 @@ body {
 
 /* The campaign panel the headline's key line sits on */
 .hl-band {
+  position: relative;
+  overflow: hidden;
   background-image: linear-gradient(
     96deg,
     var(--color-forest) 0%,
@@ -384,6 +386,84 @@ body {
   );
   color: var(--color-ink);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+}
+
+/* A glint travelling over the panel, the way light moves across a
+   painted sign. Over the panel and not through the letters: this band
+   carries the offer itself, and text that dips in contrast halfway
+   through a sweep is text someone misreads. It waits until the line has
+   finished typing, then pauses between passes so it reads as a sign
+   catching the light rather than something blinking for attention. */
+.hl-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    104deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 62%
+  );
+  background-size: 260% 100%;
+  animation: hl-sheen 4.2s ease-in-out 2s infinite;
+}
+
+@keyframes hl-sheen {
+  0% {
+    background-position: 170% 0;
+  }
+  45%,
+  100% {
+    background-position: -70% 0;
+  }
+}
+
+/* The offer writes itself in on arrival.
+   Two copies sit on top of each other: a hidden one that reserves the
+   final width from the first frame, so the countdown and the buttons
+   below never jump, and a visible one clipped open in whole character
+   steps above it. The caret blinks while the line is being written and
+   is gone once it is done, instead of sitting there forever. */
+.hl-type {
+  position: relative;
+  display: inline-block;
+}
+
+.hl-type-ghost {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.hl-type-live {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 0.055em solid currentColor;
+  animation:
+    hl-type 1.15s steps(var(--hl-chars, 18), end) 0.45s forwards,
+    hl-caret 0.58s step-end 0.45s 3 forwards;
+}
+
+@keyframes hl-type {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes hl-caret {
+  0%,
+  49% {
+    border-color: currentColor;
+  }
+  50%,
+  100% {
+    border-color: transparent;
+  }
 }
 
 /* Nav underline grows from the left */
@@ -560,7 +640,16 @@ body {
   .shimmer-text,
   .line-rise,
   .hero-zoom,
+  .hl-band::after,
   .btn-block::after {
+    animation: none;
+  }
+
+  /* Without the typing animation the clipped copy would stay at zero
+     width, so the offer would simply not be there. Show it in full. */
+  .hl-type-live {
+    width: 100%;
+    border-color: transparent;
     animation: none;
   }
 }

@@ -195,9 +195,33 @@ export function Hero() {
                     initial={{ opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
-                    className="hl-band h-display mt-3 inline-block rounded-[10px] px-[clamp(16px,4vw,32px)] py-[clamp(6px,1.6vw,12px)] text-[clamp(34px,9.4vw,80px)] font-bold"
+                    /* A long offer needs a smaller type size or it runs
+                       off a phone. Measured against the narrowest card
+                       this hero is shown on, not guessed. */
+                    className={`hl-band h-display mt-3 inline-block rounded-[10px] px-[clamp(16px,4vw,32px)] py-[clamp(6px,1.6vw,12px)] font-bold ${
+                      slide.highlight.length > 14
+                        ? "text-[clamp(23px,6.6vw,62px)]"
+                        : "text-[clamp(34px,9.4vw,80px)]"
+                    }`}
                   >
-                    {slide.highlight}
+                    {/* The offer writes itself in. The ghost copy holds
+                        the full width from the first frame, so nothing
+                        below it jumps while the letters arrive, and the
+                        visible copy is clipped open a character at a
+                        time over it. */}
+                    <span
+                      className="hl-type"
+                      style={
+                        {
+                          "--hl-chars": slide.highlight.length,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <span className="hl-type-ghost" aria-hidden="true">
+                        {slide.highlight}
+                      </span>
+                      <span className="hl-type-live">{slide.highlight}</span>
+                    </span>
                   </motion.p>
                 )}
 

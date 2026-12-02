@@ -109,8 +109,8 @@ export interface HeroSlideV2 {
 export const heroSlides: HeroSlideV2[] = [
   {
     eyebrow: "Cyber December sale",
-    lines: ["Profiteer van tot wel"],
-    highlight: "80% korting",
+    lines: ["Profiteer nu"],
+    highlight: "4 halen = 3 betalen",
     image: "https://wp.hoodfash.com/wp-content/uploads/2026/10/Moody-Canal-Walk-at-Dusk.png",
     imageMobile:
       "https://wp.hoodfash.com/wp-content/uploads/2026/10/e1f93269-c95c-4e3a-b2c9-d87e4e64884c.png",

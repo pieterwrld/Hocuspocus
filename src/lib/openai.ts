@@ -70,7 +70,9 @@ Weet je het merk of het model niet zeker, zet confidence dan op "laag" en laat m
 
 async function callOpenAI(
   url: string,
-  init: RequestInit
+  init: RequestInit,
+  /** Named in the error, so a wrong model id says so instead of failing vaguely. */
+  model = ""
 ): Promise<{ ok: boolean; body?: unknown; error?: string }> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return { ok: false, error: "Er staat nog geen OpenAI-sleutel ingesteld." };
@@ -99,7 +101,7 @@ async function callOpenAI(
               ? "Te veel aanvragen of het tegoed is op. Probeer het zo opnieuw."
               : res.status >= 500
                 ? "OpenAI is tijdelijk niet bereikbaar. Probeer het zo opnieuw."
-                : `OpenAI gaf een fout (${res.status}). ${reason}`.trim(),
+                : `OpenAI gaf een fout (${res.status})${model ? ` voor model ${model}` : ""}. ${reason}`.trim(),
       };
     }
     return { ok: true, body };
@@ -155,11 +157,12 @@ export async function analyseProduct(
     return { ok: false, error: "Geen foto meegegeven." };
   }
 
+  const visionModel = process.env.OPENAI_VISION_MODEL ?? "gpt-4.1";
   const result = await callOpenAI(CHAT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: process.env.OPENAI_VISION_MODEL ?? "gpt-4.1",
+      model: visionModel,
       // Asking for an object keeps us out of the business of parsing prose.
       response_format: { type: "json_object" },
       max_tokens: 900,
@@ -183,7 +186,7 @@ export async function analyseProduct(
         },
       ],
     }),
-  });
+  }, visionModel);
 
   if (!result.ok) return { ok: false, error: result.error };
 
@@ -230,8 +233,9 @@ export async function whiteBackground(
   file: Blob,
   filename: string
 ): Promise<AiResult<Buffer>> {
+  const imageModel = process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-1";
   const form = new FormData();
-  form.append("model", process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-1");
+  form.append("model", imageModel);
   form.append("image", file, filename);
   form.append(
     "prompt",
@@ -242,7 +246,7 @@ export async function whiteBackground(
   form.append("size", "1024x1024");
   form.append("n", "1");
 
-  const result = await callOpenAI(IMAGES, { method: "POST", body: form });
+  const result = await callOpenAI(IMAGES, { method: "POST", body: form }, imageModel);
   if (!result.ok) return { ok: false, error: result.error };
 
   const b64 = (result.body as { data?: { b64_json?: string; url?: string }[] })

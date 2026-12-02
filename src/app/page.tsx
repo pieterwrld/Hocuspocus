@@ -1,6 +1,7 @@
 import { Hero } from "@/components/Hero";
 import { getCatalogue } from "@/lib/catalogue";
 import { getBestsellerIds } from "@/lib/bestsellers";
+import { getContent } from "@/lib/content";
 
 /** Live data, cached for the catalogue window rather than frozen at build. */
 export const revalidate = 900;
@@ -18,9 +19,10 @@ import { StorySection } from "@/components/home/StorySection";
 export default async function HomePage() {
   // One cached read of the live shop feeds every section below, plus
   // what it has sold lately, which decides what leads the first grid.
-  const [{ products }, bestsellerIds] = await Promise.all([
+  const [{ products }, bestsellerIds, content] = await Promise.all([
     getCatalogue(),
     getBestsellerIds(),
+    getContent(),
   ]);
 
   return (
@@ -30,7 +32,7 @@ export default async function HomePage() {
       <UspMarquee tone="neon" duration={44} />
 
       {/* Nieuw and Bestsellers sit high: the fastest route into the catalogue */}
-      <DealOfTheWeek catalogue={products} />
+      <DealOfTheWeek catalogue={products} featuredSlug={content.featuredSlug} />
 
       <ShopGrid catalogue={products} bestsellerIds={bestsellerIds} />
 

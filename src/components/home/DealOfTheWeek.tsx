@@ -48,18 +48,35 @@ function pointsFor(product: Product): string[] {
   return isJacket ? JACKET_POINTS : GENERIC_POINTS;
 }
 
-/** Never let a missing slug empty the section. */
-function resolveFeatured(list: Product[]): Product | null {
-  return (
-    list.find((p) => p.slug === FEATURED_SLUG) ??
-    list.find((p) => p.salePrice !== null && p.inStock) ??
-    list[0] ??
-    null
-  );
+/**
+ * The chosen product, or nothing.
+ *
+ * This used to fall back to "the first thing on sale" when the chosen
+ * slug was missing, which is how a Moncler Vezere quietly became an
+ * Ajax shirt the moment the Moncler went out of stock and dropped out
+ * of the catalogue. A deal of the week that silently becomes a
+ * different product is worse than no deal at all: nobody notices, and
+ * the shop advertises something it did not choose.
+ *
+ * So it is the product or the section is not rendered, and the panel
+ * says plainly which product it is pointing at.
+ */
+function resolveFeatured(list: Product[], slug: string): Product | null {
+  return list.find((p) => p.slug === slug) ?? null;
 }
 
-export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
-  const product = resolveFeatured(catalogue ?? bundled);
+export function DealOfTheWeek({
+  catalogue,
+  featuredSlug,
+}: {
+  catalogue?: Product[];
+  /** Set in the admin panel; falls back to the slug built in here. */
+  featuredSlug?: string;
+}) {
+  const product = resolveFeatured(
+    catalogue ?? bundled,
+    featuredSlug?.trim() || FEATURED_SLUG
+  );
   const { add } = useCart();
   const frameRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<string | null>(null);

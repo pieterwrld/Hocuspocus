@@ -3,6 +3,7 @@ import { Barlow_Condensed, Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart";
 import { Header } from "@/components/Header";
+import { ShopOfflineBanner } from "@/components/ShopOfflineBanner";
 import { Footer } from "@/components/Footer";
 import { WhatsAppBubble } from "@/components/WhatsAppBubble";
 import { FlyToCart } from "@/components/cart/FlyToCart";
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Header />
 
             <main className="flex-1" style={{ paddingTop: "var(--hdr-stack)" }}>
+              <ShopOfflineBanner />
               {children}
             </main>
 

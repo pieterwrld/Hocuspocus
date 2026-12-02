@@ -40,6 +40,15 @@ export interface SiteContent {
    * A category with no entry here simply follows the global order.
    */
   categoryOrder: Record<string, string[]>;
+  /**
+   * The product the home page features as deal of the week.
+   *
+   * A setting rather than a constant in the code, because it changes
+   * weekly and nobody should need a deploy for it — and because the
+   * panel can then warn when the chosen product has left the catalogue
+   * instead of the page quietly showing a different one.
+   */
+  featuredSlug: string;
   productOverrides: Record<string, ProductOverride>;
   sizeCharts: SizeChart[];
   /** Category slug to size chart id. */
@@ -116,6 +125,7 @@ export const EMPTY_CONTENT: SiteContent = {
   images: {},
   productOrder: [],
   categoryOrder: {},
+  featuredSlug: "moncler-vezere-winterjas",
   productOverrides: {},
   sizeCharts: [CLOTHING_CHART, JEANS_CHART, SHOE_CHART],
   categorySizeChart: DEFAULT_CATEGORY_CHART,

@@ -328,9 +328,11 @@ export function CartDrawer() {
                               >
                                 {line.name}
                               </Link>
-                              <p className="mt-1 text-[11px] text-ink-muted">
-                                Maat {line.size}
-                              </p>
+                              {line.size && (
+                                <p className="mt-1 text-[11px] text-ink-muted">
+                                  Maat {line.size}
+                                </p>
+                              )}
 
                               <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
                                 <div className="flex items-center border border-line-strong">

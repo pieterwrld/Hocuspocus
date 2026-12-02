@@ -180,7 +180,13 @@ export function CartView() {
                     </Link>
                   </h2>
                   <p className="mt-1.5 text-[12px] text-ink-soft">
-                    Maat <span className="tabular">{line.size}</span>
+                    {line.size ? (
+                      <>
+                        Maat <span className="tabular">{line.size}</span>
+                      </>
+                    ) : (
+                      "Eén maat"
+                    )}
                   </p>
 
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">

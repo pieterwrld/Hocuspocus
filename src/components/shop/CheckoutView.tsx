@@ -453,7 +453,8 @@ export function CheckoutView() {
                     {line.name}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-ink-muted">
-                    Maat {line.size} · {line.quantity}x
+                    {line.size ? `Maat ${line.size} · ` : ""}
+                    {line.quantity}x
                   </span>
                 </span>
                 <span className="price shrink-0 text-[12.5px]">

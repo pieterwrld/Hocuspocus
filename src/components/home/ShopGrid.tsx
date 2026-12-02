@@ -67,7 +67,7 @@ export function ShopGrid({
     return [...counts.entries()]
       .map(([brand, count]) => ({ brand, count }))
       .sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand));
-  }, []);
+  }, [products]);
 
   const filtered = useMemo(() => {
     const matches = dealGroups.find((g) => g.slug === group)?.matches ?? [];
@@ -104,7 +104,7 @@ export function ShopGrid({
         );
       }
     }
-  }, [group, sort, filters, rank]);
+  }, [group, sort, filters, rank, products]);
 
   // Changing any filter sends you back to the first page.
   const pageKey = `${group}|${sort}|${JSON.stringify(filters)}`;

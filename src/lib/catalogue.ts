@@ -85,25 +85,30 @@ async function build(): Promise<Catalogue> {
   }
 
   /**
-   * A read that came back badly short is refused rather than cached.
+   * An incomplete read is refused rather than cached.
    *
-   * When the shop's host throttles it, a later page answers 503 and the
-   * pass returns whatever arrived — once, that was 100 of 460 products.
-   * Cached, that short list is then served to every customer for the
-   * next quarter of an hour, with nothing on screen to say so: they
-   * search for a coat that exists and are told the shop does not have
-   * it.
+   * Pages hold a hundred products, so one failed page is a hundred
+   * missing coats — and cached, that short list is served to every
+   * customer for the next quarter of an hour with nothing on screen to
+   * say so. Someone searches for a coat that exists and is told the
+   * shop does not have it. This happened: 359 of 459.
    *
-   * Throwing here keeps it out of the cache, so the next request reads
-   * again and recovers as soon as the shop can answer. A read that is
-   * merely a little short — a page that moved under us mid-pass — is
-   * kept, because that is normal and harmless.
+   * The first version allowed anything above 60%, which is exactly
+   * wrong, because losing one whole page lands at 78%. The real line is
+   * much tighter: a page moving under us mid-pass costs a product or
+   * two, never a hundred. So anything below 95%, or any pass that knows
+   * a page failed, is thrown away.
+   *
+   * Throwing keeps it out of the cache. The next request reads again,
+   * and since each page is now tried twice it almost always comes back
+   * whole — so a customer sees the "cannot be reached" notice for one
+   * request rather than a wrong catalogue for fifteen minutes.
    */
-  const shortfall =
-    live.reportedTotal > 0 && live.products.length < live.reportedTotal * 0.6;
-  if (shortfall) {
+  const short =
+    live.reportedTotal > 0 && live.products.length < live.reportedTotal * 0.95;
+  if (!live.complete || short) {
     throw new Error(
-      `Winkel gaf ${live.products.length} van de ${live.reportedTotal} producten.`
+      `Onvolledige uitlezing: ${live.products.length} van de ${live.reportedTotal}.`
     );
   }
 

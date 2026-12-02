@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   addItem,
+  applyCoupon,
   createCart,
   placeOrder,
   updateCustomer,
@@ -129,6 +130,16 @@ export async function POST(request: Request) {
     token = added.token ?? token;
   }
 
+  // A code the shop rejects must not sink the order: the customer is told
+  // and can still pay the undiscounted total.
+  let couponError: string | null = null;
+  const coupon = str(body.coupon, 60);
+  if (coupon) {
+    const applied = await applyCoupon(token, coupon);
+    if (applied.ok) token = applied.token ?? token;
+    else couponError = applied.error ?? "Deze kortingscode is niet geldig.";
+  }
+
   const address: Address = {
     first_name: firstName,
     last_name: lastName,
@@ -165,6 +176,7 @@ export async function POST(request: Request) {
       itemCount: withCustomer.data.itemCount,
       totals: withCustomer.data.totals,
       paymentMethods: withCustomer.data.paymentMethods,
+      couponError,
       skipped,
     });
   }
@@ -194,6 +206,7 @@ export async function POST(request: Request) {
     redirectUrl: order.data.redirectUrl,
     paymentStatus: order.data.paymentStatus,
     totals: withCustomer.data.totals,
+    couponError,
     skipped,
   });
 }

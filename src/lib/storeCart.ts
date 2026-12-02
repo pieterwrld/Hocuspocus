@@ -256,3 +256,23 @@ export async function placeOrder(
     },
   };
 }
+
+/** Applies a discount code. The shop decides whether it is valid. */
+export async function applyCoupon(
+  token: string,
+  code: string
+): Promise<StoreResult<StoreCart>> {
+  const res = await storeFetch<RawCart>("/cart/apply-coupon", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, token: res.token, code: res.code, error: res.error };
+  }
+  return {
+    ok: true,
+    data: shape(res.data, res.token ?? token),
+    token: res.token ?? token,
+  };
+}

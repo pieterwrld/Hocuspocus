@@ -7,6 +7,8 @@ import Link from "next/link";
 import { formatPrice, useCart } from "@/lib/cart";
 import { PaymentBadge } from "../PaymentBadge";
 import { CheckIcon, ShieldIcon, TruckIcon } from "@/components/Icons";
+import { AddressField, type PickedAddress } from "./AddressField";
+import { siteConfig } from "@/data/site";
 
 interface Totals {
   subtotal: number;
@@ -16,9 +18,26 @@ interface Totals {
 }
 
 const METHODS = [
-  { id: "nxt7_tikkie", label: "iDEAL", note: "Betaal direct via je eigen bank" },
-  { id: "nxt7_bunq", label: "iDEAL via bunq", note: "Alternatieve iDEAL-route" },
-  { id: "bacs", label: "Bankoverschrijving", note: "Je order wacht op je overboeking" },
+  {
+    id: "nxt7_tikkie",
+    label: "iDEAL",
+    note: "Betaal direct via je eigen bank",
+    mark: true,
+  },
+  {
+    id: "nxt7_bunq",
+    label: "iDEAL via bunq",
+    note: "Alternatieve iDEAL-route",
+    mark: true,
+  },
+  {
+    id: "bacs",
+    label: "Bankoverschrijving",
+    note: "Je ontvangt de gegevens per mail; we verzenden zodra het bedrag binnen is",
+    mark: false,
+    /** Dutch customers all have iDEAL, so this only clutters their choice. */
+    countries: ["BE"],
+  },
 ];
 
 const field =
@@ -45,6 +64,8 @@ export function CheckoutView() {
   });
 
   const [method, setMethod] = useState("nxt7_tikkie");
+  const [coupon, setCoupon] = useState("");
+  const [couponApplied, setCouponApplied] = useState("");
   const [quoted, setQuoted] = useState<{
     key: string;
     totals: Totals;
@@ -53,6 +74,7 @@ export function CheckoutView() {
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -69,7 +91,12 @@ export function CheckoutView() {
    * figures shown are always the shop's own, never a second set kept here.
    */
   /** Everything a quote depends on, so a stale answer is recognisable. */
-  const quoteKey = JSON.stringify([basket, form.postcode, form.country]);
+  const quoteKey = JSON.stringify([
+    basket,
+    form.postcode,
+    form.country,
+    couponApplied,
+  ]);
 
   const quote = useCallback(async () => {
     if (lines.length === 0) return;
@@ -82,6 +109,7 @@ export function CheckoutView() {
         lines: basket,
         postcode: form.postcode,
         country: form.country,
+        coupon: couponApplied,
       }),
     }).catch(() => null);
 
@@ -93,6 +121,7 @@ export function CheckoutView() {
         paymentMethods: data.paymentMethods ?? null,
       });
       setSkipped(data.skipped ?? []);
+      setCouponError(data.couponError ?? null);
     }
     // basket is derived from lines, so quoteKey is the real dependency
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,7 +149,12 @@ export function CheckoutView() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, paymentMethod: method, lines: basket }),
+        body: JSON.stringify({
+          ...form,
+          paymentMethod: activeMethod,
+          coupon: couponApplied,
+          lines: basket,
+        }),
       });
       const data = await res.json().catch(() => null);
 
@@ -166,8 +200,14 @@ export function CheckoutView() {
   };
 
   const methods = METHODS.filter(
-    (m) => !available || available.includes(m.id)
+    (m) =>
+      (!available || available.includes(m.id)) &&
+      (!m.countries || m.countries.includes(form.country))
   );
+
+  // Keep the choice valid when the country changes the list under it.
+  const methodAllowed = methods.some((m) => m.id === method);
+  const activeMethod = methodAllowed ? method : methods[0]?.id ?? method;
 
   return (
     <form
@@ -176,26 +216,10 @@ export function CheckoutView() {
     >
       <div className="flex flex-col gap-8">
         <section>
-          <h2 className="h-display mb-5 text-[22px]">Contact</h2>
-          <label>
-            <span className={label}>E-mailadres</span>
-            <input
-              type="email"
-              required
-              value={form.email}
-              onChange={(e) => set("email")(e.target.value)}
-              autoComplete="email"
-              className={field}
-              placeholder="jouw@email.nl"
-            />
-          </label>
-        </section>
-
-        <section>
-          <h2 className="h-display mb-5 text-[22px]">Bezorgadres</h2>
+          <h2 className="h-display mb-5 text-[22px]">Je gegevens</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
-              <span className={label}>Voornaam</span>
+              <span className={label}>Voornaam *</span>
               <input
                 required
                 value={form.firstName}
@@ -205,7 +229,7 @@ export function CheckoutView() {
               />
             </label>
             <label>
-              <span className={label}>Achternaam</span>
+              <span className={label}>Achternaam *</span>
               <input
                 required
                 value={form.lastName}
@@ -214,16 +238,41 @@ export function CheckoutView() {
                 className={field}
               />
             </label>
+
             <label className="sm:col-span-2">
-              <span className={label}>Straat en huisnummer</span>
-              <input
-                required
+              <span className={label}>Land *</span>
+              <select
+                value={form.country}
+                onChange={(e) => set("country")(e.target.value)}
+                onBlur={() => void quote()}
+                className={`${field} cursor-pointer`}
+              >
+                <option value="NL">Nederland</option>
+                <option value="BE">België</option>
+                <option value="DE">Duitsland</option>
+              </select>
+            </label>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="adres" className={label}>
+                Straat en huisnummer *
+              </label>
+              <AddressField
+                id="adres"
                 value={form.address1}
-                onChange={(e) => set("address1")(e.target.value)}
-                autoComplete="address-line1"
+                onChange={set("address1")}
+                onPick={(a: PickedAddress) =>
+                  setForm((f) => ({
+                    ...f,
+                    postcode: a.postcode || f.postcode,
+                    city: a.city || f.city,
+                  }))
+                }
+                enabled={form.country === "NL"}
                 className={field}
               />
-            </label>
+            </div>
+
             <label className="sm:col-span-2">
               <span className={label}>Toevoeging (optioneel)</span>
               <input
@@ -233,8 +282,9 @@ export function CheckoutView() {
                 className={field}
               />
             </label>
+
             <label>
-              <span className={label}>Postcode</span>
+              <span className={label}>Postcode *</span>
               <input
                 required
                 value={form.postcode}
@@ -242,11 +292,10 @@ export function CheckoutView() {
                 onBlur={() => void quote()}
                 autoComplete="postal-code"
                 className={field}
-                placeholder="1012 AB"
               />
             </label>
             <label>
-              <span className={label}>Woonplaats</span>
+              <span className={label}>Plaats *</span>
               <input
                 required
                 value={form.city}
@@ -255,29 +304,29 @@ export function CheckoutView() {
                 className={field}
               />
             </label>
+
             <label>
-              <span className={label}>Land</span>
-              <select
-                value={form.country}
-                onChange={(e) => {
-                  set("country")(e.target.value);
-                }}
-                onBlur={() => void quote()}
-                className={`${field} cursor-pointer`}
-              >
-                <option value="NL">Nederland</option>
-                <option value="BE">België</option>
-                <option value="DE">Duitsland</option>
-              </select>
-            </label>
-            <label>
-              <span className={label}>Telefoon (optioneel)</span>
+              <span className={label}>Telefoonnummer *</span>
               <input
                 type="tel"
+                required
                 value={form.phone}
                 onChange={(e) => set("phone")(e.target.value)}
                 autoComplete="tel"
                 className={field}
+                placeholder="06 12345678"
+              />
+            </label>
+            <label>
+              <span className={label}>E-mailadres *</span>
+              <input
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => set("email")(e.target.value)}
+                autoComplete="email"
+                className={field}
+                placeholder="jouw@email.nl"
               />
             </label>
           </div>
@@ -289,23 +338,35 @@ export function CheckoutView() {
             {methods.map((m) => (
               <label
                 key={m.id}
-                className={`flex cursor-pointer items-start gap-3 border p-4 transition-colors duration-300 ${
-                  method === m.id ? "border-navy bg-ivory" : "border-line-strong"
+                className={`flex cursor-pointer items-center gap-3 border p-4 transition-colors duration-300 ${
+                  activeMethod === m.id
+                    ? "border-navy bg-ivory"
+                    : "border-line-strong"
                 }`}
               >
                 <input
                   type="radio"
                   name="payment"
                   value={m.id}
-                  checked={method === m.id}
+                  checked={activeMethod === m.id}
                   onChange={() => setMethod(m.id)}
-                  className="mt-1"
+                  className="shrink-0"
                 />
-                <span>
+
+                {m.mark && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={siteConfig.idealMark}
+                    alt=""
+                    className="h-7 w-auto shrink-0 object-contain"
+                  />
+                )}
+
+                <span className="min-w-0">
                   <span className="font-condensed block text-[14px] font-bold uppercase tracking-[0.12em]">
                     {m.label}
                   </span>
-                  <span className="mt-0.5 block text-[12.5px] text-ink-soft">
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-soft">
                     {m.note}
                   </span>
                 </span>
@@ -328,7 +389,35 @@ export function CheckoutView() {
       {/* ---- Summary ---- */}
       <aside className="lg:sticky lg:top-[calc(var(--hdr-stack)+24px)] lg:self-start">
         <div className="border border-line bg-ivory p-5">
-          <h2 className="h-display mb-5 text-[20px]">Je bestelling</h2>
+          <h2 className="h-display mb-4 text-[20px]">Je bestelling</h2>
+
+          {/* The shop decides whether a code is valid, so this only sends
+              it along and shows what came back. */}
+          <div className="mb-5 flex gap-2">
+            <input
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value)}
+              placeholder="Kortingscode"
+              className="h-11 min-w-0 flex-1 border border-line-strong bg-bone px-3 text-[13.5px] uppercase outline-none transition-colors duration-300 focus:border-navy"
+            />
+            <button
+              type="button"
+              onClick={() => setCouponApplied(coupon.trim())}
+              disabled={!coupon.trim() || coupon.trim() === couponApplied}
+              className="font-condensed shrink-0 border border-navy px-4 text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-300 hover:bg-navy hover:text-ink-invert disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Toepassen
+            </button>
+          </div>
+
+          {couponError && (
+            <p className="mb-4 text-[12.5px] text-clay">{couponError}</p>
+          )}
+          {couponApplied && !couponError && shown.discount > 0 && (
+            <p className="mb-4 text-[12.5px] text-forest">
+              Code {couponApplied} toegepast.
+            </p>
+          )}
 
           <ul className="flex flex-col gap-3.5">
             {lines.map((line) => (

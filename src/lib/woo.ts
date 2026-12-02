@@ -106,6 +106,8 @@ export interface WooProduct {
   brand: string;
   inStock: boolean;
   isVariable: boolean;
+  /** Size label to the variation id WooCommerce buys it by. */
+  sizeIds: Record<string, number>;
   /** Only the sizes that genuinely exist as variations. */
   variants: WooVariant[];
   /**
@@ -247,6 +249,24 @@ function sizeAttributeKey(raw: WooRaw): string {
   return `attribute_${slug || "size"}`;
 }
 
+/**
+ * Which variation belongs to which size, straight from the list pass.
+ *
+ * The shop already tells us this on every product in the catalogue, and
+ * it only ever lists variations that are in stock. Keeping it means the
+ * checkout can turn "this slug, size M" into the id WooCommerce wants
+ * without asking the shop a single question — which is what it used to
+ * do, once per size, at the worst possible moment.
+ */
+function sizeIdsOf(raw: WooRaw): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const v of raw.variations ?? []) {
+    const label = decodeEntities(v.attributes?.[0]?.value ?? "").trim();
+    if (label && !(label in out)) out[label] = v.id;
+  }
+  return out;
+}
+
 /** The size of each real variation, in the order WooCommerce lists them. */
 function sizeLabels(raw: WooRaw): string[] {
   const labels = (raw.variations ?? [])
@@ -281,6 +301,7 @@ function normalise(raw: WooRaw, variants: WooVariant[] = []): WooProduct {
     sizes: variants.length
       ? variants.map((v) => v.label)
       : sizeLabels(raw),
+    sizeIds: sizeIdsOf(raw),
     sizeAttributeKey: sizeAttributeKey(raw),
     addToCartUrl: raw.add_to_cart?.url ?? raw.permalink,
   };

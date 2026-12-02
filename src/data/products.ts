@@ -18,6 +18,16 @@ export interface Product {
    * first can be bought while the second cannot.
    */
   isVariable?: boolean;
+  /**
+   * Size label to the variation id, when the shop supplied one.
+   *
+   * Lets the checkout buy a size without first asking the shop which
+   * variation that is — a question it used to ask once per size, for
+   * every line, at the moment someone pressed pay.
+   */
+  sizeIds?: Record<string, number>;
+  /** The form field WooCommerce expects for the size, e.g. "attribute_size". */
+  sizeAttributeKey?: string;
   badge?: string;
 }
 

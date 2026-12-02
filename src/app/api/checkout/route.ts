@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { dealSavings, unitsOf } from "@/lib/deal";
+import { getCatalogue } from "@/lib/catalogue";
 import { createDealCoupon } from "@/lib/wooAdmin";
 import {
   addItem,
@@ -11,7 +12,6 @@ import {
   type Address,
   type StoreCart,
 } from "@/lib/storeCart";
-import { getProduct } from "@/lib/woo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -158,49 +158,55 @@ export async function POST(request: Request) {
   }));
 
   /**
-   * Two at a time, not all at once.
+   * The basket is resolved from the catalogue, not from the shop.
    *
-   * Each lookup also fetches that product's sizes, so a basket of four
-   * used to open the better part of a hundred connections at the moment
-   * someone pressed checkout — on a shop whose host refuses a burst
-   * outright. The checkout was manufacturing the failure it then blamed
-   * on the products.
+   * This used to call the shop once per line, and each of those calls
+   * fetched that product's sizes one request at a time — the better part
+   * of a hundred connections opened at the instant someone pressed
+   * checkout, on a host that answers a burst with a bare 503. Those
+   * refusals were then read as "this product does not exist" and the
+   * items were dropped.
+   *
+   * The catalogue already holds everything needed to buy a size: the
+   * product id, and the variation id behind each size. It is read once
+   * every fifteen minutes and shared by every visitor, so this costs the
+   * shop nothing at all.
+   *
+   * It only lists what is in stock, which is exactly right here: a size
+   * that has sold out since the basket was filled is not in it, and the
+   * customer is told rather than sold something that is gone.
    */
-  const resolved: (Awaited<ReturnType<typeof getProduct>> | null)[] = [];
-  for (let start = 0; start < wanted.length; start += 2) {
-    const batch = await Promise.all(
-      wanted.slice(start, start + 2).map((line) =>
-        line.slug ? getProduct(line.slug).catch(() => null) : Promise.resolve(null)
-      )
-    );
-    resolved.push(...batch);
-  }
+  const { products: catalogue } = await getCatalogue();
+  const bySlug = new Map(catalogue.map((p) => [p.slug, p]));
 
-  for (const [index, { slug, size, quantity }] of wanted.entries()) {
-    const product = resolved[index];
+  for (const { slug, size, quantity } of wanted) {
+    const product = bySlug.get(slug);
     if (!product) {
       skipped.push(slug || "onbekend artikel");
       continue;
     }
 
-    const variant = size
-      ? product.variants.find(
-          (v) => v.label.toLowerCase() === size.toLowerCase()
+    // Match the size the way a person would, not byte for byte.
+    const label = size
+      ? Object.keys(product.sizeIds ?? {}).find(
+          (s) => s.toLowerCase() === size.toLowerCase()
         )
       : undefined;
+    const variationId = label ? product.sizeIds?.[label] : undefined;
 
-    if (product.isVariable && !variant) {
+    if (product.isVariable && !variationId) {
       skipped.push(`${product.name}${size ? ` (maat ${size})` : ""}`);
       continue;
     }
 
-    const attribute = product.sizeAttributeKey.replace(/^attribute_/, "");
+    const attribute = (product.sizeAttributeKey ?? "attribute_size").replace(
+      /^attribute_/,
+      ""
+    );
     const added = await addItem(token, {
-      id: variant?.id ?? product.id,
+      id: variationId ?? product.id,
       quantity,
-      variation: variant
-        ? [{ attribute, value: variant.label }]
-        : undefined,
+      variation: label ? [{ attribute, value: label }] : undefined,
     });
 
     if (!added.ok || !added.data) {

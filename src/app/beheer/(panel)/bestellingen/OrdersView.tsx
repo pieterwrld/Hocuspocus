@@ -146,19 +146,26 @@ export function OrdersView({ from }: { from: string }) {
                 {euro(tally.revenue)}
               </span>
               <span className="text-[12px] uppercase tracking-[0.16em] text-ink-soft">
-                omzet, zonder geannuleerd
+                omzet volgens WooCommerce
               </span>
             </span>
-            <span className="flex flex-wrap gap-1.5">
-              {tally.byStatus.map((s) => (
-                <span key={s.status} className="flex items-center gap-1.5">
-                  <Chip status={s.status} />
-                  <span className="tabular text-[13px] text-ink-soft">
-                    {s.count}
-                  </span>
+            {tally.byStatus.length > 0 && (
+              <span>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {tally.byStatus.map((s) => (
+                    <span key={s.status} className="flex items-center gap-1.5">
+                      <Chip status={s.status} />
+                      <span className="tabular text-[13px] text-ink-soft">
+                        {s.count}
+                      </span>
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
+                <span className="mt-1 block text-[12px] uppercase tracking-[0.16em] text-ink-soft">
+                  wacht op jou
+                </span>
+              </span>
+            )}
           </div>
         ) : (
           <p className="text-[13px] text-ink-soft">Tellen…</p>

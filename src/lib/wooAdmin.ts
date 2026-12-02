@@ -1123,11 +1123,20 @@ export async function listOrdersSince(
     return { ok: false, error: "Geen schrijfsleutel ingesteld." };
   }
 
+  /**
+   * No `orderby` is sent on purpose.
+   *
+   * This shop's own .htaccess refuses any query carrying `orderby=` from
+   * a client whose user agent is not a browser — a rule written to stop
+   * a scraper walking the filter URLs. A request from here is exactly
+   * that kind of client, and the answer is a bare 403 with no
+   * explanation. WooCommerce already returns orders newest first, so
+   * the parameter buys nothing and costs the whole screen.
+   */
   const params = new URLSearchParams({
     after: sinceIso,
     per_page: String(Math.min(100, Math.max(1, perPage))),
     page: String(Math.max(1, page)),
-    orderby: "date",
     order: "desc",
   });
   if (status) params.set("status", status);
@@ -1192,51 +1201,96 @@ export interface OrderTally {
 }
 
 /**
- * Counts and adds up every order since a date.
+ * How many orders since a date, what they were worth, and what is
+ * waiting for someone.
  *
- * Pages through the lot rather than sampling, because a turnover figure
- * that is almost right is worse than none: nobody checks a number that
- * looks plausible.
+ * This went wrong twice before it was right, and both times for the
+ * same reason: asking the shop too much.
+ *
+ * The first version paged through every order and added them up here.
+ * With 2,280 orders since the first of November that is twenty-three
+ * requests, and a total that silently stops at whatever page limit it
+ * was handed.
+ *
+ * The second asked the shop to count each status, eight requests at
+ * once. The shop answered five and then returned 503 — the same host
+ * that throttled this site into a day of downtime does not take eight
+ * simultaneous queries over a 9,600-row order table.
+ *
+ * So it asks four things, one after another, and each one is cheap:
+ * how many there are, what they were worth, and how many are waiting
+ * for a payment or sitting on hold. Those last two are the only counts
+ * that mean work; how many were completed in the past is a number
+ * nobody acts on. If one of the four fails the rest still answer.
  */
 export async function tallyOrdersSince(
-  sinceIso: string,
-  maxPages = 20
+  sinceIso: string
 ): Promise<WriteResult<OrderTally>> {
-  const counts = new Map<string, { count: number; revenue: number }>();
-  let total = 0;
-  let revenue = 0;
-
-  for (let page = 1; page <= maxPages; page += 1) {
-    const res = await listOrdersSince(sinceIso, page, 100);
-    if (!res.ok || !res.data) {
-      return page === 1 ? { ok: false, error: res.error } : { ok: true, data: { total, revenue, byStatus: tidy(counts) } };
-    }
-    for (const o of res.data.orders) {
-      total += 1;
-      const amount = Number(o.total || 0);
-      // Cancelled and failed orders are not turnover.
-      if (!["cancelled", "failed", "refunded", "trash"].includes(o.status)) {
-        revenue += amount;
-      }
-      const seen = counts.get(o.status) ?? { count: 0, revenue: 0 };
-      counts.set(o.status, {
-        count: seen.count + 1,
-        revenue: seen.revenue + amount,
-      });
-    }
-    if (page >= res.data.pages) break;
+  if (!canWriteToWoo()) {
+    return { ok: false, error: "Geen schrijfsleutel ingesteld." };
   }
 
-  return { ok: true, data: { total, revenue, byStatus: tidy(counts) } };
+  const total = await countOrders(sinceIso);
+  if (total === null) {
+    return { ok: false, error: "De winkel antwoordde niet op de telling." };
+  }
+
+  // WooCommerce's own figure, so the panel and its reports agree.
+  const day = (iso: string) => iso.slice(0, 10);
+  const sales = await call<{ total_sales?: string }[]>(
+    `/reports/sales?date_min=${day(sinceIso)}&date_max=${day(
+      new Date().toISOString()
+    )}`
+  );
+  const revenue = Number(sales.data?.[0]?.total_sales ?? 0);
+
+  const byStatus: OrderTally["byStatus"] = [];
+  for (const status of ["pending", "on-hold"]) {
+    const count = await countOrders(sinceIso, status);
+    if (count) byStatus.push({ status, count, revenue: 0 });
+  }
+
+  return { ok: true, data: { total, revenue, byStatus } };
 }
 
-function tidy(
-  counts: Map<string, { count: number; revenue: number }>
-): OrderTally["byStatus"] {
-  return [...counts.entries()]
-    .map(([status, v]) => ({ status, ...v }))
-    .sort((a, b) => b.count - a.count);
+/**
+ * How many orders match, without fetching any of them.
+ *
+ * One order is asked for and thrown away; the count comes from the
+ * header WordPress puts on every paged collection. Null means the shop
+ * did not answer, which is not the same as none and must not be shown
+ * as a zero.
+ */
+async function countOrders(
+  sinceIso: string,
+  status = ""
+): Promise<number | null> {
+  const params = new URLSearchParams({
+    after: sinceIso,
+    per_page: "1",
+    _fields: "id",
+  });
+  if (status) params.set("status", status);
+
+  try {
+    const res = await fetch(`${BASE}/wp-json/wc/v3/orders?${params}`, {
+      headers: {
+        Authorization: authHeader(),
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    await res.text();
+    return Number(res.headers.get("x-wp-total") ?? 0);
+  } catch {
+    return null;
+  }
 }
+
+/* ------------------------------------------------------------------ *
+ * The log on an order
+ * ------------------------------------------------------------------ */
 
 /**
  * The notes on an order — WooCommerce's own log.
@@ -1281,7 +1335,11 @@ export async function listOrderNotes(
       id: n.id,
       date: String(n.date_created ?? ""),
       author: String(n.author ?? ""),
-      content: String(n.note ?? "").replace(/<[^>]+>/g, " ").trim(),
+      content: String(n.note ?? "")
+        .replace(/<br\s*\/?>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
       toCustomer: Boolean(n.customer_note),
       bySystem: !n.added_by_user,
     })),

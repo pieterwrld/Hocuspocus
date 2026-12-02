@@ -28,6 +28,8 @@ const playfair = Playfair_Display({
   weight: ["400", "700"],
 });
 
+import { SITE_URL } from "@/lib/site-url";
+
 export const metadata: Metadata = {
   title: {
     default: "HOODFASH, Nr.1 in premium streetwear",
@@ -35,11 +37,18 @@ export const metadata: Metadata = {
   },
   description:
     "Premium designer kleding van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen. Binnen 2 werkdagen in huis.",
-  metadataBase: new URL("https://hfnew-test.vercel.app"),
+  /**
+   * Every canonical link, og:url and relative og:image resolves against
+   * this. It pointed at the Vercel preview domain, so each page on
+   * hoodfash.com was telling Google its real home was another site.
+   */
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "nl_NL",
     siteName: "HOODFASH",
+    url: SITE_URL,
   },
 };
 

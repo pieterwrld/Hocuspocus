@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { callerKey, take } from "@/lib/rate-limit";
 import { addStockAlert, hasBlobStore } from "@/lib/stockAlerts";
 import { getProductBySlug } from "@/data/products";
 import { fullSizeRun } from "@/data/sizeRuns";
@@ -13,6 +14,16 @@ const trim = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
 export async function POST(request: Request) {
+  // Every sign-up sends a confirmation mail, so an open form is a way to
+  // post mail to strangers on our account and burn the sending quota.
+  const allowance = take(callerKey(request, "voorraad"), 10, 10 * 60_000);
+  if (!allowance.ok) {
+    return NextResponse.json(
+      { error: "Te veel aanmeldingen achter elkaar. Probeer het zo nog eens." },
+      { status: 429, headers: { "Retry-After": String(allowance.retryAfter) } }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

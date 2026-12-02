@@ -6,6 +6,7 @@ import { Section } from "@/components/Section";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/over-ons" },
   title: "Over ons",
   description:
     "HoodFash is gemaakt voor mensen die op willen vallen met stijl, luxe en een sterke uitstraling.",

@@ -7,6 +7,7 @@ import { TrustpilotBadge } from "@/components/TrustpilotBadge";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/veilig-betalen" },
   title: "Veilig betalen",
   description:
     "Betaal met iDEAL via je eigen bank. Wij zien je bankgegevens nooit, en je bestelling is verzekerd verzonden met track & trace.",

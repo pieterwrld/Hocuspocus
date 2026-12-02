@@ -87,6 +87,7 @@ export async function generateMetadata({
   return {
     title: `${label} | HOODFASH`,
     description: `Shop ${label} bij HOODFASH. ${matched.length} producten, premium kwaliteit en 4 Halen = 3 Betalen.`,
+    alternates: { canonical: `/collectie/${slug}` },
     openGraph: image ? { images: [{ url: image }] } : undefined,
   };
 }

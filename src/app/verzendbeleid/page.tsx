@@ -4,6 +4,7 @@ import { Section } from "@/components/Section";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/verzendbeleid" },
   title: "Verzendbeleid",
   description:
     "Voor 17:00 besteld, binnen 1 tot 2 werkdagen in huis met PostNL. Gratis verzending vanaf € 300.",

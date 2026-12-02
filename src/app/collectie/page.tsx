@@ -10,6 +10,7 @@ import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/collectie" },
   title: "Collectie | HOODFASH",
   description:
     "De volledige HOODFASH collectie. Premium streetwear van Dior, Gucci, Moncler, Louis Vuitton en meer. 4 Halen = 3 Betalen.",

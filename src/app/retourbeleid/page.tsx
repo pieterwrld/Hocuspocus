@@ -4,6 +4,7 @@ import { Section } from "@/components/Section";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/retourbeleid" },
   title: "Omruilbeleid",
   description:
     "Past het niet? Binnen 14 dagen omruilen voor de juiste maat, of shoptegoed ter waarde van je bestelling.",

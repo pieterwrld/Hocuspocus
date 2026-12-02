@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOrderFor } from "@/lib/wooAdmin";
+import { callerKey, take } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,15 @@ export const dynamic = "force-dynamic";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function POST(request: Request) {
+  // An order number plus an e-mail is a pair worth guessing at volume.
+  const allowance = take(callerKey(request, "bestelling"), 20, 5 * 60_000);
+  if (!allowance.ok) {
+    return NextResponse.json(
+      { error: "Te veel pogingen. Probeer het zo nog eens." },
+      { status: 429, headers: { "Retry-After": String(allowance.retryAfter) } }
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

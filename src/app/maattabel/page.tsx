@@ -4,6 +4,7 @@ import { Section } from "@/components/Section";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/maattabel" },
   title: "Maattabel",
   description:
     "Vind je maat voor kleding, jassen, jeans en schoenen. Twijfel je? Stuur ons een appje.",

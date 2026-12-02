@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -9,6 +10,7 @@ import {
   isAuthed,
   passwordMatches,
 } from "@/lib/admin-auth";
+import { take } from "@/lib/rate-limit";
 import {
   getContent,
   patchContent,
@@ -41,6 +43,20 @@ export async function login(
         "Er is nog geen wachtwoord ingesteld. Zet ADMIN_PASSWORD in de omgevingsvariabelen van het project.",
     };
   }
+  // A password form with no limit is a password that gets guessed. Ten
+  // tries per five minutes is far more than a person needs and far less
+  // than a script wants. Counted per instance, so it slows an attack
+  // rather than stopping it; see the note in rate-limit.ts.
+  const ip =
+    (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "onbekend";
+  const allowance = take(`beheer-login:${ip}`, 10, 5 * 60_000);
+  if (!allowance.ok) {
+    return {
+      error: `Te veel pogingen. Probeer het over ${allowance.retryAfter} seconden opnieuw.`,
+    };
+  }
+
   const password = String(formData.get("password") ?? "");
   if (!passwordMatches(password)) {
     return { error: "Wachtwoord klopt niet." };

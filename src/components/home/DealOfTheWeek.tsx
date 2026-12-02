@@ -76,8 +76,11 @@ export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
   const points = pointsFor(product);
 
   const handleAdd = () => {
-    const chosen = size ?? (product.sizes.length === 1 ? product.sizes[0] : null);
-    if (!chosen) {
+    // A product with no sizes is bought as it is; one with a single size
+    // needs no choosing. Only a real run demands a pick.
+    const chosen =
+      size ?? (product.sizes.length <= 1 ? (product.sizes[0] ?? "") : null);
+    if (chosen === null) {
       setError(true);
       return;
     }
@@ -180,6 +183,7 @@ export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
             ))}
           </ul>
 
+          {product.sizes.length > 1 && (
           <div className="mt-8 border-t border-line-dark pt-7">
             <p className="mb-3 text-[11px] uppercase tracking-[0.22em] text-ink-invert/60">
               Kies je maat
@@ -208,6 +212,7 @@ export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
               <p className="mt-2.5 text-[13px] text-camel">Kies eerst een maat</p>
             )}
           </div>
+          )}
 
           <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
             <button

@@ -10,6 +10,14 @@ export interface Product {
   brand: string;
   inStock: boolean;
   sizes: string[];
+  /**
+   * True when WooCommerce calls this a variable product.
+   *
+   * Without it a parfum and a jacket whose variations were never
+   * created look identical here — both arrive with no sizes — and the
+   * first can be bought while the second cannot.
+   */
+  isVariable?: boolean;
   badge?: string;
 }
 

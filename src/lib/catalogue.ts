@@ -39,6 +39,7 @@ function toProduct(woo: WooProduct): Product {
     brand: woo.brand,
     inStock: woo.inStock,
     sizes: woo.sizes,
+    isVariable: woo.isVariable,
     badge: woo.categories.some((c) => MERCH.has(c.name.toUpperCase()))
       ? woo.categories.find((c) => MERCH.has(c.name.toUpperCase()))?.name
       : undefined,

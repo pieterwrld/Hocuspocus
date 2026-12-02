@@ -166,6 +166,15 @@ export function ProductDetail({
     product.categories.find((c) => !MERCH_TAGS.has(c)) ?? product.categories[0];
 
   const sizeRun = useMemo(() => fullSizeRun(product), [product]);
+  /** A product with no sizes at all is bought as it is. */
+  const needsSize = sizeRun.length > 0;
+  /**
+   * A variable product whose variations were never created has nothing
+   * that can actually be bought. It looks exactly like a simple product
+   * from here — no sizes either way — so the flag is what tells them
+   * apart. Letting someone add it would only fail at the checkout.
+   */
+  const unbuyable = product.isVariable === true && product.sizes.length === 0;
 
   const discount = getDiscountPercentage(product);
   const price = product.salePrice ?? product.regularPrice;
@@ -188,7 +197,11 @@ export function ProductDetail({
   };
 
   const handleAdd = () => {
-    if (!size) {
+    // Not every product has sizes. A parfum, a belt, a watch: the picker
+    // renders nothing for them, so demanding a choice left the button
+    // refusing a product with no option to pick.
+    if (unbuyable) return;
+    if (needsSize && !size) {
       setError(true);
       return;
     }
@@ -199,7 +212,7 @@ export function ProductDetail({
       desktop && desktop.width > 0 ? desktop : mobile && mobile.width > 0 ? mobile : null;
 
     for (let i = 0; i < quantity; i++) {
-      add(product, size, i === 0 ? rect : null);
+      add(product, size ?? "", i === 0 ? rect : null);
     }
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2000);
@@ -403,7 +416,8 @@ export function ProductDetail({
               )}
             </div>
 
-            {/* Sizes */}
+            {/* Sizes, only where there are any */}
+            {needsSize && (
             <fieldset className="mt-9">
               <legend className="sr-only">Maat kiezen</legend>
               <div className="mb-4 flex items-center justify-between gap-4">
@@ -477,6 +491,7 @@ export function ProductDetail({
                 </p>
               )}
             </fieldset>
+            )}
 
             {/* Opened by a size that is gone, or standing open when the whole
                 item is sold out. */}
@@ -523,10 +538,12 @@ export function ProductDetail({
               <button
                 type="button"
                 onClick={handleAdd}
-                disabled={!product.inStock}
+                disabled={!product.inStock || unbuyable}
                 className="btn-block min-h-14 flex-1"
               >
-                {!product.inStock ? (
+                {unbuyable ? (
+                  "Binnenkort te bestellen"
+                ) : !product.inStock ? (
                   "Uitverkocht"
                 ) : added ? (
                   <>

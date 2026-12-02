@@ -57,7 +57,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ongeldige handtekening." }, { status: 401 });
   }
 
-  refreshCatalogue();
+  // Never let this throw. WooCommerce counts failed deliveries and
+  // switches a webhook off after a handful of them, so an error here
+  // does not just lose one refresh — it loses every future one too.
+  try {
+    refreshCatalogue();
+  } catch (error) {
+    return NextResponse.json(
+      { ok: true, topic, warning: String(error).slice(0, 200) },
+      { status: 200 }
+    );
+  }
 
   return NextResponse.json({ ok: true, topic });
 }

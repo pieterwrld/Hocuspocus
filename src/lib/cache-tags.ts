@@ -1,22 +1,32 @@
 import "server-only";
-import { updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 
 /**
- * The catalogue is cached at two levels, and clearing one without the
- * other does nothing at all.
+ * Dropping every cached view of the shop, from anywhere.
  *
- * `woo` tags the actual HTTP requests to the shop. `catalogue` tags the
- * shaped result built from them. For fifteen minutes everything the
- * webhook and the admin panel did was invisible: they cleared the
- * shaped result, it was rebuilt, and the rebuild was served the same
- * stale response from the request cache underneath.
+ * Two mistakes lived here, and together they meant nothing the shop did
+ * ever showed up on its own.
  *
- * So there is one function, and everything that changes the shop calls
- * it. Adding a third cache means adding it here, not remembering to.
+ * The first was tags. `woo` tags the HTTP requests to the shop,
+ * `catalogue` tags the shaped result built from them. Clearing only the
+ * second rebuilt the result and handed it the same stale response from
+ * the first.
+ *
+ * The second was the function. `updateTag` only works inside a Server
+ * Action — in a Route Handler it throws. The webhook and the
+ * product-publishing route are both Route Handlers, so both were
+ * erroring rather than refreshing, and a webhook that keeps returning
+ * 500 is one WooCommerce eventually switches off by itself.
+ *
+ * `revalidateTag` is allowed in Server Actions and Route Handlers alike,
+ * so one function serves both. `{ expire: 0 }` means no stale content is
+ * served: the next request waits for the real answer. That is the point
+ * — a price or a new product has to be right the moment someone looks,
+ * not a quarter of an hour later.
  */
 export const CATALOGUE_TAGS = ["woo", "catalogue"] as const;
 
 /** Drops every cached view of the shop, so the next read is the real one. */
 export function refreshCatalogue(): void {
-  for (const tag of CATALOGUE_TAGS) updateTag(tag);
+  for (const tag of CATALOGUE_TAGS) revalidateTag(tag, { expire: 0 });
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { products as bundled } from "@/data/products";
 import { getCatalogue, getCatalogueProduct } from "@/lib/catalogue";
 import { ProductDetail } from "@/components/shop/ProductDetail";
 import { getContent, resolveSizeChart } from "@/lib/content";

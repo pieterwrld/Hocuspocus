@@ -164,6 +164,9 @@ export function CheckoutView() {
       clear();
 
       if (data.redirectUrl) {
+        // A hard navigation on purpose: this leaves our site for the
+        // bank's own iDEAL page, which the router cannot do.
+        // eslint-disable-next-line react-hooks/immutability
         window.location.href = data.redirectUrl as string;
         return;
       }

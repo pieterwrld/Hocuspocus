@@ -4,8 +4,10 @@ import {
   applyCoupon,
   createCart,
   placeOrder,
+  selectShippingRate,
   updateCustomer,
   type Address,
+  type StoreCart,
 } from "@/lib/storeCart";
 import { getProduct } from "@/lib/woo";
 
@@ -162,7 +164,55 @@ export async function POST(request: Request) {
   }
   token = withCustomer.token ?? token;
 
-  if (withCustomer.data.itemCount === 0) {
+  /**
+   * Choose the delivery option.
+   *
+   * WooCommerce rates a package into several options and, until one is
+   * chosen, bills whichever happens to sit first in the list. For this
+   * shop that is PostNL at 9.99 — so a cart that had earned free
+   * shipping was charged for it anyway.
+   *
+   * Free shipping is not a choice, it is something a basket earns: once
+   * the shop rates this package at nothing, that is what it costs, and
+   * no selection can talk it back up. Below that the customer picks
+   * between standard and registered post, and without a pick the
+   * cheapest wins, which is the only default that can never overcharge.
+   */
+  let settled: StoreCart = withCustomer.data;
+  const wantedRate = str(body.shippingRateId, 60);
+
+  if (settled.shippingPackageId !== null && settled.shippingRates.length > 0) {
+    const free = settled.shippingRates.find((r) => r.price === 0);
+    const cheapest = [...settled.shippingRates].sort((a, b) => a.price - b.price)[0];
+
+    const wanted = wantedRate
+      ? settled.shippingRates.find((r) => r.id === wantedRate)
+      : undefined;
+
+    const target =
+      free ??
+      wanted ??
+      // Already on the cheapest? Then there is nothing to change.
+      (settled.shippingRates.some((r) => r.selected && r.price <= cheapest.price)
+        ? undefined
+        : cheapest);
+
+    if (target && !target.selected) {
+      const chosen = await selectShippingRate(
+        token,
+        settled.shippingPackageId as number,
+        target.id
+      );
+      // A refused choice is not worth failing an order over: the cart
+      // still has a valid rate, it is simply not the one we wanted.
+      if (chosen.ok && chosen.data) {
+        settled = chosen.data;
+        token = chosen.token ?? token;
+      }
+    }
+  }
+
+  if (settled.itemCount === 0) {
     return NextResponse.json(
       { error: "Geen van deze artikelen is nog te bestellen.", skipped },
       { status: 409 }
@@ -173,19 +223,20 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       quote: true,
-      itemCount: withCustomer.data.itemCount,
-      totals: withCustomer.data.totals,
-      paymentMethods: withCustomer.data.paymentMethods,
+      itemCount: settled.itemCount,
+      totals: settled.totals,
+      paymentMethods: settled.paymentMethods,
+      shippingRates: settled.shippingRates,
       couponError,
       skipped,
     });
   }
 
-  if (!withCustomer.data.paymentMethods.includes(paymentMethod)) {
+  if (!settled.paymentMethods.includes(paymentMethod)) {
     return NextResponse.json(
       {
         error: "Deze betaalmethode is nu niet beschikbaar.",
-        available: withCustomer.data.paymentMethods,
+        available: settled.paymentMethods,
         skipped,
       },
       { status: 409 }
@@ -205,7 +256,7 @@ export async function POST(request: Request) {
     orderId: order.data.orderId,
     redirectUrl: order.data.redirectUrl,
     paymentStatus: order.data.paymentStatus,
-    totals: withCustomer.data.totals,
+    totals: settled.totals,
     couponError,
     skipped,
   });

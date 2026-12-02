@@ -17,6 +17,14 @@ interface Totals {
   total: number;
 }
 
+interface ShippingRate {
+  id: string;
+  name: string;
+  price: number;
+  selected: boolean;
+  description: string;
+}
+
 const METHODS = [
   {
     id: "nxt7_tikkie",
@@ -60,10 +68,13 @@ export function CheckoutView() {
   const [method, setMethod] = useState("nxt7_tikkie");
   const [coupon, setCoupon] = useState("");
   const [couponApplied, setCouponApplied] = useState("");
+  /** The delivery option the customer picked, "" until they do. */
+  const [shippingRateId, setShippingRateId] = useState("");
   const [quoted, setQuoted] = useState<{
     key: string;
     totals: Totals;
     paymentMethods: string[] | null;
+    shippingRates: ShippingRate[];
   } | null>(null);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +101,7 @@ export function CheckoutView() {
     form.postcode,
     form.country,
     couponApplied,
+    shippingRateId,
   ]);
 
   const quote = useCallback(async () => {
@@ -104,6 +116,7 @@ export function CheckoutView() {
         postcode: form.postcode,
         country: form.country,
         coupon: couponApplied,
+        shippingRateId,
       }),
     }).catch(() => null);
 
@@ -113,6 +126,7 @@ export function CheckoutView() {
         key,
         totals: data.totals,
         paymentMethods: data.paymentMethods ?? null,
+        shippingRates: (data.shippingRates ?? []) as ShippingRate[],
       });
       setSkipped(data.skipped ?? []);
       setCouponError(data.couponError ?? null);
@@ -131,6 +145,19 @@ export function CheckoutView() {
 
   const totals = quoted?.totals ?? null;
   const available = quoted?.paymentMethods ?? null;
+  const shippingRates = quoted?.shippingRates ?? [];
+  /**
+   * Once the basket has earned free shipping there is nothing to decide:
+   * nobody picks a paid option next to a free one, and offering it only
+   * makes the page look like it wants something.
+   */
+  const freeRate = shippingRates.find((r) => r.price === 0);
+  const shippingChoices = freeRate ? [freeRate] : shippingRates;
+  /** What the shop says is chosen, which is what the totals reflect. */
+  const activeRate =
+    shippingRates.find((r) => r.id === shippingRateId)?.id ??
+    shippingRates.find((r) => r.selected)?.id ??
+    "";
   const quoting = quoted === null || quoted.key !== quoteKey;
 
   const submit = async (event: React.FormEvent) => {
@@ -147,6 +174,7 @@ export function CheckoutView() {
           ...form,
           paymentMethod: activeMethod,
           coupon: couponApplied,
+          shippingRateId,
           lines: basket,
         }),
       });
@@ -481,6 +509,44 @@ export function CheckoutView() {
                 {shown.shipping > 0 ? formatPrice(shown.shipping) : "Gratis"}
               </dd>
             </div>
+
+            {/* The options WooCommerce rated for this address. Until one
+                was chosen it quietly billed whichever came first, so a
+                cart that had earned free shipping paid anyway. */}
+            {shippingChoices.length > 1 && (
+              <fieldset className="mt-1 border-t border-line pt-3">
+                <legend className="font-condensed mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+                  Bezorging
+                </legend>
+                <div className="flex flex-col gap-1.5">
+                  {shippingChoices.map((rate) => (
+                    <label
+                      key={rate.id}
+                      className={`flex cursor-pointer items-center gap-2.5 border px-2.5 py-2 transition-colors ${
+                        activeRate === rate.id
+                          ? "border-navy bg-bone"
+                          : "border-line hover:border-line-strong"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="verzending"
+                        value={rate.id}
+                        checked={activeRate === rate.id}
+                        onChange={() => setShippingRateId(rate.id)}
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-[12.5px]">
+                        {rate.name}
+                      </span>
+                      <span className="price shrink-0 text-[12.5px]">
+                        {rate.price > 0 ? formatPrice(rate.price) : "Gratis"}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className="mt-2 flex justify-between border-t border-line pt-3">
               <dt className="font-condensed text-[15px] font-bold uppercase tracking-[0.12em]">
                 Totaal

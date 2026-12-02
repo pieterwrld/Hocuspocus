@@ -31,11 +31,25 @@ export interface CartPaymentMethod {
   description: string;
 }
 
+export interface ShippingRate {
+  /** WooCommerce's own id, e.g. "flat_rate:3". */
+  id: string;
+  name: string;
+  /** In euros, not minor units. */
+  price: number;
+  selected: boolean;
+  description: string;
+}
+
 export interface StoreCart {
   token: string;
   itemCount: number;
   totals: CartTotals;
   paymentMethods: string[];
+  /** Every delivery option this address can have. */
+  shippingRates: ShippingRate[];
+  /** The package the rates belong to; needed to choose one. */
+  shippingPackageId: number | null;
   errors: string[];
 }
 
@@ -95,10 +109,21 @@ async function storeFetch<T>(
   }
 }
 
+interface RawShippingRate {
+  rate_id: string;
+  name: string;
+  price: string;
+  currency_minor_unit?: number;
+  selected?: boolean;
+  description?: string;
+}
+
 interface RawCart {
   items: { key: string; quantity: number }[];
   totals: RawTotals;
   payment_methods?: string[];
+  /** One entry per package; this shop ships everything as one. */
+  shipping_rates?: { package_id: number; shipping_rates: RawShippingRate[] }[];
   errors?: { message?: string }[];
 }
 
@@ -115,7 +140,43 @@ function shape(raw: RawCart, token: string): StoreCart {
       currency: raw.totals?.currency_code ?? "EUR",
     },
     paymentMethods: raw.payment_methods ?? [],
+    shippingRates: (raw.shipping_rates?.[0]?.shipping_rates ?? []).map((r) => ({
+      id: r.rate_id,
+      name: r.name,
+      price: toMajor(r.price, r.currency_minor_unit ?? unit),
+      selected: Boolean(r.selected),
+      description: r.description ?? "",
+    })),
+    shippingPackageId: raw.shipping_rates?.[0]?.package_id ?? null,
     errors: (raw.errors ?? []).map((e) => e.message ?? "").filter(Boolean),
+  };
+}
+
+/**
+ * Chooses a delivery option.
+ *
+ * WooCommerce offers several — PostNL, registered post, free over a
+ * threshold — and until one is chosen it quietly uses the first in the
+ * list. That meant this checkout always billed the standard rate, even
+ * when free shipping was sitting right there and had been earned.
+ */
+export async function selectShippingRate(
+  token: string,
+  packageId: number,
+  rateId: string
+): Promise<StoreResult<StoreCart>> {
+  const res = await storeFetch<RawCart>("/cart/select-shipping-rate", {
+    method: "POST",
+    token,
+    body: JSON.stringify({ package_id: packageId, rate_id: rateId }),
+  });
+  if (!res.ok || !res.data) {
+    return { ok: false, token: res.token, code: res.code, error: res.error };
+  }
+  return {
+    ok: true,
+    data: shape(res.data, res.token ?? token),
+    token: res.token ?? token,
   };
 }
 

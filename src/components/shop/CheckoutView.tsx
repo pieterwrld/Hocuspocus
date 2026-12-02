@@ -515,7 +515,7 @@ export function CheckoutView() {
             </span>
             <span className="flex items-center gap-2 text-[12.5px] text-ink-soft">
               <CheckIcon className="h-4 w-4 shrink-0 text-camel" />
-              14 dagen retourrecht
+              14 dagen omruilgarantie
             </span>
           </div>
 

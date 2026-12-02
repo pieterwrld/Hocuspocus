@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CartIcon, CheckIcon } from "@/components/Icons";
+import { GalleryArrows } from "@/components/shop/GalleryArrows";
 import {
   products as bundled,
   type Product,
@@ -111,8 +112,14 @@ export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
             Deal van de week
           </span>
 
+          <GalleryArrows
+            active={shot}
+            count={images.length}
+            goTo={setShot}
+          />
+
           {images.length > 1 && (
-            <div className="absolute bottom-5 left-5 flex items-center gap-1.5">
+            <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5">
               {images.map((src, i) => (
                 <button
                   key={src}
@@ -123,8 +130,8 @@ export function DealOfTheWeek({ catalogue }: { catalogue?: Product[] }) {
                   className="flex h-9 items-center px-0.5"
                 >
                   <span
-                    className={`block h-[3px] transition-[width,background-color] duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${
-                      i === shot ? "w-9 bg-ink-invert" : "w-5 bg-ink-invert/40"
+                    className={`block h-[4px] rounded-full shadow-[0_1px_4px_rgba(0,0,0,0.45)] transition-[width,background-color] duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] ${
+                      i === shot ? "w-10 bg-ink-invert" : "w-5 bg-ink-invert/65"
                     }`}
                   />
                 </button>

@@ -41,8 +41,8 @@ const VALUES = [
   },
   {
     Icon: ReturnIcon,
-    title: "14 dagen retourrecht",
-    text: "Past het toch niet, dan stuur je het gewoon terug.",
+    title: "14 dagen omruilgarantie",
+    text: "Past het toch niet, dan ruil je het om voor de juiste maat.",
   },
   {
     Icon: ChatIcon,

@@ -4,40 +4,41 @@ import { Section } from "@/components/Section";
 import { siteConfig } from "@/data/site";
 
 export const metadata: Metadata = {
-  title: "Retour- en omruilbeleid",
+  title: "Omruilbeleid",
   description:
-    "Niet goed? Binnen 14 dagen retourneren of omruilen. Zo werkt het.",
+    "Past het niet? Binnen 14 dagen omruilen voor de juiste maat, of shoptegoed ter waarde van je bestelling.",
 };
 
 const steps = [
   {
     numeral: "01",
     title: "Meld je retour aan",
-    text: "Stuur ons binnen 14 dagen na ontvangst een appje of mail met je ordernummer en welk artikel je wilt retourneren of ruilen.",
+    text: "Stuur ons binnen 14 dagen na ontvangst een appje of mail met je ordernummer en welk artikel je wilt ruilen. Je krijgt dan de retourinstructies.",
   },
   {
     numeral: "02",
     title: "Pak het zorgvuldig in",
-    text: "Doe het artikel met alle labels er nog aan terug in de originele verpakking. Voeg de pakbon of je ordernummer toe.",
+    text: "Doe het artikel met alle labels er nog aan terug in de originele verpakking. Schoenen gaan terug in de onbeschadigde schoenendoos, en die doos weer in een verzenddoos.",
   },
   {
     numeral: "03",
     title: "Verstuur het pakket",
-    text: "Je ontvangt van ons het retouradres. De kosten van de retourzending zijn voor eigen rekening, tenzij het artikel beschadigd of verkeerd geleverd is.",
+    text: "Je ontvangt van ons het retouradres. De retourkosten zijn voor eigen rekening, tenzij het aan ons lag. Bij je volgende bestelling brengen we die kosten in mindering.",
   },
   {
     numeral: "04",
-    title: "Geld terug of omruilen",
-    text: "Zodra je retour binnen is en gecontroleerd, storten we het bedrag binnen 5 werkdagen terug, of we sturen direct de juiste maat op.",
+    title: "De juiste maat of shoptegoed",
+    text: "Zodra je retour binnen is en gecontroleerd, sturen we de juiste maat op. Is die er niet, dan krijg je shoptegoed ter waarde van je bestelling als couponcode per e-mail.",
   },
 ];
 
 const conditions = [
-  "Het artikel is ongedragen, ongewassen en onbeschadigd.",
-  "Alle originele labels zitten er nog aan.",
-  "De melding is binnen 14 dagen na ontvangst gedaan.",
+  "Je meldt je retour binnen 14 dagen na ontvangst aan.",
+  "Het artikel is ongedragen en onbeschadigd. Passen mag natuurlijk wel.",
+  "Alle originele labels en tags zitten er nog aan.",
+  "Schoenen gaan terug in de originele, onbeschadigde schoenendoos.",
   "Sieraden, parfums en ondergoed kunnen om hygiënische redenen niet retour.",
-  "Afgeprijsde artikelen kunnen geruild worden, maar niet worden terugbetaald.",
+  "Is de retour beschadigd of verder gebruikt dan nodig om het te beoordelen, dan kunnen we een waardevermindering in rekening brengen.",
 ];
 
 export default function RetourbeleidPage() {
@@ -45,8 +46,8 @@ export default function RetourbeleidPage() {
     <>
       <PageIntro
         eyebrow="Klantenservice"
-        title="Retour- en omruilbeleid"
-        intro="Past het toch niet, of is het niet wat je ervan verwachtte? Je hebt 14 dagen de tijd om te ruilen of te retourneren."
+        title="Omruilbeleid"
+        intro="Past het toch niet? Je hebt 14 dagen de tijd om te ruilen voor de juiste maat. We betalen niet terug in geld, maar geven shoptegoed ter waarde van je bestelling."
       />
 
       <Section tone="bone">
@@ -89,10 +90,16 @@ export default function RetourbeleidPage() {
             <h2 className="h-display mb-4 text-[clamp(22px,3vw,34px)]">
               We regelen het met je
             </h2>
-            <p className="mb-7 text-[15px] leading-relaxed text-ink-soft">
+            <p className="mb-5 text-[15px] leading-relaxed text-ink-soft">
               Twijfel je over een maat of wil je weten of iets geruild kan
               worden? Stuur ons een appje, meestal heb je binnen een paar
               minuten antwoord.
+            </p>
+            <p className="mb-7 border-l-2 border-ink pl-4 text-[14px] leading-relaxed text-ink-soft">
+              Goed om te weten: we betalen niet terug in geld. Je ruilt voor
+              de juiste maat, of je krijgt shoptegoed ter waarde van je
+              bestelling. Dat tegoed komt als couponcode per e-mail, geldt op
+              de hele collectie en is 14 dagen geldig.
             </p>
             <a
               href={siteConfig.whatsappUrl}

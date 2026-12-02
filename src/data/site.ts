@@ -229,14 +229,14 @@ export const heroUsps: UspItem[] = [
   { icon: "truck", label: "Binnen 2 werkdagen in huis" },
   { icon: "gift", label: "4 Halen = 3 Betalen" },
   { icon: "bolt", label: "Cyber December, tot 80% korting" },
-  { icon: "return", label: "14 dagen retourrecht" },
+  { icon: "return", label: "14 dagen omruilgarantie" },
   { icon: "chat", label: "24/7 WhatsApp support" },
 ];
 
 export const footerUsps = [
   { icon: "truck" as const, title: "Snelle verzending", text: "Voor 17:00 besteld, binnen 1/2 dagen in huis" },
   { icon: "shield" as const, title: "Veilig betalen", text: "Betaal veilig met iDEAL" },
-  { icon: "return" as const, title: "14 dagen garantie", text: "Niet goed? Binnen 14 dagen retouren!" },
+  { icon: "return" as const, title: "14 dagen omruilen", text: "Verkeerde maat? Binnen 14 dagen ruilen" },
   { icon: "chat" as const, title: "24/7 support", text: "24/7 WhatsApp support" },
 ];
 

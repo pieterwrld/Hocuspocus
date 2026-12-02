@@ -11,6 +11,7 @@ import {
   type Product,
 } from "@/data/products";
 import { dealGroups, freeShippingFrom, siteConfig } from "@/data/site";
+import { GalleryArrows } from "./GalleryArrows";
 import { formatPrice, useCart } from "@/lib/cart";
 import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeader } from "@/components/Section";
@@ -66,8 +67,8 @@ const TRUST = [
   },
   {
     Icon: ReturnIcon,
-    title: "14 dagen retourrecht",
-    text: "Niet goed? Gewoon terugsturen",
+    title: "14 dagen omruilen",
+    text: "Verkeerde maat? Gewoon ruilen",
   },
   {
     Icon: ChatIcon,
@@ -91,7 +92,7 @@ const SHIPPING_BULLETS = [
   "Track & trace via e-mail.",
   `Gratis verzending vanaf € ${freeShippingFrom}.`,
   "Veilig en discreet verzonden.",
-  "14 dagen retourrecht, niet goed is geld terug.",
+  "14 dagen omruilgarantie op de juiste maat.",
 ];
 
 const slugify = (value: string) =>
@@ -113,42 +114,6 @@ function inGroup(product: Product, matches: string[]): boolean {
 }
 
 /** Frosted previous / next, centred on the gallery frame. */
-function GalleryArrows({
-  active,
-  count,
-  goTo,
-}: {
-  active: number;
-  count: number;
-  goTo: (index: number) => void;
-}) {
-  if (count < 2) return null;
-  // Wrapping keeps both arrows live at the ends, so neither ever disappears
-  // mid-browse and leaves you wondering whether it is broken.
-  const step = (delta: number) => goTo((active + delta + count) % count);
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => step(-1)}
-        aria-label="Vorige afbeelding"
-        className="glass-arrow absolute left-3 top-1/2 z-10 h-11 w-11 -translate-y-1/2 sm:left-4 sm:h-12 sm:w-12"
-      >
-        <ChevronLeft className="h-5 w-5" />
-      </button>
-      <button
-        type="button"
-        onClick={() => step(1)}
-        aria-label="Volgende afbeelding"
-        className="glass-arrow absolute right-3 top-1/2 z-10 h-11 w-11 -translate-y-1/2 sm:right-4 sm:h-12 sm:w-12"
-      >
-        <ChevronRight className="h-5 w-5" />
-      </button>
-    </>
-  );
-}
-
 interface ProductDetailProps {
   product: Product;
   related: Product[];

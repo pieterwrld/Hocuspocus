@@ -469,8 +469,11 @@ export function CartDrawer() {
                   </div>
                 </dl>
 
+                {/* Straight to the checkout. Sending people to the cart
+                    page first put a click between them and paying, for a
+                    list they were already looking at. */}
                 <Link
-                  href="/cart"
+                  href="/afrekenen"
                   onClick={closeDrawer}
                   className="btn-block w-full"
                 >

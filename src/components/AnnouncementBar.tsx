@@ -16,7 +16,7 @@ export function AnnouncementBar() {
       <div className="marquee-host overflow-hidden bg-navy-deep text-ink-invert">
         <div
           className="animate-marquee flex w-max items-center py-2.5"
-          style={{ "--marquee-duration": "42s" } as React.CSSProperties}
+          style={{ "--marquee-duration": "20s" } as React.CSSProperties}
         >
           {track.map((text, i) => (
             <span
@@ -24,7 +24,7 @@ export function AnnouncementBar() {
               className="flex items-center whitespace-nowrap"
               aria-hidden={i >= announcements.length}
             >
-              <span className="px-6 text-[10px] uppercase tracking-[0.28em]">
+              <span className="font-condensed px-6 text-[13px] font-bold uppercase tracking-[0.18em]">
                 {text}
               </span>
               <span className="h-[5px] w-[5px] rotate-45 bg-camel" />

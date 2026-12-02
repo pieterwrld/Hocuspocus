@@ -364,27 +364,41 @@ export interface AllProducts {
   complete: boolean;
 }
 
-/** One page, plus the shop's own total from the response headers. */
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * One page, plus the shop's own total from the response headers.
+ *
+ * Tried twice. This shop's host answers a burst of queries over its
+ * order and product tables with a bare 503, and a single failed page
+ * used to become a catalogue that was a fifth of the real one — served
+ * to customers for a quarter of an hour, with no sign anything was
+ * wrong. A second attempt a second later gets almost all of those back.
+ */
 async function productPage(
   page: number,
   perPage: number
 ): Promise<{ raw: WooRaw[] | null; total: number }> {
-  try {
-    const res = await fetch(
-      `${BASE}/products?per_page=${perPage}&page=${page}&orderby=menu_order&order=asc&_fields=${LIST_FIELDS}`,
-      {
-        headers: { Accept: "application/json" },
-        next: { revalidate: REVALIDATE, tags: ["woo"] },
-      }
-    );
-    if (!res.ok) return { raw: null, total: 0 };
-    return {
-      raw: (await res.json()) as WooRaw[],
-      total: Number(res.headers.get("x-wp-total") ?? 0),
-    };
-  } catch {
-    return { raw: null, total: 0 };
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt > 0) await sleep(1200);
+    try {
+      const res = await fetch(
+        `${BASE}/products?per_page=${perPage}&page=${page}&orderby=menu_order&order=asc&_fields=${LIST_FIELDS}`,
+        {
+          headers: { Accept: "application/json" },
+          next: { revalidate: REVALIDATE, tags: ["woo"] },
+        }
+      );
+      if (!res.ok) continue;
+      return {
+        raw: (await res.json()) as WooRaw[],
+        total: Number(res.headers.get("x-wp-total") ?? 0),
+      };
+    } catch {
+      // Try once more before giving up on this page.
+    }
   }
+  return { raw: null, total: 0 };
 }
 
 /**
@@ -409,11 +423,26 @@ export async function listAllProducts(max = 4000): Promise<AllProducts> {
     Math.ceil(max / perPage)
   );
 
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
-      productPage(i + 2, perPage)
-    )
-  );
+  /**
+   * Two pages at a time, not all of them at once.
+   *
+   * Firing every remaining page together is what tipped this shop over:
+   * five simultaneous queries across a quarter of a million rows of
+   * product meta, on a host that had already throttled the site once
+   * that day. Two in flight keeps the whole read well under a second
+   * per page of wall time while leaving the shop room to answer anything
+   * else — a customer browsing, an order coming in.
+   */
+  const rest: { raw: WooRaw[] | null; total: number }[] = [];
+  const remaining = Math.max(0, pages - 1);
+  for (let start = 0; start < remaining; start += 2) {
+    const batch = await Promise.all(
+      Array.from({ length: Math.min(2, remaining - start) }, (_, i) =>
+        productPage(start + i + 2, perPage)
+      )
+    );
+    rest.push(...batch);
+  }
 
   const out: WooProduct[] = [];
   let complete = true;

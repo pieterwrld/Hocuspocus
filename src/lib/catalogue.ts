@@ -84,6 +84,29 @@ async function build(): Promise<Catalogue> {
     return { products: fallbackProducts, live: false, reportedTotal: 0, complete: false };
   }
 
+  /**
+   * A read that came back badly short is refused rather than cached.
+   *
+   * When the shop's host throttles it, a later page answers 503 and the
+   * pass returns whatever arrived — once, that was 100 of 460 products.
+   * Cached, that short list is then served to every customer for the
+   * next quarter of an hour, with nothing on screen to say so: they
+   * search for a coat that exists and are told the shop does not have
+   * it.
+   *
+   * Throwing here keeps it out of the cache, so the next request reads
+   * again and recovers as soon as the shop can answer. A read that is
+   * merely a little short — a page that moved under us mid-pass — is
+   * kept, because that is normal and harmless.
+   */
+  const shortfall =
+    live.reportedTotal > 0 && live.products.length < live.reportedTotal * 0.6;
+  if (shortfall) {
+    throw new Error(
+      `Winkel gaf ${live.products.length} van de ${live.reportedTotal} producten.`
+    );
+  }
+
   return {
     products: live.products.map(toProduct),
     live: true,
@@ -116,7 +139,17 @@ const buildCached = unstable_cache(
 /** Live products with the admin panel's hiding, badges and order applied. */
 export async function getCatalogue(): Promise<Catalogue> {
   const [{ products, live, reportedTotal, complete }, content] = await Promise.all([
-    buildCached(),
+    // A refused read must not take the page down with it: the shop says
+    // plainly that it cannot be reached, which is the truth, and the
+    // next request tries again.
+    buildCached().catch(
+      (): Catalogue => ({
+        products: fallbackProducts,
+        live: false,
+        reportedTotal: 0,
+        complete: false,
+      })
+    ),
     getContent(),
   ]);
 

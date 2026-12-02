@@ -31,6 +31,15 @@ export interface SiteContent {
   images: Record<string, string>;
   /** Product slugs in display order; anything missing sorts after these. */
   productOrder: string[];
+  /**
+   * The same, but per collection: category slug to the product slugs that
+   * should lead it. One global order could never say that a winter coat
+   * belongs at the top of Winterjassen and nowhere near the front of the
+   * shop, which is exactly what a shop wants to say.
+   *
+   * A category with no entry here simply follows the global order.
+   */
+  categoryOrder: Record<string, string[]>;
   productOverrides: Record<string, ProductOverride>;
   sizeCharts: SizeChart[];
   /** Category slug to size chart id. */
@@ -106,6 +115,7 @@ export const EMPTY_CONTENT: SiteContent = {
   texts: {},
   images: {},
   productOrder: [],
+  categoryOrder: {},
   productOverrides: {},
   sizeCharts: [CLOTHING_CHART, JEANS_CHART, SHOE_CHART],
   categorySizeChart: DEFAULT_CATEGORY_CHART,

@@ -12,6 +12,11 @@ import {
 } from "@/lib/admin-auth";
 import { take } from "@/lib/rate-limit";
 import {
+  canWriteToWoo,
+  setProductPrice,
+  setProductStock,
+} from "@/lib/wooAdmin";
+import {
   getContent,
   patchContent,
   type ProductOverride,
@@ -152,6 +157,124 @@ export async function saveProductOrder(slugs: string[]): Promise<ActionState> {
     refreshStorefront();
     revalidatePath("/beheer/producten");
     return { ok: true, message: "Volgorde opgeslagen." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/**
+ * The running order of one collection.
+ *
+ * Saved per category slug, so Winterjassen can lead with a coat that
+ * sits nowhere near the front of the shop as a whole. An empty list
+ * clears it and the collection goes back to the shop's own order.
+ */
+export async function saveCategoryOrder(
+  category: string,
+  slugs: string[]
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    const slug = category.trim();
+    if (!slug) return { error: "Geen categorie gekozen." };
+
+    const content = await getContent();
+    const next = { ...(content.categoryOrder ?? {}) };
+    if (slugs.length === 0) delete next[slug];
+    else next[slug] = slugs;
+
+    await patchContent({ categoryOrder: next });
+    refreshStorefront();
+    revalidatePath("/beheer/producten");
+    return {
+      ok: true,
+      message:
+        slugs.length === 0
+          ? "Eigen volgorde gewist; deze categorie volgt de winkel weer."
+          : "Volgorde van deze categorie opgeslagen.",
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/**
+ * A price, written straight into WooCommerce.
+ *
+ * This is the one thing in the panel that changes the shop itself rather
+ * than how this site presents it, so it is deliberate about saying what
+ * it did. An empty sale price is how WooCommerce ends a sale, so an
+ * empty field is passed through rather than ignored.
+ */
+export async function savePrice(
+  productId: number,
+  regular: string,
+  sale: string
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) {
+      return {
+        error:
+          "Geen schrijfsleutel. Zet WOO_CONSUMER_KEY en WOO_CONSUMER_SECRET in de omgeving.",
+      };
+    }
+
+    const clean = (value: string) => value.replace(",", ".").trim();
+    const regularPrice = clean(regular);
+    const salePrice = clean(sale);
+
+    if (regularPrice && Number.isNaN(Number(regularPrice))) {
+      return { error: "De normale prijs is geen getal." };
+    }
+    if (salePrice && Number.isNaN(Number(salePrice))) {
+      return { error: "De actieprijs is geen getal." };
+    }
+    if (salePrice && regularPrice && Number(salePrice) > Number(regularPrice)) {
+      return { error: "De actieprijs is hoger dan de normale prijs." };
+    }
+
+    const result = await setProductPrice({
+      id: productId,
+      regularPrice: regularPrice || undefined,
+      salePrice,
+    });
+    if (!result.ok) return { error: result.error ?? "WooCommerce weigerde dit." };
+
+    refreshStorefront();
+    revalidatePath("/beheer/producten");
+    return {
+      ok: true,
+      message: salePrice
+        ? `Prijs aangepast in WooCommerce: € ${salePrice} (van € ${regularPrice}).`
+        : `Prijs aangepast in WooCommerce: € ${regularPrice}. De actie staat uit.`,
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/** In or out of stock, written straight into WooCommerce. */
+export async function saveStock(
+  productId: number,
+  inStock: boolean
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) {
+      return { error: "Geen schrijfsleutel voor WooCommerce ingesteld." };
+    }
+    const result = await setProductStock(productId, inStock);
+    if (!result.ok) return { error: result.error ?? "WooCommerce weigerde dit." };
+
+    refreshStorefront();
+    revalidatePath("/beheer/producten");
+    return {
+      ok: true,
+      message: inStock
+        ? "Op voorraad gezet in WooCommerce."
+        : "Uitverkocht gezet in WooCommerce.",
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
   }

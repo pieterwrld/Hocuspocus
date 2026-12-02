@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { categories } from "@/data/products";
 import { getCatalogue } from "@/lib/catalogue";
+import { getContent } from "@/lib/content";
 import { categoryTiles, imageForHref } from "@/data/site";
 import { CollectionHero } from "@/components/shop/CollectionHero";
 import { CollectionView } from "@/components/shop/CollectionView";
@@ -48,6 +49,16 @@ async function resolve(slug: string) {
   const matched = products.filter((p) =>
     p.categories.some((c) => targets.includes(slugify(c)))
   );
+
+  // A collection can be given its own running order in the admin panel.
+  // Without one it keeps the order the shop itself returns.
+  const { categoryOrder } = await getContent();
+  const wanted = categoryOrder?.[slug] ?? [];
+  if (wanted.length > 0) {
+    const rank = new Map(wanted.map((productSlug, i) => [productSlug, i]));
+    const far = Number.MAX_SAFE_INTEGER;
+    matched.sort((a, b) => (rank.get(a.slug) ?? far) - (rank.get(b.slug) ?? far));
+  }
 
   const tile = categoryTiles.find((t) => t.slug === slug);
   const category = categories.find((c) => c.slug === slug);

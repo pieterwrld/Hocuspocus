@@ -66,12 +66,47 @@ interface RawGateway {
 }
 
 export async function GET() {
-  const [gateways, advanced, status, orders] = await Promise.all([
+  const [gateways, advanced, status, orders, zones, customers] = await Promise.all([
     get("/payment_gateways"),
     get("/settings/advanced"),
     get("/system_status"),
     get("/orders?per_page=5&orderby=date&order=desc"),
+    get("/shipping/zones"),
+    get("/customers?per_page=1&role=customer"),
   ]);
+
+  // --- what the shop really charges for delivery, per zone
+  let shippingView: unknown = zones.ok ? [] : { error: zones.error };
+  if (zones.ok) {
+    const list = zones.data as { id: number; name: string }[];
+    shippingView = await Promise.all(
+      list.map(async (zone) => {
+        const [methods, locations] = await Promise.all([
+          get(`/shipping/zones/${zone.id}/methods`),
+          get(`/shipping/zones/${zone.id}/locations`),
+        ]);
+        return {
+          id: zone.id,
+          name: zone.name,
+          locations: locations.ok
+            ? (locations.data as { code?: string }[]).map((l) => l.code)
+            : locations.error,
+          methods: methods.ok
+            ? (methods.data as Record<string, unknown>[]).map((m) => ({
+                id: m.method_id,
+                title: m.title,
+                enabled: m.enabled,
+                settings: Object.fromEntries(
+                  Object.entries(
+                    (m.settings ?? {}) as Record<string, { value?: unknown }>
+                  ).map(([k, f]) => [k, f?.value])
+                ),
+              }))
+            : methods.error,
+        };
+      })
+    );
+  }
 
   // --- payment gateways, settings included but scrubbed
   const gatewayView = gateways.ok
@@ -140,6 +175,11 @@ export async function GET() {
   return NextResponse.json({
     shop: BASE,
     gateways: gatewayView,
+    shipping: shippingView,
+    // Only whether accounts are used at all — no customer is read.
+    hasRegisteredCustomers: customers.ok
+      ? (customers.data as unknown[]).length > 0
+      : customers.error,
     advanced: advancedView,
     system: statusView,
     recentOrders: orderView,

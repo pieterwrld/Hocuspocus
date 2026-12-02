@@ -63,7 +63,10 @@ const nextConfig: NextConfig = {
       { source: "/veilig-betalen-2", destination: "/veilig-betalen", permanent },
       // WooCommerce's account sub-pages: there are no accounts to serve,
       // so each one lands on the order lookup that replaced them.
-      { source: "/mijn-account/:path*", destination: "/mijn-account", permanent },
+      //
+      // `:path+` and not `:path*`: the star also matches no segments at
+      // all, which made /mijn-account redirect to itself for ever.
+      { source: "/mijn-account/:path+", destination: "/mijn-account", permanent },
 
       // wp-admin has to land on WordPress, wherever it now lives.
       { source: "/wp-admin", destination: `${WP_HOST}/wp-admin`, permanent: false },

@@ -37,14 +37,21 @@ const nextConfig: NextConfig = {
    * The shop's old URLs have to keep working the day the apex moves here.
    * Product permalinks already match (/product/<slug>), but the category,
    * shop and cart paths do not, and Google has years of them indexed.
+   *
+   * These are 302s on purpose. A 301 is cached hard by browsers and search
+   * engines, so if the switch had to be rolled back, visitors would keep
+   * being sent to /collectie on a site that has no such page — a rollback
+   * you cannot actually undo. Set PERMANENT_REDIRECTS=1 once the move has
+   * settled and they become 301s, which is what SEO wants long term.
    */
   async redirects() {
+    const permanent = process.env.PERMANENT_REDIRECTS === "1";
     return [
-      { source: "/product-category/:slug*", destination: "/collectie/:slug*", permanent: true },
-      { source: "/winkel", destination: "/collectie", permanent: true },
-      { source: "/winkel/:path*", destination: "/collectie", permanent: true },
-      { source: "/winkelwagen", destination: "/cart", permanent: true },
-      { source: "/shop", destination: "/collectie", permanent: true },
+      { source: "/product-category/:slug*", destination: "/collectie/:slug*", permanent },
+      { source: "/winkel", destination: "/collectie", permanent },
+      { source: "/winkel/:path*", destination: "/collectie", permanent },
+      { source: "/winkelwagen", destination: "/cart", permanent },
+      { source: "/shop", destination: "/collectie", permanent },
       // wp-admin has to land on WordPress, wherever it now lives.
       { source: "/wp-admin", destination: `${WP_HOST}/wp-admin`, permanent: false },
       { source: "/wp-admin/:path*", destination: `${WP_HOST}/wp-admin/:path*`, permanent: false },

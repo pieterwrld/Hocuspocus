@@ -6,6 +6,7 @@ import {
   addSize,
   copyProduct,
   loadProduct,
+  saveImages,
   saveProduct,
   saveSize,
   searchShopProducts,
@@ -392,6 +393,12 @@ function Editor({
         </a>
       </div>
 
+      <PhotoGallery
+        productId={product.id}
+        images={product.images}
+        onSaved={onSaved}
+      />
+
       {product.type === "variable" && (
         <SizeTable product={product} onSaved={onSaved} />
       )}
@@ -583,6 +590,188 @@ function SizeRow({
       {state?.error && (
         <p className="w-full text-[12px] text-clay">{state.error}</p>
       )}
+    </div>
+  );
+}
+
+
+/**
+ * The photos of one product.
+ *
+ * WooCommerce treats a gallery as a whole rather than a patch, so this
+ * edits the list here and sends it in one go: remove one and the rest go
+ * without it, drag the order and they go in the new order. The first is
+ * the main photo — the one the archive, the search results and the
+ * WhatsApp card all use — so it is labelled rather than left to be
+ * guessed.
+ *
+ * An upload lands in this site's own storage first and is handed to
+ * WooCommerce as a URL. WooCommerce then fetches it and copies it into
+ * the WordPress media library, so the photo ends up a real attachment
+ * on the shop and not a link to somewhere that might go away.
+ */
+function PhotoGallery({
+  productId,
+  images,
+  onSaved,
+}: {
+  productId: number;
+  images: { id: number; src: string }[];
+  onSaved: () => void;
+}) {
+  const [list, setList] = useState<{ id?: number; src: string }[]>(
+    images.map((i) => ({ id: i.id, src: i.src }))
+  );
+  const [state, setState] = useState<{ ok?: boolean; error?: string; message?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, start] = useTransition();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const move = (index: number, by: number) => {
+    const next = [...list];
+    const target = index + by;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setList(next);
+  };
+
+  const remove = (index: number) =>
+    setList((current) => current.filter((_, i) => i !== index));
+
+  const upload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setBusy(true);
+    setState(null);
+    const added: { src: string }[] = [];
+    for (const file of Array.from(files).slice(0, 8)) {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("slot", `product-${productId}`);
+      const res = await fetch("/api/beheer/upload", {
+        method: "POST",
+        body: form,
+      });
+      const body = (await res.json().catch(() => null)) as
+        | { url?: string; error?: string }
+        | null;
+      if (!res.ok || !body?.url) {
+        setBusy(false);
+        setState({ error: body?.error ?? `Uploaden van ${file.name} mislukte.` });
+        return;
+      }
+      added.push({ src: body.url });
+    }
+    setBusy(false);
+    setList((current) => [...current, ...added]);
+    setState({
+      ok: true,
+      message: `${added.length} foto’s klaargezet. Klik op opslaan om ze in WooCommerce te zetten.`,
+    });
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const save = () =>
+    start(async () => {
+      setState(await saveImages(productId, list));
+      onSaved();
+    });
+
+  const dirty =
+    list.length !== images.length ||
+    list.some((item, i) => item.id !== images[i]?.id || item.src !== images[i]?.src);
+
+  return (
+    <div className="border-t border-line pt-5">
+      <p className="mb-3 text-[12px] uppercase tracking-[0.16em] text-ink-soft">
+        Foto&apos;s · {list.length}
+      </p>
+
+      {list.length === 0 && (
+        <Notice tone="warn">
+          Dit product heeft geen foto. In de winkel staat dan een leeg vlak.
+        </Notice>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        {list.map((image, index) => (
+          <div
+            key={`${image.id ?? "nieuw"}-${image.src}`}
+            className="w-[104px] border border-line-strong bg-bone"
+          >
+            <div className="relative aspect-[3/4] overflow-hidden bg-sand">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={image.src}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+              {index === 0 && (
+                <span className="font-condensed absolute left-1 top-1 bg-navy px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink-invert">
+                  Hoofdfoto
+                </span>
+              )}
+              {!image.id && (
+                <span className="font-condensed absolute right-1 top-1 bg-camel px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink">
+                  Nieuw
+                </span>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-0.5 px-1 py-1">
+              <button
+                type="button"
+                onClick={() => move(index, -1)}
+                disabled={index === 0}
+                aria-label="Naar voren"
+                className="px-1.5 py-0.5 text-[13px] disabled:opacity-30"
+              >
+                &#8592;
+              </button>
+              <button
+                type="button"
+                onClick={() => remove(index)}
+                aria-label="Verwijderen"
+                className="px-1.5 py-0.5 text-[11px] text-clay"
+              >
+                Weg
+              </button>
+              <button
+                type="button"
+                onClick={() => move(index, 1)}
+                disabled={index === list.length - 1}
+                aria-label="Naar achteren"
+                className="px-1.5 py-0.5 text-[13px] disabled:opacity-30"
+              >
+                &#8594;
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          multiple
+          onChange={(e) => void upload(e.target.files)}
+          disabled={busy || pending}
+          className="text-[13px] text-ink-soft file:mr-3 file:border file:border-line-strong file:bg-bone file:px-3 file:py-1.5 file:text-[12px]"
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending || busy || !dirty}
+          className="pill pill-navy disabled:opacity-40"
+        >
+          {pending ? "Opslaan…" : "Foto’s opslaan"}
+        </button>
+        {busy && <span className="text-[13px] text-ink-soft">Uploaden…</span>}
+      </div>
+
+      <div className="mt-3">
+        <Result state={state} />
+      </div>
     </div>
   );
 }

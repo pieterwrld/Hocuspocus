@@ -930,3 +930,381 @@ export async function duplicateProduct(
   refreshCatalogue();
   return copy;
 }
+
+/* ------------------------------------------------------------------ *
+ * Photos
+ * ------------------------------------------------------------------ */
+
+/**
+ * Replaces a product's gallery with exactly this list, in this order.
+ *
+ * WooCommerce treats `images` as the whole gallery rather than a patch,
+ * so removing one means sending the rest without it, and reordering
+ * means sending them in the new order. The first entry is the main
+ * photo — the one the archive and the share card use.
+ *
+ * An entry with an `id` is a photo WordPress already holds. An entry
+ * with a `src` is a URL WooCommerce fetches and copies into its own
+ * media library, which is how an upload from here becomes a real
+ * WordPress attachment instead of a link to somewhere else.
+ */
+export async function saveProductImages(
+  id: number,
+  images: { id?: number; src?: string }[]
+): Promise<WriteResult<{ id: number; src: string }[]>> {
+  const payload = images
+    .map((i) => (i.id ? { id: i.id } : i.src ? { src: i.src } : null))
+    .filter((i): i is { id: number } | { src: string } => i !== null);
+
+  const res = await call<{ images?: { id: number; src: string }[] }>(
+    `/products/${id}`,
+    { method: "PUT", body: JSON.stringify({ images: payload }) }
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  refreshCatalogue();
+  return { ok: true, data: res.data?.images ?? [] };
+}
+
+/* ------------------------------------------------------------------ *
+ * Orders
+ * ------------------------------------------------------------------ */
+
+export interface OrderItem {
+  name: string;
+  quantity: number;
+  total: string;
+  /** The chosen size, when the line is a variation. */
+  variant: string;
+}
+
+export interface OrderRow {
+  id: number;
+  number: string;
+  status: string;
+  createdAt: string;
+  paidAt: string | null;
+  total: string;
+  shippingTotal: string;
+  discountTotal: string;
+  currency: string;
+  paymentTitle: string;
+  /** The gateway's own id, e.g. "bacs" or "nxt7_tikkie". */
+  paymentMethod: string;
+  /** What the gateway called the payment, when it gave one. */
+  transactionId: string;
+  /** "store-api" for an order placed through hoodfash.com. */
+  createdVia: string;
+  customer: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  postcode: string;
+  country: string;
+  note: string;
+  items: OrderItem[];
+}
+
+export interface OrderPage {
+  orders: OrderRow[];
+  /** What the shop says it has for this filter, across all pages. */
+  total: number;
+  pages: number;
+}
+
+/** The statuses WooCommerce uses, in the words this shop reads them in. */
+export const ORDER_STATUS_LABELS: Record<string, string> = {
+  pending: "Wacht op betaling",
+  processing: "Betaald",
+  "on-hold": "In wacht",
+  completed: "Afgerond",
+  cancelled: "Geannuleerd",
+  refunded: "Terugbetaald",
+  failed: "Mislukt",
+  trash: "Prullenbak",
+};
+
+interface RawOrderRow {
+  id: number;
+  number?: string;
+  status?: string;
+  date_created?: string;
+  date_paid?: string | null;
+  total?: string;
+  shipping_total?: string;
+  discount_total?: string;
+  currency?: string;
+  payment_method?: string;
+  payment_method_title?: string;
+  transaction_id?: string;
+  created_via?: string;
+  customer_note?: string;
+  billing?: {
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    phone?: string;
+  };
+  shipping?: {
+    first_name?: string;
+    last_name?: string;
+    address_1?: string;
+    address_2?: string;
+    city?: string;
+    postcode?: string;
+    country?: string;
+  };
+  line_items?: {
+    name?: string;
+    quantity?: number;
+    total?: string;
+    meta_data?: { display_key?: string; display_value?: string }[];
+  }[];
+}
+
+function shapeOrderRow(o: RawOrderRow): OrderRow {
+  const ship = o.shipping ?? {};
+  const bill = o.billing ?? {};
+  const name =
+    [ship.first_name, ship.last_name].filter(Boolean).join(" ").trim() ||
+    [bill.first_name, bill.last_name].filter(Boolean).join(" ").trim();
+
+  return {
+    id: o.id,
+    number: String(o.number ?? o.id),
+    status: String(o.status ?? ""),
+    createdAt: String(o.date_created ?? ""),
+    paidAt: o.date_paid ?? null,
+    total: String(o.total ?? "0"),
+    shippingTotal: String(o.shipping_total ?? "0"),
+    discountTotal: String(o.discount_total ?? "0"),
+    currency: String(o.currency ?? "EUR"),
+    paymentTitle: String(o.payment_method_title ?? ""),
+    paymentMethod: String(o.payment_method ?? ""),
+    transactionId: String(o.transaction_id ?? ""),
+    createdVia: String(o.created_via ?? ""),
+    customer: name,
+    email: String(bill.email ?? ""),
+    phone: String(bill.phone ?? ""),
+    address: [ship.address_1, ship.address_2].filter(Boolean).join(" ").trim(),
+    city: String(ship.city ?? ""),
+    postcode: String(ship.postcode ?? ""),
+    country: String(ship.country ?? ""),
+    note: String(o.customer_note ?? ""),
+    items: (o.line_items ?? []).map((l) => ({
+      name: String(l.name ?? ""),
+      quantity: Number(l.quantity ?? 1),
+      total: String(l.total ?? "0"),
+      // WooCommerce keeps the chosen size in the line's meta.
+      variant:
+        l.meta_data
+          ?.filter((m) => m.display_key && !m.display_key.startsWith("_"))
+          .map((m) => `${m.display_key}: ${m.display_value}`)
+          .join(", ") ?? "",
+    })),
+  };
+}
+
+/**
+ * Orders from a date onwards, newest first.
+ *
+ * Asked straight from WooCommerce rather than kept here, so the panel
+ * and wp-admin can never disagree about what came in. The shop's own
+ * page headers say how many there are in total, which is what lets the
+ * screen state a real count instead of "at least this many".
+ */
+export async function listOrdersSince(
+  sinceIso: string,
+  page = 1,
+  perPage = 25,
+  status = ""
+): Promise<WriteResult<OrderPage>> {
+  if (!canWriteToWoo()) {
+    return { ok: false, error: "Geen schrijfsleutel ingesteld." };
+  }
+
+  const params = new URLSearchParams({
+    after: sinceIso,
+    per_page: String(Math.min(100, Math.max(1, perPage))),
+    page: String(Math.max(1, page)),
+    orderby: "date",
+    order: "desc",
+  });
+  if (status) params.set("status", status);
+
+  try {
+    const res = await fetch(`${BASE}/wp-json/wc/v3/orders?${params}`, {
+      headers: {
+        Authorization: authHeader(),
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}: ${text.slice(0, 300)}` };
+    }
+    const raw = (text ? JSON.parse(text) : []) as RawOrderRow[];
+    return {
+      ok: true,
+      data: {
+        orders: raw.map(shapeOrderRow),
+        total: Number(res.headers.get("x-wp-total") ?? raw.length),
+        pages: Number(res.headers.get("x-wp-totalpages") ?? 1),
+      },
+    };
+  } catch (error) {
+    return { ok: false, error: String(error).slice(0, 300) };
+  }
+}
+
+/**
+ * Moves an order to another status.
+ *
+ * This is not cosmetic. Setting a bank transfer to "processing" is what
+ * tells WooCommerce the money arrived, and that is the moment it counts
+ * the stock down on every line. Doing it here rather than in wp-admin
+ * is the whole point of the panel, so the storefront's cache is dropped
+ * with it.
+ */
+export async function setOrderStatus(
+  id: number,
+  status: string
+): Promise<WriteResult<{ status: string }>> {
+  const allowed = Object.keys(ORDER_STATUS_LABELS);
+  if (!allowed.includes(status)) {
+    return { ok: false, error: `Onbekende status: ${status}` };
+  }
+  const res = await call<{ status: string }>(`/orders/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  });
+  // A paid order changes stock, so the shop's answer is now stale here.
+  if (res.ok) refreshCatalogue();
+  return res;
+}
+
+/** Totals for a date range, for the line at the top of the screen. */
+export interface OrderTally {
+  total: number;
+  revenue: number;
+  byStatus: { status: string; count: number; revenue: number }[];
+}
+
+/**
+ * Counts and adds up every order since a date.
+ *
+ * Pages through the lot rather than sampling, because a turnover figure
+ * that is almost right is worse than none: nobody checks a number that
+ * looks plausible.
+ */
+export async function tallyOrdersSince(
+  sinceIso: string,
+  maxPages = 20
+): Promise<WriteResult<OrderTally>> {
+  const counts = new Map<string, { count: number; revenue: number }>();
+  let total = 0;
+  let revenue = 0;
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const res = await listOrdersSince(sinceIso, page, 100);
+    if (!res.ok || !res.data) {
+      return page === 1 ? { ok: false, error: res.error } : { ok: true, data: { total, revenue, byStatus: tidy(counts) } };
+    }
+    for (const o of res.data.orders) {
+      total += 1;
+      const amount = Number(o.total || 0);
+      // Cancelled and failed orders are not turnover.
+      if (!["cancelled", "failed", "refunded", "trash"].includes(o.status)) {
+        revenue += amount;
+      }
+      const seen = counts.get(o.status) ?? { count: 0, revenue: 0 };
+      counts.set(o.status, {
+        count: seen.count + 1,
+        revenue: seen.revenue + amount,
+      });
+    }
+    if (page >= res.data.pages) break;
+  }
+
+  return { ok: true, data: { total, revenue, byStatus: tidy(counts) } };
+}
+
+function tidy(
+  counts: Map<string, { count: number; revenue: number }>
+): OrderTally["byStatus"] {
+  return [...counts.entries()]
+    .map(([status, v]) => ({ status, ...v }))
+    .sort((a, b) => b.count - a.count);
+}
+
+/**
+ * The notes on an order — WooCommerce's own log.
+ *
+ * This is where the payment trail lives. Every gateway writes its steps
+ * here: iDEAL approving, a transaction id, a status change, a refund. It
+ * is the record wp-admin shows at the bottom of an order, and the only
+ * honest answer to "what happened to this payment".
+ *
+ * `customer_note` tells the two kinds apart: a note written to the buyer
+ * and mailed to them, versus a private one only the shop sees.
+ */
+export interface OrderNote {
+  id: number;
+  date: string;
+  author: string;
+  content: string;
+  /** True when the buyer was emailed this note. */
+  toCustomer: boolean;
+  /** True when WooCommerce or a gateway wrote it, not a person. */
+  bySystem: boolean;
+}
+
+export async function listOrderNotes(
+  orderId: number
+): Promise<WriteResult<OrderNote[]>> {
+  const res = await call<
+    {
+      id: number;
+      date_created?: string;
+      author?: string;
+      note?: string;
+      customer_note?: boolean;
+      added_by_user?: boolean;
+    }[]
+  >(`/orders/${orderId}/notes?per_page=100`);
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+
+  return {
+    ok: true,
+    data: res.data.map((n) => ({
+      id: n.id,
+      date: String(n.date_created ?? ""),
+      author: String(n.author ?? ""),
+      content: String(n.note ?? "").replace(/<[^>]+>/g, " ").trim(),
+      toCustomer: Boolean(n.customer_note),
+      bySystem: !n.added_by_user,
+    })),
+  };
+}
+
+/**
+ * Adds a note to an order.
+ *
+ * With `toCustomer` on, WooCommerce emails it to the buyer — which is
+ * how you tell someone their bank transfer arrived, or that a size went
+ * out of stock, without leaving the panel. Off, it is a private note
+ * only the shop sees.
+ */
+export async function addOrderNote(
+  orderId: number,
+  note: string,
+  toCustomer = false
+): Promise<WriteResult<{ id: number }>> {
+  const text = note.trim();
+  if (!text) return { ok: false, error: "Lege notitie." };
+  return call<{ id: number }>(`/orders/${orderId}/notes`, {
+    method: "POST",
+    body: JSON.stringify({ note: text, customer_note: toCustomer }),
+  });
+}

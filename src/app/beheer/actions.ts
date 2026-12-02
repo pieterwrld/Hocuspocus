@@ -13,17 +13,27 @@ import {
 import { take } from "@/lib/rate-limit";
 import { refreshCatalogue } from "@/lib/cache-tags";
 import {
+  addOrderNote,
   addVariation,
   canWriteToWoo,
   duplicateProduct,
   getEditableProduct,
+  listOrderNotes,
+  listOrdersSince,
+  ORDER_STATUS_LABELS,
   saveProductFields,
+  saveProductImages,
+  setOrderStatus,
+  tallyOrdersSince,
   saveVariation,
   searchShop,
   setProductPrice,
   setProductStock,
   type EditableProduct,
   type ProductPatch,
+  type OrderNote,
+  type OrderPage,
+  type OrderTally,
   type ShopSearchRow,
   type VariationPatch,
 } from "@/lib/wooAdmin";
@@ -487,5 +497,131 @@ export async function copyProduct(
     return { ok: true, data: res.data };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Kopiëren mislukt." };
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Photos and orders
+ * ------------------------------------------------------------------ */
+
+/** Replaces a product's gallery with this exact list, in this order. */
+export async function saveImages(
+  productId: number,
+  images: { id?: number; src?: string }[]
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    if (images.length === 0) {
+      return { error: "Een product zonder foto laat zich niet verkopen." };
+    }
+    const res = await saveProductImages(productId, images);
+    if (!res.ok) return { error: res.error ?? "WooCommerce weigerde dit." };
+    refreshStorefront();
+    return {
+      ok: true,
+      message:
+        images.length === 1
+          ? "Foto opgeslagen."
+          : `${images.length} foto's opgeslagen, de eerste is de hoofdfoto.`,
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/** One page of orders, straight from WooCommerce. */
+export async function loadOrders(
+  sinceIso: string,
+  page = 1,
+  status = ""
+): Promise<DataState<OrderPage>> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await listOrdersSince(sinceIso, page, 25, status);
+    if (!res.ok || !res.data) return { error: res.error ?? "Laden mislukt." };
+    return { ok: true, data: res.data };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Laden mislukt." };
+  }
+}
+
+/** Counts and turnover since a date. */
+export async function loadOrderTally(
+  sinceIso: string
+): Promise<DataState<OrderTally>> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await tallyOrdersSince(sinceIso);
+    if (!res.ok || !res.data) return { error: res.error ?? "Tellen mislukt." };
+    return { ok: true, data: res.data };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Tellen mislukt." };
+  }
+}
+
+/**
+ * Moves an order to another status.
+ *
+ * Setting a bank transfer to "Betaald" is what tells WooCommerce the
+ * money arrived, and that is the moment it counts the stock down. So
+ * this is a real change to the shop, not a label.
+ */
+export async function changeOrderStatus(
+  id: number,
+  status: string
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await setOrderStatus(id, status);
+    if (!res.ok) return { error: res.error ?? "WooCommerce weigerde dit." };
+    refreshStorefront();
+    revalidatePath("/beheer/bestellingen");
+    return {
+      ok: true,
+      message: `Bestelling staat nu op "${ORDER_STATUS_LABELS[status] ?? status}".`,
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Wijzigen mislukt." };
+  }
+}
+
+/** The payment trail and every note on one order. */
+export async function loadOrderNotes(
+  orderId: number
+): Promise<DataState<OrderNote[]>> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await listOrderNotes(orderId);
+    if (!res.ok || !res.data) return { error: res.error ?? "Laden mislukt." };
+    return { ok: true, data: res.data };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Laden mislukt." };
+  }
+}
+
+/** Writes a note, and mails it to the buyer when asked to. */
+export async function writeOrderNote(
+  orderId: number,
+  note: string,
+  toCustomer: boolean
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await addOrderNote(orderId, note, toCustomer);
+    if (!res.ok) return { error: res.error ?? "WooCommerce weigerde dit." };
+    return {
+      ok: true,
+      message: toCustomer
+        ? "Notitie opgeslagen en naar de klant gemaild."
+        : "Interne notitie opgeslagen.",
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
   }
 }

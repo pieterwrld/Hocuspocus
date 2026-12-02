@@ -11,10 +11,17 @@ import { SITE_URL } from "@/lib/site-url";
  * browser, so a crawler following links sees far less than a person
  * does. Four hundred and odd product pages were effectively invisible.
  *
- * Regenerated hourly from the live catalogue, so a product added in
- * WooCommerce turns up here on its own.
+ * Built on request, not at build time. The catalogue deliberately hands
+ * back the small bundled list during `next build`, to keep hundreds of
+ * prerendered pages off the live shop — and a sitemap made then listed
+ * those hundred instead of the real four hundred and sixty-four, several
+ * of which no longer exist. Offering Google a list of 404s while hiding
+ * the real catalogue is worse than having no sitemap at all.
+ *
+ * getCatalogue caches for fifteen minutes either way, so rendering per
+ * request costs almost nothing and is always true.
  */
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const GROUPS = ["mannen", "dames", "accessoires", "nieuw", "best-verkocht", "80-sale"];
 
@@ -50,15 +57,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // A sitemap that cannot be built must not take the whole page down with
   // it: without the shop, the fixed pages above are still worth serving.
+  //
+  // And when the catalogue is standing in for the shop rather than
+  // speaking for it, no product goes in. The bundled list is a safety net
+  // for the storefront, not a statement about which products exist, and
+  // publishing it would point Google at pages that are not there.
   let products: MetadataRoute.Sitemap = [];
   try {
-    const { products: live } = await getCatalogue();
-    products = live.map((product) => ({
-      url: `${SITE_URL}/product/${product.slug}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: product.salePrice !== null ? 0.8 : 0.6,
-    }));
+    const { products: live, live: isLive } = await getCatalogue();
+    if (isLive) {
+      products = live.map((product) => ({
+        url: `${SITE_URL}/product/${product.slug}`,
+        lastModified: now,
+        changeFrequency: "weekly" as const,
+        priority: product.salePrice !== null ? 0.8 : 0.6,
+      }));
+    }
   } catch {
     products = [];
   }

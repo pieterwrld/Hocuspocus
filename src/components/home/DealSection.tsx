@@ -57,6 +57,17 @@ export function DealSection({ catalogue }: { catalogue?: Product[] }) {
   const prices = picks.map((p) => p.salePrice ?? p.regularPrice);
   const fullTotal = prices.reduce((sum, p) => sum + p, 0);
   const cheapest = prices.length ? Math.min(...prices) : 0;
+  /**
+   * Which of the four is actually free.
+   *
+   * The offer gives away the cheapest item, but this demo stamped
+   * "GRATIS" on the fourth card whatever it cost — so a 50 euro jacket
+   * was shown as the free one next to two 30 euro shirts, which is not
+   * the offer and reads as a mistake to anyone who looks.
+   */
+  const freeIndex = prices.length
+    ? prices.indexOf(Math.min(...prices))
+    : -1;
 
   return (
     <Section tone="navy" large>
@@ -99,9 +110,9 @@ export function DealSection({ catalogue }: { catalogue?: Product[] }) {
                 index={i}
                 visible={cardsIn}
                 showPrice={pricesIn}
-                isFree={i === 3}
-                lifted={i === 3 && fourthOut}
-                stamped={i === 3 && gratisIn}
+                isFree={i === freeIndex}
+                lifted={i === freeIndex && fourthOut}
+                stamped={i === freeIndex && gratisIn}
               />
             ))}
           </div>

@@ -17,7 +17,7 @@ const slugify = (value: string) =>
 
 const priceOf = (p: Product) => p.salePrice ?? p.regularPrice;
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 24;
 
 interface CollectionViewProps {
   products: Product[];
@@ -90,7 +90,17 @@ export function CollectionView({
       case "title":
         return [...result].sort((a, b) => a.name.localeCompare(b.name, "nl"));
       default:
-        return result;
+        /**
+         * The widest choice first: a coat you can still get in six sizes
+         * is worth more of the page than one down to its last XXL. Sold
+         * out items sink, and within an equal run the shop's own order
+         * decides, so this never shuffles for the sake of it.
+         */
+        return [...result].sort((a, b) => {
+          const left = a.inStock ? a.sizes.length : -1;
+          const right = b.inStock ? b.sizes.length : -1;
+          return right - left;
+        });
     }
   }, [products, brands, sizes, inStockOnly, minPrice, maxPrice, sort]);
 
@@ -171,6 +181,27 @@ export function CollectionView({
   ];
 
   const shown = filtered.slice(0, visible);
+
+  /**
+   * Loads the next batch when the foot of the list comes into view.
+   * `rootMargin` starts it a screen early, so the next row is usually
+   * there before you arrive at the gap.
+   */
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible((v) => Math.min(v + PAGE_SIZE, filtered.length));
+        }
+      },
+      { rootMargin: "800px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [filtered.length, visible]);
 
   return (
     <>
@@ -286,19 +317,26 @@ export function CollectionView({
               ))}
             </div>
 
+            {/* The rest arrives as you reach it. Four hundred cards
+                rendered at once is a page that stutters on a phone, and
+                a button that has to be pressed thirty-eight times is
+                not browsing either. */}
             {visible < filtered.length && (
-              <div className="mt-16 flex flex-col items-center gap-4">
-                <p className="text-[11px] uppercase tracking-[0.26em] text-ink-muted">
-                  <span className="tabular">{shown.length}</span> van{" "}
-                  <span className="tabular">{filtered.length}</span> getoond
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                  className="pill pill-outline"
+              <div
+                ref={sentinelRef}
+                className="mt-14 flex flex-col items-center gap-3 py-6"
+              >
+                <span
+                  aria-hidden
+                  className="h-5 w-5 animate-spin rounded-full border-2 border-line-strong border-t-navy"
+                />
+                <p
+                  aria-live="polite"
+                  className="text-[11px] uppercase tracking-[0.26em] text-ink-muted"
                 >
-                  Toon meer
-                </button>
+                  <span className="tabular">{shown.length}</span> van{" "}
+                  <span className="tabular">{filtered.length}</span>
+                </p>
               </div>
             )}
           </>

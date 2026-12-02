@@ -90,31 +90,6 @@ export function ProductCard({
           </div>
         )}
 
-        {/* Quick-add slides up from under the frame on hover */}
-        {product.inStock && (
-          <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full bg-ivory/95 backdrop-blur-sm transition-transform duration-[600ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-y-0 focus-within:translate-y-0 max-md:hidden">
-            <p className="font-condensed px-4 pt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">
-              Direct toevoegen
-            </p>
-            <div className="flex flex-wrap gap-1.5 p-4 pt-2">
-              {product.sizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => handleAdd(size)}
-                  aria-label={`${product.name}, maat ${size}, toevoegen aan winkelwagen`}
-                  className="tabular font-condensed flex h-9 min-w-9 items-center justify-center border border-line-strong px-2.5 text-[12px] font-bold transition-colors duration-300 hover:border-navy hover:bg-navy hover:text-ink-invert"
-                >
-                  {justAdded === size ? (
-                    <CheckIcon className="mx-auto h-3.5 w-3.5" />
-                  ) : (
-                    size
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="flex flex-col gap-1 pt-3">
@@ -139,9 +114,11 @@ export function ProductCard({
           </span>
         </div>
 
-        {/* Mobile has no hover, so sizes live inline under the card */}
-        {product.inStock && (
-          <div className="hide-scrollbar flex flex-nowrap gap-[3px] overflow-x-auto pt-2 md:hidden">
+        {/* The sizes that can actually be bought, the way the shop's own
+            archive shows them: on the card, always, not behind a hover
+            that a phone does not have and a hurried eye never finds. */}
+        {product.inStock && product.sizes.length > 0 && (
+          <div className="hide-scrollbar flex flex-nowrap gap-[3px] overflow-x-auto pt-2">
             {product.sizes.map((size) => (
               <button
                 key={size}

@@ -240,10 +240,21 @@ export const footerUsps = [
   { icon: "chat" as const, title: "24/7 support", text: "24/7 WhatsApp support" },
 ];
 
+/**
+ * What WooCommerce's shipping zones actually do: free shipping is set at
+ * 300 in both zones, and below that the Netherlands pays 9.99 by PostNL.
+ *
+ * It lived as a 100 in four separate places — this strip, the deal band,
+ * the product page and the cart's progress bar — and every one of them
+ * promised something the checkout then refused. One number now, so they
+ * cannot drift apart again. Change it here when the shop changes it.
+ */
+export const freeShippingFrom = 300;
+
 export const announcements = [
   "Cyber December sale, tot 80% korting op alles",
   "4 Halen = 3 Betalen op de hele collectie",
-  "Gratis verzending vanaf € 100",
+  `Gratis verzending vanaf € ${freeShippingFrom}`,
   "Voor 17:00 besteld, morgen in huis",
 ];
 

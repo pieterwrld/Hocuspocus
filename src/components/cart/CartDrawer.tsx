@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { freeShippingFrom } from "@/data/site";
 import {
   createContext,
   useCallback,
@@ -29,7 +30,7 @@ import {
 const EASE = [0.16, 1, 0.3, 1] as const;
 /** The shop works out shipping at checkout; quoting it here invented a
  *  total WooCommerce would not have honoured. */
-const FREE_SHIPPING_FROM = 100;
+const FREE_SHIPPING_FROM = freeShippingFrom;
 
 /** Long enough for the localStorage restore to settle, far shorter than any real click. */
 const PRIME_DELAY_MS = 250;

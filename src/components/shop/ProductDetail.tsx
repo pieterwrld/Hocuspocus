@@ -10,7 +10,7 @@ import {
   products as bundled,
   type Product,
 } from "@/data/products";
-import { dealGroups, siteConfig } from "@/data/site";
+import { dealGroups, freeShippingFrom, siteConfig } from "@/data/site";
 import { formatPrice, useCart } from "@/lib/cart";
 import { ProductCard } from "@/components/ProductCard";
 import { Section, SectionHeader } from "@/components/Section";
@@ -89,7 +89,7 @@ const AUTOPLAY_MS = 4000;
 const SHIPPING_BULLETS = [
   "Binnen 2 werkdagen in huis.",
   "Track & trace via e-mail.",
-  "Gratis verzending vanaf € 100.",
+  `Gratis verzending vanaf € ${freeShippingFrom}.`,
   "Veilig en discreet verzonden.",
   "14 dagen retourrecht, niet goed is geld terug.",
 ];

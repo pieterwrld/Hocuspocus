@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDiagonal } from "@/components/Icons";
 import { CountdownUnits } from "@/components/CountdownBar";
+import { freeShippingFrom } from "@/data/site";
 
 /**
  * The campaign band between the shop grid and the category index. Bigger than
@@ -33,8 +34,8 @@ export function CyberBand() {
 
           <p className="mt-3 max-w-[56ch] text-[13px] leading-relaxed text-ink/70 sm:text-[14px]">
             4 halen = 3 betalen op alles, het goedkoopste artikel gaat er
-            automatisch af. Gratis verzending vanaf € 100 en voor 17:00 besteld
-            is morgen in huis.
+            automatisch af. Gratis verzending vanaf € {freeShippingFrom} en
+            voor 17:00 besteld is morgen in huis.
           </p>
         </div>
 

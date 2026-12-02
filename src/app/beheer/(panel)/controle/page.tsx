@@ -1,4 +1,5 @@
 import { checkCartMath } from "@/lib/selftest";
+import { getCatalogue } from "@/lib/catalogue";
 import { canWriteToWoo, listRecentOrders } from "@/lib/wooAdmin";
 import { Notice, PageHead } from "../../ui";
 
@@ -44,7 +45,8 @@ const STATUS_LABEL: Record<string, string> = {
  * WordPress checkout.
  */
 export default async function ControlePage() {
-  const [check, orders] = await Promise.all([
+  const [catalogue, check, orders] = await Promise.all([
+    getCatalogue(),
     checkCartMath().catch((error) => ({
       ok: false as const,
       error: String(error).slice(0, 200),
@@ -69,6 +71,71 @@ export default async function ControlePage() {
         title="Controle"
         intro="Een echte winkelwagen op de winkel, en de laatste bestellingen. Alles hier komt rechtstreeks uit WooCommerce; er wordt niets besteld."
       />
+
+      {/* ---- Is the whole catalogue here? ---- */}
+      <section className="mb-8 border border-line bg-ivory">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <h2 className="font-condensed text-[15px] font-bold uppercase tracking-[0.14em]">
+              Staat de hele catalogus erop?
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-ink-muted">
+              Wat wij geladen hebben, naast wat WooCommerce zegt te hebben.
+            </p>
+          </div>
+          <span
+            className={`flex h-8 items-center px-3 text-[11px] uppercase tracking-[0.14em] ${
+              catalogue.complete &&
+              catalogue.products.length >= catalogue.reportedTotal
+                ? "bg-forest/10 text-forest"
+                : "bg-clay/10 text-clay"
+            }`}
+          >
+            {catalogue.complete &&
+            catalogue.products.length >= catalogue.reportedTotal
+              ? "Compleet"
+              : "Onvolledig"}
+          </span>
+        </div>
+
+        <div className="px-5 py-5">
+          <dl className="flex flex-wrap gap-x-10 gap-y-3 text-[13px]">
+            <div>
+              <dt className="text-ink-muted">Op de site</dt>
+              <dd className="tabular text-[20px] font-bold">
+                {catalogue.products.length}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">WooCommerce meldt</dt>
+              <dd className="tabular text-[20px] font-bold">
+                {catalogue.reportedTotal || "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Bron</dt>
+              <dd className="text-[20px]">
+                {catalogue.live ? "Live winkel" : "Noodlijst"}
+              </dd>
+            </div>
+          </dl>
+
+          <p className="mt-4 max-w-[70ch] text-[12.5px] leading-relaxed text-ink-muted">
+            WooCommerce verbergt niet-voorradige artikelen uit de catalogus, dus
+            dit aantal telt wat op voorraad is. Wil je uitverkochte producten
+            tóch tonen, dan is dat één instelling in WooCommerce; de
+            productpagina kan er al mee omgaan.
+          </p>
+
+          {!catalogue.complete && catalogue.live && (
+            <p className="mt-3 border-l-2 border-clay bg-clay/5 px-3 py-2.5 text-[13px] leading-relaxed">
+              Een deel van de catalogus kon niet worden opgehaald. Druk op
+              &quot;Winkel opnieuw uitlezen&quot; in het overzicht; blijft dit
+              staan, dan is de winkel traag of tijdelijk onbereikbaar.
+            </p>
+          )}
+        </div>
+      </section>
 
       {!canWriteToWoo() && (
         <div className="mb-6">

@@ -46,22 +46,50 @@ function toProduct(woo: WooProduct): Product {
   };
 }
 
-async function build(): Promise<{ products: Product[]; live: boolean }> {
+export interface Catalogue {
+  products: Product[];
+  /** False when the bundled catalogue is standing in for the live shop. */
+  live: boolean;
+  /**
+   * How many products the shop says it has.
+   *
+   * Kept so a short read is visible instead of silent. The fetch used
+   * to stop at six pages, so the day this shop passed six hundred
+   * products in stock it would have dropped the rest without a word.
+   * Comparing what we hold against what the shop says it has is how
+   * that gets noticed.
+   */
+  reportedTotal: number;
+  /** False when a page of the catalogue failed to load. */
+  complete: boolean;
+}
+
+async function build(): Promise<Catalogue> {
   // During `next build` every prerendered page would otherwise open its own
   // pass over the live shop — in parallel workers that do not share a cache.
   // That is slow enough to blow Next's per-page budget and hammers Wordfence
   // for nothing, since the result is replaced on the first real request.
   if (process.env.NEXT_PHASE === "phase-production-build") {
-    return { products: fallbackProducts, live: false };
+    return {
+      products: fallbackProducts,
+      live: false,
+      reportedTotal: 0,
+      complete: false,
+    };
   }
 
-  const live = await listAllProducts().catch(() => [] as WooProduct[]);
+  const live = await listAllProducts().catch(() => null);
 
-  if (live.length === 0) {
-    return { products: fallbackProducts, live: false };
+  if (!live || live.products.length === 0) {
+    return { products: fallbackProducts, live: false, reportedTotal: 0, complete: false };
   }
 
-  return { products: live.map(toProduct), live: true };
+  return {
+    products: live.products.map(toProduct),
+    live: true,
+    reportedTotal: live.reportedTotal,
+    complete: live.complete,
+  };
 }
 
 /**
@@ -84,15 +112,10 @@ const buildCached = unstable_cache(
   }
 );
 
-export interface Catalogue {
-  products: Product[];
-  /** False when the bundled catalogue is standing in for the live shop. */
-  live: boolean;
-}
 
 /** Live products with the admin panel's hiding, badges and order applied. */
 export async function getCatalogue(): Promise<Catalogue> {
-  const [{ products, live }, content] = await Promise.all([
+  const [{ products, live, reportedTotal, complete }, content] = await Promise.all([
     buildCached(),
     getContent(),
   ]);
@@ -106,7 +129,7 @@ export async function getCatalogue(): Promise<Catalogue> {
     });
 
   const order = content.productOrder ?? [];
-  if (order.length === 0) return { products: visible, live };
+  if (order.length === 0) return { products: visible, live, reportedTotal, complete };
 
   // Anything the panel has not placed keeps its shop order, after the rest.
   const rank = new Map(order.map((slug, i) => [slug, i]));
@@ -116,7 +139,7 @@ export async function getCatalogue(): Promise<Catalogue> {
     return ar - br;
   });
 
-  return { products: sorted, live };
+  return { products: sorted, live, reportedTotal, complete };
 }
 
 /**

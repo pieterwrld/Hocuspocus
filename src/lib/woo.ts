@@ -328,23 +328,109 @@ export async function listProducts(opts: ListOptions = {}): Promise<WooProduct[]
  * home page, the collections and the search, so a visitor never waits on
  * the live shop and Wordfence never sees a burst.
  */
-export async function listAllProducts(max = 600): Promise<WooProduct[]> {
-  const out: WooProduct[] = [];
-  for (let page = 1; page <= Math.ceil(max / 100); page += 1) {
-    // `menu_order` is WooCommerce's own default catalogue sort: the manual
-    // order first, then title. Checked against the live /winkel page, it
-    // reproduces that page exactly, and it keeps following the shop if the
-    // products are ever reordered by hand there.
-    const raw = await wooFetch<WooRaw[]>(
-      `/products?per_page=100&page=${page}&orderby=menu_order&order=asc`
+/**
+ * The fields the catalogue actually reads.
+ *
+ * A full product carries its long description, its attribute terms and
+ * every image size. Over twelve pages of a thousand-odd products that
+ * is megabytes nobody looks at, so only what `normalise` touches is
+ * asked for.
+ */
+const LIST_FIELDS = [
+  "id", "name", "slug", "permalink", "short_description", "prices",
+  "on_sale", "images", "categories", "is_in_stock", "type",
+  "variations", "attributes", "add_to_cart", "brands",
+].join(",");
+
+/**
+ * Which products count as catalogue is the shop's decision, not ours.
+ *
+ * No stock filter is sent on purpose. WooCommerce has "hide out of
+ * stock items from the catalogue" switched on, so the Store API returns
+ * the 462 in stock and withholds the 736 published but sold out — and
+ * that is the shop owner's setting, made in WooCommerce, which this
+ * site should follow rather than second-guess.
+ *
+ * Should sold-out products ever need to show, it is one setting in
+ * WooCommerce and nothing here has to change: the product page already
+ * renders a sold-out run with the back-in-stock form on each size.
+ */
+
+export interface AllProducts {
+  products: WooProduct[];
+  /** What the shop says it has, so a short read is noticeable. */
+  reportedTotal: number;
+  /** False when a page failed and the list is therefore incomplete. */
+  complete: boolean;
+}
+
+/** One page, plus the shop's own total from the response headers. */
+async function productPage(
+  page: number,
+  perPage: number
+): Promise<{ raw: WooRaw[] | null; total: number }> {
+  try {
+    const res = await fetch(
+      `${BASE}/products?per_page=${perPage}&page=${page}&orderby=menu_order&order=asc&_fields=${LIST_FIELDS}`,
+      {
+        headers: { Accept: "application/json" },
+        next: { revalidate: REVALIDATE, tags: ["woo"] },
+      }
     );
-    if (!raw || raw.length === 0) break;
-    for (const item of raw) {
+    if (!res.ok) return { raw: null, total: 0 };
+    return {
+      raw: (await res.json()) as WooRaw[],
+      total: Number(res.headers.get("x-wp-total") ?? 0),
+    };
+  } catch {
+    return { raw: null, total: 0 };
+  }
+}
+
+/**
+ * Every published product, in the shop's own catalogue order.
+ *
+ * Paged a hundred at a time, and the pages after the first go out
+ * together: a thousand products is twelve pages, and twelve trips taken
+ * one after another is most of a minute that every visitor would wait
+ * for on a cold cache.
+ */
+export async function listAllProducts(max = 4000): Promise<AllProducts> {
+  const perPage = 100;
+  const first = await productPage(1, perPage);
+
+  if (!first.raw) {
+    return { products: [], reportedTotal: 0, complete: false };
+  }
+
+  const reportedTotal = first.total || first.raw.length;
+  const pages = Math.min(
+    Math.ceil(reportedTotal / perPage),
+    Math.ceil(max / perPage)
+  );
+
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+      productPage(i + 2, perPage)
+    )
+  );
+
+  const out: WooProduct[] = [];
+  let complete = true;
+
+  for (const page of [first, ...rest]) {
+    if (!page.raw) {
+      // Say so rather than quietly returning a short catalogue: that is
+      // exactly how two thirds of this shop went missing unnoticed.
+      complete = false;
+      continue;
+    }
+    for (const item of page.raw) {
       if (item.type !== "variation") out.push(normalise(item));
     }
-    if (raw.length < 100) break;
   }
-  return out;
+
+  return { products: out, reportedTotal, complete };
 }
 
 async function getVariants(raw: WooRaw): Promise<WooVariant[]> {

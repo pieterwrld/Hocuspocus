@@ -389,8 +389,8 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                       <span
                         className={`font-condensed block uppercase leading-none ${
                           item.highlight
-                            ? "text-[clamp(18px,5.2vw,24px)] font-bold tracking-[0.1em]"
-                            : "text-[clamp(16px,4.6vw,21px)] font-semibold tracking-[0.14em]"
+                            ? "text-[clamp(21px,6vw,28px)] font-bold tracking-[0.08em]"
+                            : "text-[clamp(19px,5.4vw,25px)] font-bold tracking-[0.12em]"
                         }`}
                       >
                         {item.label}
@@ -421,31 +421,40 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                         transition={{ duration: 0.45, ease: EASE }}
                         className="overflow-hidden"
                       >
-                        {/* Two per row on a phone, divided by a hairline
-                            grid so the pairs read as a set. */}
-                        <div className="mb-5 grid grid-cols-2 gap-px bg-[color:var(--color-line)]">
-                          {item.children.map((child) => {
+                        {/* Two per row on a phone.
+                            The divider is drawn as a border on the right
+                            cell with real padding either side of it. It
+                            used to be a `gap-px` grid bleeding the
+                            background through, which left the line
+                            touching the right column's photos with
+                            nothing to breathe. */}
+                        <div className="mb-5 grid grid-cols-2">
+                          {item.children.map((child, i) => {
                             const thumb = imageForHref(child.href);
                             return (
                               <Link
                                 key={child.label}
                                 href={child.href}
                                 onClick={onClose}
-                                className="group/row flex min-h-14 items-center gap-2.5 bg-ivory py-2 pr-1.5"
+                                className={`group/row flex min-h-[60px] items-center gap-3 border-b border-line py-2.5 ${
+                                  i % 2 === 0
+                                    ? "pr-5"
+                                    : "border-l border-line pl-5"
+                                }`}
                               >
-                                <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-[10px] border border-line bg-sand">
+                                <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-[10px] border border-line bg-sand">
                                   {thumb && (
                                     <Image
                                       src={thumb}
                                       alt=""
                                       fill
-                                      sizes="40px"
+                                      sizes="44px"
                                       unoptimized
                                       className="object-cover"
                                     />
                                   )}
                                 </span>
-                                <span className="font-condensed min-w-0 hyphens-auto break-words text-[11.5px] font-bold uppercase leading-tight tracking-[0.04em] text-ink">
+                                <span className="font-condensed min-w-0 hyphens-auto break-words text-[13.5px] font-bold uppercase leading-[1.15] tracking-[0.04em] text-ink">
                                   {child.label}
                                 </span>
                               </Link>

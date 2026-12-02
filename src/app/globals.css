@@ -513,6 +513,35 @@ body {
   animation: shimmer 2.6s ease-in-out infinite;
 }
 
+/* A light-blue sweep that travels across the words themselves rather
+   than over a bar behind them: the text is the mask, so the colour runs
+   through the letters. The base colour stays under it, so the heading is
+   still perfectly readable mid-sweep and when the animation is off. */
+.shimmer-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-forest) 0%,
+    var(--color-forest) 38%,
+    var(--color-camel-soft) 50%,
+    var(--color-forest) 62%,
+    var(--color-forest) 100%
+  );
+  background-size: 260% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer-sweep 3.4s linear infinite;
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 160% 0;
+  }
+  100% {
+    background-position: -60% 0;
+  }
+}
+
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -528,6 +557,7 @@ body {
   .animate-marquee,
   .animate-marquee-reverse,
   .deal-shimmer,
+  .shimmer-text,
   .line-rise,
   .hero-zoom,
   .btn-block::after {

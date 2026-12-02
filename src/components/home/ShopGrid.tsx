@@ -36,8 +36,23 @@ function inGroup(product: Product, matches: string[]): boolean {
 
 const priceOf = (p: Product) => p.salePrice ?? p.regularPrice;
 
-export function ShopGrid({ catalogue }: { catalogue?: Product[] }) {
+export function ShopGrid({
+  catalogue,
+  bestsellerIds = [],
+}: {
+  catalogue?: Product[];
+  /** Product ids, best selling first, from the last thirty days. */
+  bestsellerIds?: number[];
+}) {
   const products = catalogue ?? bundled;
+
+  // "Aanbevolen" means what the shop is actually selling. Without the
+  // report it is empty and the catalogue keeps its own order, which is
+  // alphabetical — that is how a football shirt came to lead the page.
+  const rank = useMemo(
+    () => new Map(bestsellerIds.map((id, i) => [id, i])),
+    [bestsellerIds]
+  );
   const [group, setGroup] = useState("alle");
   const [sort, setSort] = useState<SortValue>("featured");
   const [filters, setFilters] = useState<DealFilters>(emptyFilters);
@@ -80,10 +95,16 @@ export function ShopGrid({ catalogue }: { catalogue?: Product[] }) {
         return [...result].sort((a, b) => priceOf(b) - priceOf(a));
       case "title":
         return [...result].sort((a, b) => a.name.localeCompare(b.name, "nl"));
-      default:
-        return result;
+      default: {
+        if (rank.size === 0) return result;
+        // Anything that sold nothing keeps its place, after the rest.
+        const far = Number.MAX_SAFE_INTEGER;
+        return [...result].sort(
+          (a, b) => (rank.get(a.id) ?? far) - (rank.get(b.id) ?? far)
+        );
+      }
     }
-  }, [group, sort, filters]);
+  }, [group, sort, filters, rank]);
 
   // Changing any filter sends you back to the first page.
   const pageKey = `${group}|${sort}|${JSON.stringify(filters)}`;
@@ -101,7 +122,14 @@ export function ShopGrid({ catalogue }: { catalogue?: Product[] }) {
 
   return (
     <Section tone="bone" large id="shop">
-      <SectionHeader title="Shop alles" />
+      <SectionHeader
+        title={
+          <>
+            Shop{" "}
+            <span className="shimmer-text">Cyber December Deals</span>
+          </>
+        }
+      />
 
       {/* Category segments */}
       <div

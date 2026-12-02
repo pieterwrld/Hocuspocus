@@ -25,12 +25,6 @@ const METHODS = [
     mark: true,
   },
   {
-    id: "nxt7_bunq",
-    label: "iDEAL via bunq",
-    note: "Alternatieve iDEAL-route",
-    mark: true,
-  },
-  {
     id: "bacs",
     label: "Bankoverschrijving",
     note: "Je ontvangt de gegevens per mail; we verzenden zodra het bedrag binnen is",
@@ -214,6 +208,46 @@ export function CheckoutView() {
       onSubmit={submit}
       className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16"
     >
+      {/* ---- Discount code ----
+          At the very top, across both columns. In the summary it sat
+          below the form on a phone, so the one thing people arrive
+          holding was the last thing they could reach.
+
+          The shop decides whether a code is valid; this only sends it
+          along and shows what came back. */}
+      <div className="border border-line bg-ivory px-4 py-3.5 lg:col-span-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <span className="font-condensed shrink-0 text-[12px] font-bold uppercase tracking-[0.16em]">
+            Kortingscode
+          </span>
+          <div className="flex min-w-[240px] flex-1 gap-2">
+            <input
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value)}
+              placeholder="Vul je code in"
+              aria-label="Kortingscode"
+              className="h-11 min-w-0 flex-1 border border-line-strong bg-bone px-3 text-[13.5px] uppercase outline-none transition-colors duration-300 focus:border-navy"
+            />
+            <button
+              type="button"
+              onClick={() => setCouponApplied(coupon.trim())}
+              disabled={!coupon.trim() || coupon.trim() === couponApplied}
+              className="font-condensed shrink-0 border border-navy px-5 text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-300 hover:bg-navy hover:text-ink-invert disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Toepassen
+            </button>
+          </div>
+          {couponError && (
+            <p className="w-full text-[12.5px] text-clay">{couponError}</p>
+          )}
+          {couponApplied && !couponError && shown.discount > 0 && (
+            <p className="w-full text-[12.5px] text-forest">
+              Code {couponApplied} toegepast.
+            </p>
+          )}
+        </div>
+      </div>
+
       <div className="flex flex-col gap-8">
         <section>
           <h2 className="h-display mb-5 text-[22px]">Je gegevens</h2>
@@ -389,60 +423,37 @@ export function CheckoutView() {
       {/* ---- Summary ---- */}
       <aside className="lg:sticky lg:top-[calc(var(--hdr-stack)+24px)] lg:self-start">
         <div className="border border-line bg-ivory p-5">
-          <h2 className="h-display mb-4 text-[20px]">Je bestelling</h2>
+          <h2 className="h-display mb-4 text-[18px]">Je bestelling</h2>
 
-          {/* The shop decides whether a code is valid, so this only sends
-              it along and shows what came back. */}
-          <div className="mb-5 flex gap-2">
-            <input
-              value={coupon}
-              onChange={(e) => setCoupon(e.target.value)}
-              placeholder="Kortingscode"
-              className="h-11 min-w-0 flex-1 border border-line-strong bg-bone px-3 text-[13.5px] uppercase outline-none transition-colors duration-300 focus:border-navy"
-            />
-            <button
-              type="button"
-              onClick={() => setCouponApplied(coupon.trim())}
-              disabled={!coupon.trim() || coupon.trim() === couponApplied}
-              className="font-condensed shrink-0 border border-navy px-4 text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-300 hover:bg-navy hover:text-ink-invert disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Toepassen
-            </button>
-          </div>
-
-          {couponError && (
-            <p className="mb-4 text-[12.5px] text-clay">{couponError}</p>
-          )}
-          {couponApplied && !couponError && shown.discount > 0 && (
-            <p className="mb-4 text-[12.5px] text-forest">
-              Code {couponApplied} toegepast.
-            </p>
-          )}
-
-          <ul className="flex flex-col gap-3.5">
+          {/* Deliberately small. It is a reminder of what is being paid
+              for, not the cart page over again. */}
+          <ul className="flex flex-col gap-2.5">
             {lines.map((line) => (
-              <li key={`${line.id}-${line.size}`} className="flex gap-3">
-                <span className="relative block h-16 w-14 shrink-0 overflow-hidden bg-sand">
+              <li
+                key={`${line.id}-${line.size}`}
+                className="flex items-center gap-2.5"
+              >
+                <span className="relative block h-12 w-10 shrink-0 overflow-hidden bg-sand">
                   {line.image && (
                     <Image
                       src={line.image}
                       alt=""
                       fill
-                      sizes="56px"
+                      sizes="40px"
                       unoptimized
                       className="object-cover"
                     />
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="font-condensed block text-[12.5px] font-bold uppercase leading-tight">
+                  <span className="font-condensed block truncate text-[11.5px] font-bold uppercase leading-tight">
                     {line.name}
                   </span>
-                  <span className="mt-0.5 block text-[12px] text-ink-muted">
+                  <span className="mt-0.5 block text-[11px] text-ink-muted">
                     Maat {line.size} · {line.quantity}x
                   </span>
                 </span>
-                <span className="price shrink-0 text-[14px]">
+                <span className="price shrink-0 text-[12.5px]">
                   {formatPrice(line.price * line.quantity)}
                 </span>
               </li>

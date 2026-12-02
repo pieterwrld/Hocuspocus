@@ -176,15 +176,24 @@ export function CollectionView({
     <>
       {/* Sticky controls ride just under the fixed header */}
       <div className="sticky top-[var(--hdr-stack)] z-30 border-b border-line bg-ivory/90 backdrop-blur-md">
+        {/* The controls used to sit alone against the right edge with the
+            whole left half empty, because the product count that once
+            balanced them was taken out. The collection's name fills that
+            side now, which is also what you want to see once the hero has
+            scrolled away. */}
         <div
-          className="mx-auto flex w-full max-w-[1600px] items-center justify-end gap-4 py-4"
+          className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 py-3.5"
           style={{ paddingInline: "var(--gut)" }}
         >
-          <div className="flex items-center gap-2 sm:gap-4">
+          <p className="font-condensed min-w-0 truncate text-[13px] font-bold uppercase tracking-[0.16em] sm:text-[15px]">
+            {title}
+          </p>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="flex items-center gap-2 border border-line-strong px-4 py-2.5 text-[10.5px] uppercase tracking-[0.22em] transition-colors duration-300 hover:border-navy hover:bg-navy hover:text-ink-invert"
+              className="font-condensed flex items-center gap-2 border border-line-strong px-4 py-2.5 text-[11.5px] font-bold uppercase tracking-[0.16em] transition-colors duration-300 hover:border-navy hover:bg-navy hover:text-ink-invert"
             >
               <FilterIcon className="h-4 w-4" />
               Filters
@@ -195,14 +204,19 @@ export function CollectionView({
               )}
             </button>
 
-            <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+            <label className="flex items-center gap-2 border border-line-strong py-[3px] pl-3 pr-1">
+              {/* Named, because "Aanbevolen" on its own reads as a label
+                  rather than as the thing you can change. */}
+              <span className="font-condensed hidden shrink-0 text-[11.5px] font-bold uppercase tracking-[0.16em] text-ink-muted sm:block">
+                Sorteer
+              </span>
               <span className="sr-only">Sorteren</span>
               {/* A select sizes itself to its longest option, so it needs an
                   explicit floor to stop it widening the sticky bar on mobile. */}
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortValue)}
-                className="w-full min-w-0 cursor-pointer truncate border border-line-strong bg-transparent px-3 py-2.5 text-[10.5px] uppercase tracking-[0.18em] outline-none focus-visible:border-navy sm:w-auto"
+                className="font-condensed min-w-0 cursor-pointer truncate border-0 bg-transparent py-[7px] pr-1 text-[11.5px] font-bold uppercase tracking-[0.14em] outline-none focus-visible:text-forest"
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>

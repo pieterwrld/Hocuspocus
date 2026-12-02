@@ -465,3 +465,85 @@ export async function listRecentOrders(
     })),
   };
 }
+
+export interface StockPicture {
+  ok: boolean;
+  error?: string;
+  /** Products WooCommerce counts a quantity for. */
+  managed: number;
+  /** Products that are only in or out of stock, with no number behind it. */
+  unmanaged: number;
+  /** How many of the sample are sold out. */
+  outOfStock: number;
+  /** The sample size these counts come from. */
+  sampled: number;
+  /** A few real examples, for the screen. */
+  examples: {
+    name: string;
+    manageStock: boolean;
+    quantity: number | null;
+    status: string;
+  }[];
+  /** True when at least one product has WooCommerce counting units. */
+  anyManaged: boolean;
+}
+
+/**
+ * How this shop keeps stock.
+ *
+ * There are two ways in WooCommerce and they behave very differently
+ * when something sells. With `manage_stock` on, WooCommerce counts
+ * units down on every paid order and flips the product to sold out at
+ * zero by itself. With it off, a product is simply "in stock" or "out
+ * of stock" and nothing changes when it sells — someone has to switch
+ * it by hand.
+ *
+ * Which one this shop uses decides whether "does stock come off when
+ * something is sold" has the answer yes or no, so it is read rather
+ * than assumed.
+ */
+export async function readStockPicture(
+  sample = 100
+): Promise<WriteResult<StockPicture>> {
+  const result = await call<Record<string, unknown>[]>(
+    `/products?per_page=${Math.min(100, sample)}&orderby=date&order=desc&status=publish`
+  );
+  if (!result.ok || !result.data) {
+    return { ok: false, error: result.error ?? "Geen producten opgehaald." };
+  }
+
+  let managed = 0;
+  let outOfStock = 0;
+  const examples: StockPicture["examples"] = [];
+
+  for (const product of result.data) {
+    const manageStock = product.manage_stock === true;
+    if (manageStock) managed += 1;
+    if (product.stock_status === "outofstock") outOfStock += 1;
+    if (examples.length < 5) {
+      examples.push({
+        name: String(product.name ?? ""),
+        manageStock,
+        quantity:
+          product.stock_quantity === null || product.stock_quantity === undefined
+            ? null
+            : Number(product.stock_quantity),
+        status: String(product.stock_status ?? ""),
+      });
+    }
+  }
+
+  const sampled = result.data.length;
+  return {
+    ok: true,
+    data: {
+      ok: true,
+      managed,
+      unmanaged: sampled - managed,
+      outOfStock,
+      sampled,
+      examples,
+      anyManaged: managed > 0,
+    },
+  };
+}

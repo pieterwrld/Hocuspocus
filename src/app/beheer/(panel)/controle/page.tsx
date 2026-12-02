@@ -1,6 +1,6 @@
 import { checkCartMath } from "@/lib/selftest";
 import { getCatalogue } from "@/lib/catalogue";
-import { canWriteToWoo, listRecentOrders } from "@/lib/wooAdmin";
+import { canWriteToWoo, listRecentOrders, readStockPicture } from "@/lib/wooAdmin";
 import { Notice, PageHead } from "../../ui";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ const STATUS_LABEL: Record<string, string> = {
  * WordPress checkout.
  */
 export default async function ControlePage() {
-  const [catalogue, check, orders] = await Promise.all([
+  const [catalogue, check, orders, stock] = await Promise.all([
     getCatalogue(),
     checkCartMath().catch((error) => ({
       ok: false as const,
@@ -60,6 +60,7 @@ export default async function ControlePage() {
       agrees: false,
     })),
     listRecentOrders(15),
+    readStockPicture(100),
   ]);
 
   const rows = orders.data ?? [];
@@ -230,6 +231,122 @@ export default async function ControlePage() {
                 afrekenen. Laat dit nakijken voor je er reclame mee maakt.
               </p>
             )}
+          </div>
+        )}
+      </section>
+
+      {/* ---- How is stock kept, and does it come off when sold? ---- */}
+      <section className="mb-8 border border-line bg-ivory">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <h2 className="font-condensed text-[15px] font-bold uppercase tracking-[0.14em]">
+              Gaat voorraad er vanzelf af?
+            </h2>
+            <p className="mt-0.5 text-[12.5px] text-ink-muted">
+              Hoe WooCommerce de voorraad van je producten bijhoudt.
+            </p>
+          </div>
+          {stock.data && (
+            <span
+              className={`flex h-8 items-center px-3 text-[11px] uppercase tracking-[0.14em] ${
+                stock.data.anyManaged
+                  ? "bg-forest/10 text-forest"
+                  : "bg-camel/15 text-ink"
+              }`}
+            >
+              {stock.data.anyManaged ? "Automatisch" : "Met de hand"}
+            </span>
+          )}
+        </div>
+
+        {!stock.data ? (
+          <p className="px-5 py-5 text-[14px] text-clay">
+            {stock.error ?? "Kon de voorraadinstelling niet lezen."}
+          </p>
+        ) : (
+          <div className="px-5 py-5">
+            <dl className="mb-5 flex flex-wrap gap-x-10 gap-y-3 text-[13px]">
+              <div>
+                <dt className="text-ink-muted">Met aantallen</dt>
+                <dd className="tabular text-[20px] font-bold">
+                  {stock.data.managed}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-muted">Alleen in/uit voorraad</dt>
+                <dd className="tabular text-[20px] font-bold">
+                  {stock.data.unmanaged}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-muted">Uitverkocht</dt>
+                <dd className="tabular text-[20px] font-bold">
+                  {stock.data.outOfStock}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-muted">Bekeken</dt>
+                <dd className="tabular text-[20px] font-bold">
+                  {stock.data.sampled}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="max-w-[72ch] border-l-2 border-line-strong pl-4 text-[13.5px] leading-relaxed text-ink-soft">
+              {stock.data.anyManaged ? (
+                <>
+                  WooCommerce telt bij deze producten echte aantallen. Bij elke
+                  betaalde bestelling gaat het verkochte aantal er automatisch
+                  af, en op nul springt het product vanzelf op uitverkocht.
+                  Onze checkout plaatst de bestelling via dezelfde weg als de
+                  WordPress-kassa, dus dat werkt precies zoals het altijd
+                  werkte.
+                </>
+              ) : (
+                <>
+                  Deze winkel houdt <strong>geen aantallen</strong> bij: een
+                  product is in of uit voorraad, zonder getal erachter. Er gaat
+                  dus niets vanzelf af als er iets verkocht wordt — dat was
+                  vóór de overzetting ook zo, want het is een instelling in
+                  WooCommerce en niet iets van deze site. Je zet een product
+                  uitverkocht bij Producten, of in WordPress zelf.
+                </>
+              )}
+            </p>
+
+            <table className="mt-5 w-full text-[13px]">
+              <thead>
+                <tr className="border-b border-line text-left text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                  <th className="pb-2 font-normal">Voorbeeld</th>
+                  <th className="pb-2 font-normal">Telt aantallen</th>
+                  <th className="pb-2 text-right font-normal">Aantal</th>
+                  <th className="pb-2 text-right font-normal">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stock.data.examples.map((item, i) => (
+                  <tr
+                    key={`${item.name}-${i}`}
+                    className="border-b border-line last:border-b-0"
+                  >
+                    <td className="min-w-0 truncate py-2.5">{item.name}</td>
+                    <td className="py-2.5 text-ink-soft">
+                      {item.manageStock ? "Ja" : "Nee"}
+                    </td>
+                    <td className="tabular py-2.5 text-right">
+                      {item.quantity ?? "—"}
+                    </td>
+                    <td
+                      className={`py-2.5 text-right ${
+                        item.status === "instock" ? "text-forest" : "text-clay"
+                      }`}
+                    >
+                      {item.status === "instock" ? "Op voorraad" : "Uitverkocht"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

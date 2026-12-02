@@ -1,4 +1,5 @@
 import "server-only";
+import { CLIENT_UA } from "./client-ua";
 import { refreshCatalogue } from "./cache-tags";
 
 /**
@@ -49,6 +50,7 @@ async function call<T>(
       headers: {
         Authorization: authHeader(),
         "Content-Type": "application/json",
+        "User-Agent": CLIENT_UA,
         ...(init.headers ?? {}),
       },
       cache: "no-store",
@@ -1146,6 +1148,7 @@ export async function listOrdersSince(
       headers: {
         Authorization: authHeader(),
         "Content-Type": "application/json",
+        "User-Agent": CLIENT_UA,
       },
       cache: "no-store",
     });
@@ -1277,6 +1280,7 @@ async function countOrders(
       headers: {
         Authorization: authHeader(),
         "Content-Type": "application/json",
+        "User-Agent": CLIENT_UA,
       },
       cache: "no-store",
     });

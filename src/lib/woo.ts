@@ -1,4 +1,5 @@
 import "server-only";
+import { CLIENT_UA } from "./client-ua";
 
 /**
  * Read-only client for the WooCommerce Store API on the live shop.
@@ -170,7 +171,7 @@ function toMajor(value: string, minorUnit: number): number {
 async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | null> {
   try {
     const res = await fetch(`${BASE}${path}`, {
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "User-Agent": CLIENT_UA },
       next: { revalidate, tags: ["woo"] },
     });
     if (!res.ok) return null;
@@ -385,7 +386,7 @@ async function productPage(
       const res = await fetch(
         `${BASE}/products?per_page=${perPage}&page=${page}&orderby=menu_order&order=asc&_fields=${LIST_FIELDS}`,
         {
-          headers: { Accept: "application/json" },
+          headers: { Accept: "application/json", "User-Agent": CLIENT_UA },
           next: { revalidate: REVALIDATE, tags: ["woo"] },
         }
       );

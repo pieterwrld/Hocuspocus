@@ -1,4 +1,5 @@
 import "server-only";
+import { CLIENT_UA } from "./client-ua";
 
 /**
  * A guest cart on the live shop, driven over the WooCommerce Store API.
@@ -89,6 +90,7 @@ async function storeFetch<T>(
     const res = await fetch(`${BASE}${path}`, {
       ...rest,
       headers: {
+        "User-Agent": CLIENT_UA,
         "Content-Type": "application/json",
         ...(token ? { "Cart-Token": token } : {}),
         ...(rest.headers ?? {}),

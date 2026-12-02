@@ -168,18 +168,34 @@ function toMajor(value: string, minorUnit: number): number {
   return n / 10 ** minorUnit;
 }
 
+/**
+ * One read from the shop, tried again when it is merely busy.
+ *
+ * The host answers a burst with a bare 503 and then serves the very same
+ * request a moment later. Treating that first refusal as "this product
+ * does not exist" is how a checkout quietly dropped three of someone's
+ * four items and asked them to pay for the one that survived.
+ *
+ * So a 429, a 503 or a dropped connection is retried; a 404 is not,
+ * because that is the shop answering rather than refusing.
+ */
 async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | null> {
-  try {
-    const res = await fetch(`${BASE}${path}`, {
-      headers: { Accept: "application/json", "User-Agent": CLIENT_UA },
-      next: { revalidate, tags: ["woo"] },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    // The live shop being unreachable must never take the storefront down.
-    return null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await sleep(400 * attempt);
+    try {
+      const res = await fetch(`${BASE}${path}`, {
+        headers: { Accept: "application/json", "User-Agent": CLIENT_UA },
+        next: { revalidate, tags: ["woo"] },
+      });
+      if (res.ok) return (await res.json()) as T;
+      // A real answer: asking again will not change it.
+      if (res.status < 500 && res.status !== 429) return null;
+    } catch {
+      // Connection trouble is worth another try.
+    }
   }
+  // The live shop being unreachable must never take the storefront down.
+  return null;
 }
 
 /** The shop keeps brands as a taxonomy; fall back to the first word of the name. */
@@ -463,10 +479,23 @@ export async function listAllProducts(max = 4000): Promise<AllProducts> {
   return { products: out, reportedTotal, complete };
 }
 
+/**
+ * Every size of one product, three at a time.
+ *
+ * This used to ask for all twenty-four at once. Four products in a
+ * basket then meant the better part of a hundred simultaneous requests
+ * at the moment someone pressed checkout — on a shop whose host refuses
+ * a burst outright. The checkout was generating the very failure it
+ * then blamed on the products.
+ */
 async function getVariants(raw: WooRaw): Promise<WooVariant[]> {
   if (!raw.variations?.length) return [];
-  const results: (WooVariant | null)[] = await Promise.all(
-    raw.variations.slice(0, 24).map(async (v): Promise<WooVariant | null> => {
+  const wanted = raw.variations.slice(0, 24);
+  const results: (WooVariant | null)[] = [];
+
+  for (let start = 0; start < wanted.length; start += 3) {
+    const batch = await Promise.all(
+      wanted.slice(start, start + 3).map(async (v): Promise<WooVariant | null> => {
       const child = await wooFetch<WooRaw>(`/products/${v.id}`);
       if (!child) return null;
       const unit = child.prices.currency_minor_unit ?? 2;
@@ -483,8 +512,10 @@ async function getVariants(raw: WooRaw): Promise<WooVariant[]> {
         addToCartUrl: child.add_to_cart?.url ?? child.permalink,
         image: child.images?.[0]?.src,
       };
-    })
-  );
+      })
+    );
+    results.push(...batch);
+  }
   return results.filter((v): v is WooVariant => v !== null && v.inStock);
 }
 

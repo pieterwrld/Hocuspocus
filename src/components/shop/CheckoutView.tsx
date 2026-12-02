@@ -121,7 +121,18 @@ export function CheckoutView() {
     }).catch(() => null);
 
     const data = await res?.json().catch(() => null);
+
+    // A refused quote has to be visible. Silently keeping the last
+    // good totals on screen is how someone ends up pressing pay on a
+    // basket the shop has already said it cannot fill.
+    if (res && !res.ok) {
+      setSkipped(data?.skipped ?? []);
+      setError(data?.error ?? "De winkelwagen kon niet worden berekend.");
+      return;
+    }
+
     if (res?.ok && data?.totals) {
+      setError(null);
       setQuoted({
         key,
         totals: data.totals,

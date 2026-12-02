@@ -157,11 +157,24 @@ export async function POST(request: Request) {
     quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)),
   }));
 
-  const resolved = await Promise.all(
-    wanted.map((line) =>
-      line.slug ? getProduct(line.slug).catch(() => null) : Promise.resolve(null)
-    )
-  );
+  /**
+   * Two at a time, not all at once.
+   *
+   * Each lookup also fetches that product's sizes, so a basket of four
+   * used to open the better part of a hundred connections at the moment
+   * someone pressed checkout — on a shop whose host refuses a burst
+   * outright. The checkout was manufacturing the failure it then blamed
+   * on the products.
+   */
+  const resolved: (Awaited<ReturnType<typeof getProduct>> | null)[] = [];
+  for (let start = 0; start < wanted.length; start += 2) {
+    const batch = await Promise.all(
+      wanted.slice(start, start + 2).map((line) =>
+        line.slug ? getProduct(line.slug).catch(() => null) : Promise.resolve(null)
+      )
+    );
+    resolved.push(...batch);
+  }
 
   for (const [index, { slug, size, quantity }] of wanted.entries()) {
     const product = resolved[index];
@@ -195,6 +208,28 @@ export async function POST(request: Request) {
       continue;
     }
     token = added.token ?? token;
+  }
+
+  /**
+   * Nothing is quietly left out of a basket.
+   *
+   * A line that could not be added used to be dropped and the rest
+   * charged — so a basket of four worth €300 was offered at €59.99 with
+   * a note underneath, and a "place order" button under that. Whatever
+   * the reason, the honest answer is to stop and say which items are the
+   * problem, not to sell someone a quarter of what they chose.
+   */
+  if (skipped.length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          skipped.length === 1
+            ? "Eén artikel uit je winkelwagen is op dit moment niet te bestellen. Haal het eruit of probeer het zo nog eens."
+            : "Een paar artikelen uit je winkelwagen zijn op dit moment niet te bestellen. Haal ze eruit of probeer het zo nog eens.",
+        skipped,
+      },
+      { status: 409 }
+    );
   }
 
   // A code the shop rejects must not sink the order: the customer is told

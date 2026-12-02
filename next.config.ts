@@ -53,23 +53,17 @@ const nextConfig: NextConfig = {
       { source: "/winkelwagen", destination: "/cart", permanent },
       { source: "/shop", destination: "/collectie", permanent },
 
-      // The published WordPress pages this app has no answer for. Without
-      // these they become 404s the moment the apex moves, and /tiktok is
-      // the address handed out on TikTok itself.
-      //
-      // Where this app has the same subject covered, it wins; where it
-      // does not, the page stays on WordPress exactly as it reads today.
-      // Those stay 302 whatever PERMANENT_REDIRECTS says, because they
-      // are a hand-off to be undone once each page is rebuilt here, not
-      // an address change to teach Google.
+      // WordPress's published pages. /veilig-betalen, /tiktok and
+      // /mijn-account are now pages of this app, so they are not listed
+      // here at all; what remains are the ones this app answers under a
+      // different name.
       { source: "/retouren", destination: "/retourbeleid", permanent },
       { source: "/mega-zomer-sale", destination: "/collectie", permanent },
-      { source: "/veilig-betalen", destination: `${WP_HOST}/veilig-betalen/`, permanent: false },
-      { source: "/veilig-betalen-2", destination: `${WP_HOST}/veilig-betalen-2/`, permanent: false },
-      { source: "/tiktok", destination: `${WP_HOST}/tiktok/`, permanent: false },
-      // Customer accounts and their order history live in WooCommerce.
-      { source: "/mijn-account", destination: `${WP_HOST}/mijn-account/`, permanent: false },
-      { source: "/mijn-account/:path*", destination: `${WP_HOST}/mijn-account/:path*`, permanent: false },
+      // WordPress had the same Veilig Betalen text twice.
+      { source: "/veilig-betalen-2", destination: "/veilig-betalen", permanent },
+      // WooCommerce's account sub-pages: there are no accounts to serve,
+      // so each one lands on the order lookup that replaced them.
+      { source: "/mijn-account/:path*", destination: "/mijn-account", permanent },
 
       // wp-admin has to land on WordPress, wherever it now lives.
       { source: "/wp-admin", destination: `${WP_HOST}/wp-admin`, permanent: false },

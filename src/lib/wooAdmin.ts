@@ -133,3 +133,108 @@ export interface WooGateway {
 export async function listPaymentGateways(): Promise<WriteResult<WooGateway[]>> {
   return call<WooGateway[]>("/payment_gateways");
 }
+
+export interface OrderLine {
+  name: string;
+  quantity: number;
+  total: string;
+  image?: string;
+}
+
+export interface OrderView {
+  id: number;
+  number: string;
+  status: string;
+  createdAt: string;
+  paidAt: string | null;
+  total: string;
+  currency: string;
+  shippingTotal: string;
+  discountTotal: string;
+  paymentTitle: string;
+  firstName: string;
+  city: string;
+  lines: OrderLine[];
+}
+
+interface RawOrder {
+  id: number;
+  number: string;
+  status: string;
+  order_key: string;
+  date_created: string;
+  date_paid: string | null;
+  total: string;
+  currency: string;
+  shipping_total: string;
+  discount_total: string;
+  payment_method_title: string;
+  billing?: { email?: string; first_name?: string; city?: string };
+  shipping?: { city?: string };
+  line_items?: {
+    name: string;
+    quantity: number;
+    total: string;
+    image?: { src?: string };
+  }[];
+}
+
+function shapeOrder(raw: RawOrder): OrderView {
+  return {
+    id: raw.id,
+    number: raw.number,
+    status: raw.status,
+    createdAt: raw.date_created,
+    paidAt: raw.date_paid,
+    total: raw.total,
+    currency: raw.currency,
+    shippingTotal: raw.shipping_total,
+    discountTotal: raw.discount_total,
+    paymentTitle: raw.payment_method_title,
+    firstName: raw.billing?.first_name ?? "",
+    city: raw.shipping?.city || raw.billing?.city || "",
+    lines: (raw.line_items ?? []).map((l) => ({
+      name: l.name,
+      quantity: l.quantity,
+      total: l.total,
+      image: l.image?.src || undefined,
+    })),
+  };
+}
+
+/**
+ * One order, but only for someone who can already prove they own it.
+ *
+ * Two proofs are accepted, and one of them is required. The order key is
+ * WooCommerce's own secret for guest orders and is what the shop puts in
+ * its return URL; the billing e-mail is what the buyer typed themselves.
+ * Without one of the two this returns nothing, so an order number on its
+ * own — and order numbers simply count upwards — reveals nothing at all.
+ *
+ * The same answer comes back whether the order does not exist or the
+ * proof is wrong, so this cannot be used to find out which orders exist.
+ */
+export async function getOrderFor(
+  id: number,
+  proof: { key?: string; email?: string }
+): Promise<WriteResult<OrderView>> {
+  if (!Number.isInteger(id) || id <= 0) {
+    return { ok: false, error: "not-found" };
+  }
+  if (!proof.key && !proof.email) {
+    return { ok: false, error: "not-found" };
+  }
+
+  const result = await call<RawOrder>(`/orders/${id}`);
+  if (!result.ok || !result.data) return { ok: false, error: "not-found" };
+
+  const order = result.data;
+  const keyOk = Boolean(proof.key) && proof.key === order.order_key;
+  const emailOk =
+    Boolean(proof.email) &&
+    (order.billing?.email ?? "").trim().toLowerCase() ===
+      proof.email!.trim().toLowerCase();
+
+  if (!keyOk && !emailOk) return { ok: false, error: "not-found" };
+  return { ok: true, data: shapeOrder(order) };
+}

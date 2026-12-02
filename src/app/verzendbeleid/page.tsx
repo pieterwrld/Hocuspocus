@@ -6,15 +6,24 @@ import { siteConfig } from "@/data/site";
 export const metadata: Metadata = {
   title: "Verzendbeleid",
   description:
-    "Voor 17:00 besteld, binnen 1 tot 2 werkdagen in huis. Gratis verzending vanaf € 100.",
+    "Voor 17:00 besteld, binnen 1 tot 2 werkdagen in huis met PostNL. Gratis verzending vanaf € 300.",
 };
 
+/**
+ * These are the shop's own rates, read from its shipping zones — not a
+ * second set maintained here. Zone "Nederland" carries PostNL at 9.99 and
+ * registered at 20.00; everywhere else falls in the catch-all zone at
+ * 14.99. Free shipping is set at 300 in both.
+ *
+ * This page promised 4.95 and free over 100, which the checkout never
+ * honoured. If a rate changes in WooCommerce, change it here too.
+ */
 const rows = [
-  ["Nederland, standaard", "1 – 2 werkdagen", "€ 4,95"],
-  ["Nederland, vanaf € 100", "1 – 2 werkdagen", "Gratis"],
-  ["België", "2 – 3 werkdagen", "€ 7,95"],
-  ["Duitsland", "2 – 4 werkdagen", "€ 9,95"],
-  ["Overig Europa", "3 – 6 werkdagen", "€ 14,95"],
+  ["Nederland, PostNL", "1 – 2 werkdagen", "€ 9,99"],
+  ["Nederland, aangetekend", "1 – 2 werkdagen", "€ 20,00"],
+  ["Nederland, vanaf € 300", "1 – 2 werkdagen", "Gratis"],
+  ["Buiten Nederland", "3 – 6 werkdagen", "€ 14,99"],
+  ["Buiten Nederland, vanaf € 300", "3 – 6 werkdagen", "Gratis"],
 ];
 
 const faq = [
@@ -32,7 +41,7 @@ const faq = [
   },
   {
     q: "Wat als mijn pakket niet aankomt?",
-    a: "Neem contact met ons op. We starten een onderzoek bij de vervoerder en sturen bij verlies kosteloos een nieuwe bestelling of betalen het bedrag terug.",
+    a: "Neem contact met ons op. Elk pakket gaat met track & trace de deur uit, dus we kunnen precies zien waar het is blijven steken. We starten een onderzoek bij PostNL en sturen bij verlies kosteloos een nieuwe bestelling.",
   },
 ];
 
@@ -42,7 +51,7 @@ export default function VerzendbeleidPage() {
       <PageIntro
         eyebrow="Klantenservice"
         title="Verzendbeleid"
-        intro="Voor 17:00 besteld, binnen één tot twee werkdagen in huis. Boven de € 100 verzenden we gratis binnen Nederland."
+        intro="Voor 17:00 besteld, binnen één tot twee werkdagen in huis met PostNL. Vanaf € 300 verzenden we gratis."
       />
 
       <Section tone="bone">

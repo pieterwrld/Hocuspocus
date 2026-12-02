@@ -355,6 +355,8 @@ export const footerColumns = [
     title: "Klantenservice",
     links: [
       { label: "Over ons", href: "/over-ons" },
+      { label: "Mijn bestelling", href: "/mijn-account" },
+      { label: "Veilig betalen", href: "/veilig-betalen" },
       { label: "Verzendbeleid", href: "/verzendbeleid" },
       { label: "Retour- en omruilbeleid", href: "/retourbeleid" },
       { label: "Maattabel", href: "/maattabel" },

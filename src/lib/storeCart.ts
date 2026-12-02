@@ -15,7 +15,7 @@ import "server-only";
 
 const BASE =
   process.env.WOO_STORE_URL?.replace(/\/$/, "") ??
-  "https://hoodfash.com/wp-json/wc/store/v1";
+  "https://wp.hoodfash.com/wp-json/wc/store/v1";
 
 export interface CartTotals {
   subtotal: number;

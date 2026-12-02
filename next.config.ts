@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
  * switch it is still the apex itself, and these rules simply never fire.
  */
 const WP_HOST = (
-  process.env.NEXT_PUBLIC_WP_HOST ?? "https://hoodfash.com"
+  process.env.NEXT_PUBLIC_WP_HOST ?? "https://wp.hoodfash.com"
 ).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {

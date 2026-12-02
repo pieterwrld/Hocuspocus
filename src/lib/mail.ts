@@ -139,6 +139,8 @@ export async function sendMail({
   }
 }
 
+// The address customers know, not where WordPress happens to run.
+// It stays the apex through the move, which is the whole point of it.
 const SHOP_URL = "https://hoodfash.com";
 
 function layout(body: string) {

@@ -10,10 +10,10 @@ import "server-only";
 
 const BASE =
   process.env.WOO_STORE_URL?.replace(/\/$/, "") ??
-  "https://hoodfash.com/wp-json/wc/store/v1";
+  "https://wp.hoodfash.com/wp-json/wc/store/v1";
 
 export const WOO_SITE =
-  process.env.WOO_SITE_URL?.replace(/\/$/, "") ?? "https://hoodfash.com";
+  process.env.WOO_SITE_URL?.replace(/\/$/, "") ?? "https://wp.hoodfash.com";
 
 /** Long enough to stay well clear of Wordfence rate limiting. */
 const REVALIDATE = Number(process.env.WOO_REVALIDATE ?? 900);

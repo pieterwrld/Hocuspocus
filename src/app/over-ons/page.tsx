@@ -42,7 +42,7 @@ export default function OverOnsPage() {
         <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
           <div className="relative aspect-[4/5] overflow-hidden bg-sand">
             <Image
-              src="https://hoodfash.com/wp-content/uploads/2026/10/WhatsApp-Image-2026-10-06-at-11.51.01-768x1025.jpeg"
+              src="https://wp.hoodfash.com/wp-content/uploads/2026/10/WhatsApp-Image-2026-10-06-at-11.51.01-768x1025.jpeg"
               alt="HoodFash collectie"
               fill
               sizes="(min-width: 1024px) 45vw, 100vw"

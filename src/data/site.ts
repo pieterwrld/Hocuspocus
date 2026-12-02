@@ -14,11 +14,11 @@ export interface NavItem {
 export const siteConfig = {
   name: "HOODFASH",
   tagline: "Premium Designer Kleding",
-  logo: "https://hoodfash.com/wp-content/uploads/2026/08/Header-Logo-18.png",
+  logo: "https://wp.hoodfash.com/wp-content/uploads/2026/08/Header-Logo-18.png",
   paymentIcons:
-    "https://hoodfash.com/wp-content/uploads/2026/04/Payment_icons__2_-removebg-preview.png",
-  idealMark: "https://hoodfash.com/wp-content/uploads/2026/04/download-5.svg",
-  postnlMark: "https://hoodfash.com/wp-content/uploads/2026/11/postnl.png",
+    "https://wp.hoodfash.com/wp-content/uploads/2026/04/Payment_icons__2_-removebg-preview.png",
+  idealMark: "https://wp.hoodfash.com/wp-content/uploads/2026/04/download-5.svg",
+  postnlMark: "https://wp.hoodfash.com/wp-content/uploads/2026/11/postnl.png",
   whatsappNumber: "+31 6 44 99 94 98",
   whatsappUrl: "https://wa.me/31644999498",
   whatsappChannel: "https://whatsapp.com/channel/0029VbCftFvG8l5K9ZKtpW0G",
@@ -27,7 +27,7 @@ export const siteConfig = {
   snapchat: "https://www.snapchat.com/@realfashion70",
   trustpilotUrl: "https://nl.trustpilot.com/review/hoodfash.com",
   trustpilotLogo:
-    "https://hoodfash.com/wp-content/mu-plugins/hoodfash-trustpilot/img/trustpilot-logo-black.svg",
+    "https://wp.hoodfash.com/wp-content/mu-plugins/hoodfash-trustpilot/img/trustpilot-logo-black.svg",
   trustpilotScore: 4.9,
   trustpilotReviews: 318,
   happyCustomers: "1000+",
@@ -111,9 +111,9 @@ export const heroSlides: HeroSlideV2[] = [
     eyebrow: "Cyber December sale",
     lines: ["Profiteer van tot wel"],
     highlight: "80% korting",
-    image: "https://hoodfash.com/wp-content/uploads/2026/10/Moody-Canal-Walk-at-Dusk.png",
+    image: "https://wp.hoodfash.com/wp-content/uploads/2026/10/Moody-Canal-Walk-at-Dusk.png",
     imageMobile:
-      "https://hoodfash.com/wp-content/uploads/2026/10/e1f93269-c95c-4e3a-b2c9-d87e4e64884c.png",
+      "https://wp.hoodfash.com/wp-content/uploads/2026/10/e1f93269-c95c-4e3a-b2c9-d87e4e64884c.png",
     countdown: true,
     actions: [
       { label: "Shop winterjassen", href: "/collectie/winterjassen", variant: "light" },
@@ -125,9 +125,9 @@ export const heroSlides: HeroSlideV2[] = [
     lines: ["De nieuwste", "collecties"],
     lead: "Bekijk direct de nieuwste collectie",
     image:
-      "https://hoodfash.com/wp-content/uploads/2026/10/644f3d71-79ef-4ff3-801f-dd5cd2d3dc39.png",
+      "https://wp.hoodfash.com/wp-content/uploads/2026/10/644f3d71-79ef-4ff3-801f-dd5cd2d3dc39.png",
     imageMobile:
-      "https://hoodfash.com/wp-content/uploads/2026/10/Luxe-modewinkel-met-designermerken.jpg",
+      "https://wp.hoodfash.com/wp-content/uploads/2026/10/Luxe-modewinkel-met-designermerken.jpg",
     actions: [
       { label: "Shop nieuwe collectie", href: "/collectie/nieuw", variant: "light" },
       { label: "Bekijk alles", href: "/collectie", variant: "light" },
@@ -138,7 +138,7 @@ export const heroSlides: HeroSlideV2[] = [
     lines: ["De beste kleding,", "scherpste prijzen"],
     lead: "Premium designer kleding, binnen twee werkdagen bij je thuis.",
     image:
-      "https://hoodfash.com/wp-content/uploads/2026/05/8D1E40B5-A7FC-4193-A5BC-C6AB012ECE18.png",
+      "https://wp.hoodfash.com/wp-content/uploads/2026/05/8D1E40B5-A7FC-4193-A5BC-C6AB012ECE18.png",
     actions: [
       { label: "Shop sale", href: "/collectie/80-sale", variant: "light" },
       { label: "Shop bestsellers", href: "/collectie/best-verkocht", variant: "light" },
@@ -152,7 +152,7 @@ export interface CategoryTile {
   image: string;
 }
 
-const UPLOADS = "https://hoodfash.com/wp-content/uploads";
+const UPLOADS = "https://wp.hoodfash.com/wp-content/uploads";
 
 /** The "Shop per categorie" carousel, in the order the live shop shows it. */
 export const categoryTiles: CategoryTile[] = [

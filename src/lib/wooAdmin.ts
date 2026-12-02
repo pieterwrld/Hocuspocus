@@ -15,7 +15,7 @@ import { updateTag } from "next/cache";
  */
 
 const BASE =
-  process.env.WOO_SITE_URL?.replace(/\/$/, "") ?? "https://hoodfash.com";
+  process.env.WOO_SITE_URL?.replace(/\/$/, "") ?? "https://wp.hoodfash.com";
 
 export const canWriteToWoo = () =>
   Boolean(process.env.WOO_CONSUMER_KEY && process.env.WOO_CONSUMER_SECRET);

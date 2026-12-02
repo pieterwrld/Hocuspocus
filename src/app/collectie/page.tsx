@@ -23,7 +23,7 @@ export default async function CollectiePage() {
       <CollectionHero
         title="Alle producten"
         count={products.length}
-        image="https://hoodfash.com/wp-content/uploads/2026/10/WhatsApp-Image-2026-10-06-at-11.56.19.jpeg"
+        image="https://wp.hoodfash.com/wp-content/uploads/2026/10/WhatsApp-Image-2026-10-06-at-11.56.19.jpeg"
         description="De volledige collectie, jassen, schoenen, trainingspakken en accessoires van de merken die ertoe doen."
       />
 

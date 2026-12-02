@@ -189,31 +189,31 @@ const bannerImageGroup: ImageGroup = {
       id: "home.banner.bestsellers",
       label: "Banner, bestsellers",
       fallback:
-        "https://hoodfash.com/wp-content/uploads/2026/10/Luxe-modewinkel-met-designermerken.jpg",
+        "https://wp.hoodfash.com/wp-content/uploads/2026/10/Luxe-modewinkel-met-designermerken.jpg",
     },
     {
       id: "home.banner.schoenen",
       label: "Banner, schoenen",
       fallback:
-        "https://hoodfash.com/wp-content/uploads/2026/10/Luxe-Dior-sneakers-met-verpakking-1-600x800.png",
+        "https://wp.hoodfash.com/wp-content/uploads/2026/10/Luxe-Dior-sneakers-met-verpakking-1-600x800.png",
     },
     {
       id: "home.story.image",
       label: "Ons verhaal",
       fallback:
-        "https://hoodfash.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-13.20.15-768x1024.jpeg",
+        "https://wp.hoodfash.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-13.20.15-768x1024.jpeg",
     },
     {
       id: "quality.image.1",
       label: "Kwaliteitsblok, foto links",
       fallback:
-        "https://hoodfash.com/wp-content/uploads/2026/09/2aecf0cb-a710-4398-b958-1886c109dee6.jpeg",
+        "https://wp.hoodfash.com/wp-content/uploads/2026/09/2aecf0cb-a710-4398-b958-1886c109dee6.jpeg",
     },
     {
       id: "quality.image.2",
       label: "Kwaliteitsblok, foto rechts",
       fallback:
-        "https://hoodfash.com/wp-content/uploads/2026/05/WhatsApp-Image-2026-05-24-at-12.21.06-600x800.jpeg",
+        "https://wp.hoodfash.com/wp-content/uploads/2026/05/WhatsApp-Image-2026-05-24-at-12.21.06-600x800.jpeg",
     },
   ],
 };

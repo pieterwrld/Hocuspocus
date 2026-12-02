@@ -9,7 +9,7 @@
 
 export const WOO_SITE =
   process.env.NEXT_PUBLIC_WOO_SITE_URL?.replace(/\/$/, "") ??
-  "https://hoodfash.com";
+  "https://wp.hoodfash.com";
 
 export const WOO_CHECKOUT_PATH =
   process.env.NEXT_PUBLIC_WOO_CHECKOUT_PATH ?? "/afrekenen/";

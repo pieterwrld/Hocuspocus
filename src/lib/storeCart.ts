@@ -81,40 +81,88 @@ export interface StoreResult<T> {
   code?: string;
 }
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * One call to the shop's cart, with a second and third try when the
+ * answer did not come from the shop at all.
+ *
+ * WooCommerce always answers in JSON, whatever it thinks of the request
+ * — "out of stock", "coupon expired", "not allowed". So anything that
+ * is not JSON never reached it: a captcha page from the host's bot
+ * protection, an overload page, a proxy error. Those carry no side
+ * effect, which is exactly what makes them safe to send again.
+ *
+ * This matters because the host's protection engages under load and
+ * lets go a second later. Without a retry, every customer who happened
+ * to press checkout during one of those seconds was told the shop was
+ * unreachable; with one, almost all of them simply go through.
+ *
+ * A refusal that *is* JSON is never retried. The shop has spoken, and
+ * asking again would only get the same answer more slowly.
+ */
 async function storeFetch<T>(
   path: string,
-  init: RequestInit & { token?: string } = {}
+  init: RequestInit & { token?: string; noRetry?: boolean } = {}
 ): Promise<StoreResult<T>> {
-  const { token, ...rest } = init;
-  try {
-    const res = await fetch(`${BASE}${path}`, {
-      ...rest,
-      headers: {
-        "User-Agent": CLIENT_UA,
-        "Content-Type": "application/json",
-        ...(token ? { "Cart-Token": token } : {}),
-        ...(rest.headers ?? {}),
-      },
-      cache: "no-store",
-    });
+  const { token, noRetry, ...rest } = init;
+  const attempts = noRetry ? 1 : 3;
+  let lastError = "De winkel reageerde niet.";
+  let carried = token;
 
-    const nextToken = res.headers.get("cart-token") ?? token;
-    const text = await res.text();
-    const body = text ? JSON.parse(text) : null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt > 0) await pause(500 * attempt);
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        token: nextToken ?? undefined,
-        code: body?.code,
-        error: body?.message ?? `HTTP ${res.status}`,
-      };
+    try {
+      const res = await fetch(`${BASE}${path}`, {
+        ...rest,
+        headers: {
+          "User-Agent": CLIENT_UA,
+          "Content-Type": "application/json",
+          ...(carried ? { "Cart-Token": carried } : {}),
+          ...(rest.headers ?? {}),
+        },
+        cache: "no-store",
+      });
+
+      const nextToken = res.headers.get("cart-token") ?? carried;
+      const text = await res.text();
+
+      let body: { code?: string; message?: string } | null = null;
+      let isJson = true;
+      try {
+        body = text ? JSON.parse(text) : null;
+      } catch {
+        isJson = false;
+      }
+
+      // Not JSON: this never reached WooCommerce. Worth asking again.
+      if (!isJson) {
+        lastError =
+          "De winkel is op dit moment afgeschermd door de beveiliging van de server.";
+        continue;
+      }
+
+      carried = nextToken ?? carried;
+
+      if (!res.ok) {
+        // The shop answered. Its answer will not change on a retry.
+        return {
+          ok: false,
+          token: carried ?? undefined,
+          code: body?.code,
+          error: body?.message ?? `HTTP ${res.status}`,
+        };
+      }
+
+      return { ok: true, data: body as T, token: carried ?? undefined };
+    } catch (error) {
+      // A dropped connection: nothing was processed, so try again.
+      lastError = String(error).slice(0, 300);
     }
-
-    return { ok: true, data: body as T, token: nextToken ?? undefined };
-  } catch (error) {
-    return { ok: false, error: String(error).slice(0, 300) };
   }
+
+  return { ok: false, token: carried ?? undefined, error: lastError };
 }
 
 interface RawShippingRate {
@@ -309,6 +357,9 @@ export async function placeOrder(
     payment_result?: { payment_status?: string; redirect_url?: string };
   }>("/checkout", {
     method: "POST",
+    // Never sent twice. A retry here could place a second order and ask
+    // for a second payment; a customer would rather see an error.
+    noRetry: true,
     token,
     body: JSON.stringify({
       billing_address: billing,

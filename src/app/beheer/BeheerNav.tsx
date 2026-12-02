@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/beheer/media", label: "Foto's" },
   { href: "/beheer/maattabellen", label: "Maattabellen" },
   { href: "/beheer/voorraadmeldingen", label: "Voorraadmeldingen" },
+  { href: "/beheer/controle", label: "Controle" },
 ];
 
 export function BeheerNav() {

@@ -413,3 +413,55 @@ export async function listCategories(): Promise<WriteResult<WooCategory[]>> {
     ? { ok: true, data: out }
     : { ok: false, error: "Geen categorieën opgehaald uit WooCommerce." };
 }
+
+export interface OrderSummaryRow {
+  id: number;
+  number: string;
+  status: string;
+  createdAt: string;
+  paidAt: string | null;
+  total: string;
+  currency: string;
+  paymentTitle: string;
+  /** "store-api" means it came through our own checkout; "checkout" is WordPress's. */
+  createdVia: string;
+  itemCount: number;
+  city: string;
+}
+
+/**
+ * The most recent orders, reduced to what a shopkeeper needs at a glance.
+ *
+ * `createdVia` earns its place: it is the only way to tell an order
+ * placed on this site from one placed on the WordPress checkout, which
+ * is exactly the question during a switchover. No address, no e-mail,
+ * no name beyond the town — a list that is glanced at should not hold
+ * more personal data than it needs.
+ */
+export async function listRecentOrders(
+  limit = 20
+): Promise<WriteResult<OrderSummaryRow[]>> {
+  const result = await call<Record<string, unknown>[]>(
+    `/orders?per_page=${Math.min(50, Math.max(1, limit))}&orderby=date&order=desc`
+  );
+  if (!result.ok || !result.data) {
+    return { ok: false, error: result.error ?? "Geen bestellingen opgehaald." };
+  }
+
+  return {
+    ok: true,
+    data: result.data.map((o) => ({
+      id: Number(o.id),
+      number: String(o.number ?? o.id),
+      status: String(o.status ?? ""),
+      createdAt: String(o.date_created ?? ""),
+      paidAt: (o.date_paid as string) ?? null,
+      total: String(o.total ?? "0"),
+      currency: String(o.currency ?? "EUR"),
+      paymentTitle: String(o.payment_method_title ?? ""),
+      createdVia: String(o.created_via ?? ""),
+      itemCount: Array.isArray(o.line_items) ? o.line_items.length : 0,
+      city: String((o.shipping as { city?: string })?.city ?? ""),
+    })),
+  };
+}

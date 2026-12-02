@@ -75,6 +75,8 @@ export function CheckoutView() {
     totals: Totals;
     paymentMethods: string[] | null;
     shippingRates: ShippingRate[];
+    /** The cart the shop already built for this quote. */
+    cartToken: string | null;
   } | null>(null);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +129,7 @@ export function CheckoutView() {
         totals: data.totals,
         paymentMethods: data.paymentMethods ?? null,
         shippingRates: (data.shippingRates ?? []) as ShippingRate[],
+        cartToken: (data.cartToken as string) ?? null,
       });
       setSkipped(data.skipped ?? []);
       setCouponError(data.couponError ?? null);
@@ -176,6 +179,9 @@ export function CheckoutView() {
           coupon: couponApplied,
           shippingRateId,
           lines: basket,
+          // Only when it belongs to the quote on screen: a stale token
+          // would be a cart that no longer matches what was shown.
+          cartToken: quoted?.key === quoteKey ? quoted.cartToken : undefined,
         }),
       });
       const data = await res.json().catch(() => null);

@@ -39,6 +39,7 @@ const str = (value: unknown, max = 120) =>
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function POST(request: Request) {
+  const started = Date.now();
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -77,9 +78,54 @@ export async function POST(request: Request) {
     }
   }
 
+  const address: Address = {
+    first_name: firstName,
+    last_name: lastName,
+    address_1: address1,
+    address_2: address2 || undefined,
+    city,
+    postcode,
+    country,
+    email,
+    phone: phone || undefined,
+  };
+
   const lines = Array.isArray(body.lines) ? (body.lines as IncomingLine[]) : [];
   if (lines.length === 0) {
     return NextResponse.json({ error: "Je winkelwagen is leeg." }, { status: 400 });
+  }
+
+  /**
+   * The quote already built this exact cart on the shop moments ago —
+   * the lines, the customer, the discount, the delivery option. Placing
+   * the order used to throw that away and build an identical one, six
+   * round trips to WordPress before the payment page could even be
+   * asked for. Carrying the cart's own token across turns that into
+   * one.
+   *
+   * The token names a guest cart, which is what WooCommerce's own
+   * checkout keeps in the browser too. Nothing can be gained by
+   * tampering with it: every price and total is computed by the shop
+   * from the cart, never from anything this request sends.
+   */
+  const carried = str(body.cartToken, 200);
+  if (!quoteOnly && carried) {
+    const fast = await placeOrder(carried, address, paymentMethod, note);
+    if (fast.ok && fast.data) {
+      console.log(
+        `[checkout] hergebruikte winkelwagen, ${Date.now() - started}ms`
+      );
+      return NextResponse.json({
+        ok: true,
+        orderId: fast.data.orderId,
+        redirectUrl: fast.data.redirectUrl,
+        paymentStatus: fast.data.paymentStatus,
+        skipped: [],
+      });
+    }
+    // The cart expired, or the shop refused it. Fall through and build a
+    // fresh one rather than telling someone their order failed.
+    console.log(`[checkout] hergebruik mislukt (${fast.error}), opnieuw opbouwen`);
   }
 
   // --- a fresh cart, so a stale session can never contaminate an order
@@ -94,12 +140,29 @@ export async function POST(request: Request) {
   let token = cart.data.token;
   const skipped: string[] = [];
 
-  for (const raw of lines.slice(0, 50)) {
-    const slug = str(raw.slug, 200);
-    const size = str(raw.size, 40);
-    const quantity = Math.max(1, Math.min(99, Number(raw.quantity) || 1));
+  /**
+   * Look every product up at once. Each lookup also pulls that
+   * product's variations, so doing them one after another made a
+   * three-item basket wait for three full trips to WordPress before the
+   * first thing could even be added to the cart.
+   *
+   * The adding itself stays sequential: the cart token rotates with each
+   * call, so they genuinely cannot overlap.
+   */
+  const wanted = lines.slice(0, 50).map((raw) => ({
+    slug: str(raw.slug, 200),
+    size: str(raw.size, 40),
+    quantity: Math.max(1, Math.min(99, Number(raw.quantity) || 1)),
+  }));
 
-    const product = slug ? await getProduct(slug).catch(() => null) : null;
+  const resolved = await Promise.all(
+    wanted.map((line) =>
+      line.slug ? getProduct(line.slug).catch(() => null) : Promise.resolve(null)
+    )
+  );
+
+  for (const [index, { slug, size, quantity }] of wanted.entries()) {
+    const product = resolved[index];
     if (!product) {
       skipped.push(slug || "onbekend artikel");
       continue;
@@ -141,18 +204,6 @@ export async function POST(request: Request) {
     if (applied.ok) token = applied.token ?? token;
     else couponError = applied.error ?? "Deze kortingscode is niet geldig.";
   }
-
-  const address: Address = {
-    first_name: firstName,
-    last_name: lastName,
-    address_1: address1,
-    address_2: address2 || undefined,
-    city,
-    postcode,
-    country,
-    email,
-    phone: phone || undefined,
-  };
 
   // A quote only needs enough of an address for the shop to rate shipping.
   const withCustomer = await updateCustomer(token, address);
@@ -223,6 +274,9 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       quote: true,
+      // Handed to the browser so placing the order can use this very
+      // cart instead of building an identical one from scratch.
+      cartToken: token,
       itemCount: settled.itemCount,
       totals: settled.totals,
       paymentMethods: settled.paymentMethods,

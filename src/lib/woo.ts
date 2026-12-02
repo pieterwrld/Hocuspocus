@@ -187,7 +187,7 @@ async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | n
  * and "Loro Piana" over "Loro". Taken from the brand filter the live shop
  * shows on its own listings.
  */
-const KNOWN_BRANDS = [
+export const KNOWN_BRANDS = [
   "Canada Goose", "Louis Vuitton", "Loro Piana", "Stone Island", "Off White",
   "Off-White", "New Balance", "Saint Laurent", "Bottega Veneta", "Palm Angels",
   "Trapstar", "Represent", "Parajumpers", "Balenciaga", "Burberry", "Moncler",

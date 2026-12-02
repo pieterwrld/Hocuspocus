@@ -6,9 +6,10 @@ import { logout } from "./actions";
 
 const LINKS = [
   { href: "/beheer", label: "Overzicht" },
+  { href: "/beheer/nieuw-product", label: "Nieuw product" },
+  { href: "/beheer/producten", label: "Producten" },
   { href: "/beheer/teksten", label: "Teksten" },
   { href: "/beheer/media", label: "Foto's" },
-  { href: "/beheer/producten", label: "Producten" },
   { href: "/beheer/maattabellen", label: "Maattabellen" },
   { href: "/beheer/voorraadmeldingen", label: "Voorraadmeldingen" },
 ];

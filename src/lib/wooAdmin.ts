@@ -238,3 +238,178 @@ export async function getOrderFor(
   if (!keyOk && !emailOk) return { ok: false, error: "not-found" };
   return { ok: true, data: shapeOrder(order) };
 }
+
+export interface NewProduct {
+  name: string;
+  description: string;
+  /** WooCommerce category ids this product joins. */
+  categoryIds: number[];
+  /** Publicly reachable image URLs; WooCommerce fetches them itself. */
+  imageUrls: string[];
+  regularPrice: string;
+  salePrice?: string;
+  /** Size labels. Each becomes one buyable variation. */
+  sizes: string[];
+  colours: string[];
+  /** Published straight away, or parked as a draft for a last look. */
+  draft?: boolean;
+}
+
+export interface CreatedProduct {
+  id: number;
+  name: string;
+  permalink: string;
+  variations: number;
+  /** Set when the product exists but a variation did not take. */
+  warning?: string;
+}
+
+/**
+ * Creates a product in WooCommerce the way this shop's products are built.
+ *
+ * Variable, with a local "maat" attribute rather than a global taxonomy,
+ * because that is what the four hundred products already there use — the
+ * storefront reads sizes from `attribute_maat`, and a product built any
+ * other way would show no sizes at all.
+ *
+ * Colour is a second attribute that is shown but is not a variation: you
+ * pick a size when you buy, not a colour.
+ *
+ * Images are passed as URLs. WooCommerce downloads them into its own
+ * media library, so the photo ends up living on the shop rather than
+ * being hot-linked from somewhere that might later go away.
+ */
+export async function createProduct(
+  input: NewProduct
+): Promise<WriteResult<CreatedProduct>> {
+  const sizes = input.sizes.map((s) => s.trim()).filter(Boolean);
+  if (!input.name.trim()) return { ok: false, error: "Geef het product een naam." };
+  if (sizes.length === 0) return { ok: false, error: "Kies minstens één maat." };
+  if (!input.regularPrice.trim()) return { ok: false, error: "Vul een prijs in." };
+
+  const attributes: Record<string, unknown>[] = [
+    {
+      name: "Maat",
+      position: 0,
+      visible: true,
+      variation: true,
+      options: sizes,
+    },
+  ];
+  const colours = input.colours.map((c) => c.trim()).filter(Boolean);
+  if (colours.length > 0) {
+    attributes.push({
+      name: "Kleur",
+      position: 1,
+      visible: true,
+      variation: false,
+      options: colours,
+    });
+  }
+
+  const created = await call<{ id: number; name: string; permalink: string }>(
+    "/products",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        name: input.name.trim(),
+        type: "variable",
+        status: input.draft ? "draft" : "publish",
+        catalog_visibility: "visible",
+        description: input.description.trim(),
+        short_description: "",
+        categories: input.categoryIds.map((id) => ({ id })),
+        images: input.imageUrls.filter(Boolean).map((src) => ({ src })),
+        attributes,
+      }),
+    }
+  );
+
+  if (!created.ok || !created.data) {
+    return { ok: false, error: created.error ?? "WooCommerce maakte het product niet aan." };
+  }
+
+  const id = created.data.id;
+
+  // One variation per size, all at the same price. A batch keeps it to a
+  // single request, so a slow shop cannot leave half a product behind.
+  const batch = await call<{ create?: { id: number; error?: unknown }[] }>(
+    `/products/${id}/variations/batch`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        create: sizes.map((size) => ({
+          regular_price: input.regularPrice.trim(),
+          sale_price: input.salePrice?.trim() ?? "",
+          manage_stock: false,
+          stock_status: "instock",
+          attributes: [{ name: "Maat", option: size }],
+        })),
+      }),
+    }
+  );
+
+  const madeVariations = (batch.data?.create ?? []).filter((v) => v?.id).length;
+
+  if (madeVariations === 0) {
+    // The product exists; say so rather than pretending nothing happened,
+    // because a half-built product someone cannot find is the worse end.
+    return {
+      ok: true,
+      data: {
+        id,
+        name: created.data.name,
+        permalink: created.data.permalink,
+        variations: 0,
+        warning:
+          "Het product staat in WooCommerce, maar de maten zijn niet aangemaakt. Voeg ze daar met de hand toe.",
+      },
+    };
+  }
+
+  updateTag("catalogue");
+
+  return {
+    ok: true,
+    data: {
+      id,
+      name: created.data.name,
+      permalink: created.data.permalink,
+      variations: madeVariations,
+      warning:
+        madeVariations < sizes.length
+          ? `${madeVariations} van de ${sizes.length} maten zijn aangemaakt. Controleer de rest in WooCommerce.`
+          : undefined,
+    },
+  };
+}
+
+export interface WooCategory {
+  id: number;
+  name: string;
+  slug: string;
+  count: number;
+}
+
+/** Every product category the shop has, so a new product joins real ones. */
+export async function listCategories(): Promise<WriteResult<WooCategory[]>> {
+  const out: WooCategory[] = [];
+  for (let page = 1; page <= 4; page += 1) {
+    const result = await call<WooCategory[]>(
+      `/products/categories?per_page=100&page=${page}&orderby=name&order=asc`
+    );
+    if (!result.ok || !result.data) break;
+    out.push(
+      ...result.data.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        count: c.count ?? 0,
+      }))
+    );
+    if (result.data.length < 100) break;
+  }
+  return out.length > 0
+    ? { ok: true, data: out }
+    : { ok: false, error: "Geen categorieën opgehaald uit WooCommerce." };
+}

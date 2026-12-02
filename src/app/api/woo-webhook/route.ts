@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { updateTag } from "next/cache";
+import { refreshCatalogue } from "@/lib/cache-tags";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Ongeldige handtekening." }, { status: 401 });
   }
 
-  updateTag("catalogue");
+  refreshCatalogue();
 
   return NextResponse.json({ ok: true, topic });
 }

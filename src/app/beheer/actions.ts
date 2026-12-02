@@ -11,6 +11,7 @@ import {
   passwordMatches,
 } from "@/lib/admin-auth";
 import { take } from "@/lib/rate-limit";
+import { refreshCatalogue } from "@/lib/cache-tags";
 import {
   canWriteToWoo,
   setProductPrice,
@@ -169,6 +170,29 @@ export async function saveProductOrder(slugs: string[]): Promise<ActionState> {
  * sits nowhere near the front of the shop as a whole. An empty list
  * clears it and the collection goes back to the shop's own order.
  */
+/**
+ * Throws away every cached copy of the shop and reads it again.
+ *
+ * The webhook does this by itself when WooCommerce reports a change,
+ * but a webhook can be switched off, mis-addressed or simply not fire
+ * for the kind of edit you made — swapping a photo, for one. This is
+ * the lever that always works.
+ */
+export async function refreshFromShop(): Promise<ActionState> {
+  try {
+    await assertAuth();
+    refreshCatalogue();
+    refreshStorefront();
+    return {
+      ok: true,
+      message:
+        "De winkel is opnieuw uitgelezen. Ververs de pagina om het te zien.",
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Verversen mislukt." };
+  }
+}
+
 export async function saveCategoryOrder(
   category: string,
   slugs: string[]

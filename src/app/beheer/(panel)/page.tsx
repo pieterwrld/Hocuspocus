@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getContent, hasBlobStore } from "@/lib/content";
 import { getCategories, WOO_SITE } from "@/lib/woo";
 import { Card, Notice, PageHead, Status } from "../ui";
+import { RefreshButton } from "./RefreshButton";
 
 export const dynamic = "force-dynamic";
 
@@ -54,8 +55,21 @@ export default async function BeheerDashboard() {
     <>
       <PageHead
         title="Overzicht"
-        intro="Vanaf hier beheer je de teksten, foto's, productvolgorde en maattabellen van de nieuwe site. Prijzen en voorraad blijven uit WooCommerce komen."
+        intro="Vanaf hier beheer je de teksten, foto's, volgorde per categorie en maattabellen, en voeg je nieuwe producten toe. Prijzen en voorraad pas je bij Producten aan; die gaan rechtstreeks naar WooCommerce."
       />
+
+      <div className="mb-6 border border-line bg-ivory px-5 py-4">
+        <p className="font-condensed mb-1 text-[13px] font-bold uppercase tracking-[0.14em]">
+          Iets aangepast in WordPress?
+        </p>
+        <p className="mb-3.5 max-w-[62ch] text-[13px] leading-relaxed text-ink-soft">
+          Normaal meldt WooCommerce een wijziging zelf en staat hij binnen een
+          paar tellen op de site. Zie je hem niet — bij een vervangen foto
+          gebeurt dat weleens, want het product zelf veranderde niet — druk dan
+          hier.
+        </p>
+        <RefreshButton />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card title="Verbindingen">

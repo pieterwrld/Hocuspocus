@@ -1,5 +1,5 @@
 import "server-only";
-import { updateTag } from "next/cache";
+import { refreshCatalogue } from "./cache-tags";
 
 /**
  * The write side of WooCommerce: the REST API v3, authenticated with a
@@ -99,7 +99,7 @@ export async function setProductPrice(edit: PriceEdit): Promise<WriteResult> {
   });
 
   // The storefront should show the new price straight away, not in 15 min.
-  if (result.ok) updateTag("catalogue");
+  if (result.ok) refreshCatalogue();
   return result;
 }
 
@@ -112,7 +112,7 @@ export async function setProductStock(
     method: "PUT",
     body: JSON.stringify({ stock_status: inStock ? "instock" : "outofstock" }),
   });
-  if (result.ok) updateTag("catalogue");
+  if (result.ok) refreshCatalogue();
   return result;
 }
 
@@ -367,7 +367,7 @@ export async function createProduct(
     };
   }
 
-  updateTag("catalogue");
+  refreshCatalogue();
 
   return {
     ok: true,

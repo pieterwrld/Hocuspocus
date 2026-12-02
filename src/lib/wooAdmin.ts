@@ -152,6 +152,8 @@ export interface OrderView {
   shippingTotal: string;
   discountTotal: string;
   paymentTitle: string;
+  /** The gateway's own id, so a bank transfer can be recognised. */
+  paymentMethod: string;
   firstName: string;
   city: string;
   lines: OrderLine[];
@@ -168,6 +170,7 @@ interface RawOrder {
   currency: string;
   shipping_total: string;
   discount_total: string;
+  payment_method: string;
   payment_method_title: string;
   billing?: { email?: string; first_name?: string; city?: string };
   shipping?: { city?: string };
@@ -191,6 +194,7 @@ function shapeOrder(raw: RawOrder): OrderView {
     shippingTotal: raw.shipping_total,
     discountTotal: raw.discount_total,
     paymentTitle: raw.payment_method_title,
+    paymentMethod: raw.payment_method ?? "",
     firstName: raw.billing?.first_name ?? "",
     city: raw.shipping?.city || raw.billing?.city || "",
     lines: (raw.line_items ?? []).map((l) => ({

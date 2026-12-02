@@ -5,6 +5,7 @@ import { Section } from "@/components/Section";
 import { OrderSummary } from "@/components/shop/OrderSummary";
 import { getOrderFor } from "@/lib/wooAdmin";
 import { siteConfig } from "@/data/site";
+import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Bedankt voor je bestelling",
@@ -39,17 +40,42 @@ export default async function BedanktPage({
     ? ["processing", "completed"].includes(order.status)
     : null;
 
+  /**
+   * A bank transfer is not a failed payment, it is one that has not
+   * happened yet. Telling someone who just chose to transfer that "we are
+   * still waiting" reads as an error on their side, so this page says what
+   * the next step is instead.
+   *
+   * It also hands them the channel this shop actually answers on, with the
+   * order number already typed into the message. Most people who pick this
+   * method pick it because they want to talk to someone first; making them
+   * find the number and retype it is where those orders go quiet.
+   */
+  const bankTransfer = order?.paymentMethod === "bacs";
+
+  const whatsappUrl = order
+    ? `${siteConfig.whatsappUrl}?text=${encodeURIComponent(
+        `Hoi! Ik heb bestelling #${order.number} geplaatst en wil betalen via bankoverschrijving.`
+      )}`
+    : siteConfig.whatsappUrl;
+
   return (
     <main>
       <PageIntro
-        eyebrow={paid === false ? "Bijna" : "Gelukt"}
+        eyebrow={
+          bankTransfer ? "Bijna klaar" : paid === false ? "Bijna" : "Gelukt"
+        }
         title={
-          paid === false
-            ? "We wachten nog op je betaling"
-            : "Bedankt voor je bestelling"
+          bankTransfer
+            ? "Je bestelling staat genoteerd"
+            : paid === false
+              ? "We wachten nog op je betaling"
+              : "Bedankt voor je bestelling"
         }
         intro={
-          paid === false
+          bankTransfer
+            ? "Je betaalt met een bankoverschrijving. De rekeninggegevens staan in je bevestigingsmail en we sturen ze je ook via WhatsApp. Zodra het bedrag binnen is, gaat je pakket de deur uit."
+            : paid === false
             ? "Je bestelling staat klaar, maar de betaling is nog niet bij ons binnen. Hieronder zie je de actuele stand."
             : order
               ? `Je betaling is binnen, ${order.firstName || "en alles staat genoteerd"}. Je krijgt de bevestiging per e-mail.`
@@ -60,6 +86,42 @@ export default async function BedanktPage({
       <Section tone="bone">
         <div className="flex flex-col items-start gap-10 lg:flex-row lg:gap-20">
           <div className="w-full lg:max-w-[640px]">
+            {bankTransfer && order && (
+              <div className="mb-8 border border-navy bg-ivory p-6">
+                <p className="eyebrow mb-4">Zo rond je het af</p>
+                <ol className="flex flex-col gap-3 text-[14.5px] leading-relaxed text-ink-soft">
+                  <li>
+                    <strong className="text-ink">1.</strong> Maak{" "}
+                    <strong className="tabular text-ink">
+                      {formatPrice(Number(order.total))}
+                    </strong>{" "}
+                    over naar de rekening in je bevestigingsmail, met{" "}
+                    <strong className="tabular text-ink">
+                      #{order.number}
+                    </strong>{" "}
+                    als omschrijving.
+                  </li>
+                  <li>
+                    <strong className="text-ink">2.</strong> Liever de gegevens
+                    via WhatsApp, of eerst even overleggen? Stuur ons een
+                    bericht — je bestelnummer staat er al in.
+                  </li>
+                  <li>
+                    <strong className="text-ink">3.</strong> Zodra het bedrag
+                    binnen is verzenden we je pakket en krijg je de track &amp;
+                    trace per mail en app.
+                  </li>
+                </ol>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pill pill-navy mt-6"
+                >
+                  App ons over #{order.number}
+                </a>
+              </div>
+            )}
             {order ? (
               <OrderSummary order={order} />
             ) : (
@@ -112,7 +174,7 @@ export default async function BedanktPage({
 
             <div className="mt-7 flex flex-wrap gap-3">
               <a
-                href={siteConfig.whatsappUrl}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="pill pill-navy"

@@ -35,10 +35,8 @@ const METHODS = [
   {
     id: "bacs",
     label: "Bankoverschrijving",
-    note: "Je ontvangt de gegevens per mail; we verzenden zodra het bedrag binnen is",
+    note: "Je krijgt de rekeninggegevens per mail en een bericht op WhatsApp; we verzenden zodra het bedrag binnen is",
     mark: false,
-    /** Dutch customers all have iDEAL, so this only clutters their choice. */
-    countries: ["BE"],
   },
 ];
 
@@ -230,11 +228,16 @@ export function CheckoutView() {
     total: lines.reduce((s, l) => s + l.price * l.quantity, 0),
   };
 
-  const methods = METHODS.filter(
-    (m) =>
-      (!available || available.includes(m.id)) &&
-      (!m.countries || m.countries.includes(form.country))
-  );
+  /**
+   * The shop decides what is on; this list only names and describes it.
+   *
+   * Bank transfer used to be hidden outside Belgium on the assumption
+   * that every Dutch customer wants iDEAL. That assumption cost orders:
+   * people who cannot or will not use iDEAL simply had no way to pay.
+   * It now shows wherever WooCommerce offers it, which is all three
+   * countries this checkout ships to.
+   */
+  const methods = METHODS.filter((m) => !available || available.includes(m.id));
 
   // Keep the choice valid when the country changes the list under it.
   const methodAllowed = methods.some((m) => m.id === method);

@@ -551,3 +551,382 @@ export async function readStockPicture(
     },
   };
 }
+
+/* ------------------------------------------------------------------ *
+ * Editing a product that already exists
+ *
+ * The panel could only set a price and flip a product in or out of
+ * stock. Everything else — a name, a description, a category, and above
+ * all which sizes are actually left — still meant opening WordPress.
+ *
+ * These read and write through the same REST API wp-admin itself uses,
+ * so a save here is the save WooCommerce would have made. Nothing is
+ * queued and nothing is mirrored: the shop is the single copy, and this
+ * is a second pair of hands on it.
+ * ------------------------------------------------------------------ */
+
+/** One size of a variable product, as the editor shows it. */
+export interface EditableVariation {
+  id: number;
+  size: string;
+  regularPrice: string;
+  salePrice: string;
+  inStock: boolean;
+  /** True when WooCommerce counts units rather than a yes/no. */
+  manageStock: boolean;
+  quantity: number | null;
+}
+
+export interface EditableProduct {
+  id: number;
+  name: string;
+  slug: string;
+  permalink: string;
+  /** "simple" or "variable". */
+  type: string;
+  /** "publish", "draft", "private". */
+  status: string;
+  sku: string;
+  description: string;
+  shortDescription: string;
+  regularPrice: string;
+  salePrice: string;
+  inStock: boolean;
+  manageStock: boolean;
+  quantity: number | null;
+  categoryIds: number[];
+  images: { id: number; src: string }[];
+  /** The attribute that drives the sizes, with every option it allows. */
+  sizeAttribute: { id: number; name: string; options: string[] } | null;
+  variations: EditableVariation[];
+}
+
+interface RawVariation {
+  id: number;
+  regular_price?: string;
+  sale_price?: string;
+  stock_status?: string;
+  manage_stock?: boolean;
+  stock_quantity?: number | null;
+  attributes?: { id?: number; name?: string; option?: string }[];
+}
+
+interface RawEditable {
+  id: number;
+  name: string;
+  slug: string;
+  permalink: string;
+  type: string;
+  status: string;
+  sku?: string;
+  description?: string;
+  short_description?: string;
+  regular_price?: string;
+  sale_price?: string;
+  stock_status?: string;
+  manage_stock?: boolean;
+  stock_quantity?: number | null;
+  categories?: { id: number }[];
+  images?: { id: number; src: string }[];
+  attributes?: {
+    id: number;
+    name: string;
+    variation?: boolean;
+    options?: string[];
+  }[];
+}
+
+/** A row in the panel's own product search. */
+export interface ShopSearchRow {
+  id: number;
+  name: string;
+  sku: string;
+  status: string;
+  type: string;
+  inStock: boolean;
+  price: string;
+  image: string;
+}
+
+/**
+ * Searches the live shop, not the cached catalogue.
+ *
+ * The catalogue only holds what customers may see — in stock and
+ * published. Someone editing needs the opposite: the sold-out product
+ * they are about to restock, and the draft they never finished. So this
+ * asks WooCommerce directly, with `status=any`.
+ */
+export async function searchShop(
+  query: string,
+  page = 1,
+  perPage = 20
+): Promise<WriteResult<ShopSearchRow[]>> {
+  const params = new URLSearchParams({
+    per_page: String(Math.min(perPage, 100)),
+    page: String(Math.max(1, page)),
+    status: "any",
+    orderby: "date",
+    order: "desc",
+    _fields: "id,name,sku,status,type,stock_status,price,images",
+  });
+  if (query.trim()) params.set("search", query.trim());
+
+  const res = await call<
+    {
+      id: number;
+      name: string;
+      sku?: string;
+      status: string;
+      type: string;
+      stock_status?: string;
+      price?: string;
+      images?: { src: string }[];
+    }[]
+  >(`/products?${params}`);
+
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+
+  return {
+    ok: true,
+    data: res.data.map((p) => ({
+      id: p.id,
+      name: p.name,
+      sku: p.sku ?? "",
+      status: p.status,
+      type: p.type,
+      inStock: p.stock_status === "instock",
+      price: p.price ?? "",
+      image: p.images?.[0]?.src ?? "",
+    })),
+  };
+}
+
+/** Everything the editor needs for one product, sizes included. */
+export async function getEditableProduct(
+  id: number
+): Promise<WriteResult<EditableProduct>> {
+  const res = await call<RawEditable>(`/products/${id}`);
+  if (!res.ok || !res.data) return { ok: false, error: res.error };
+  const raw = res.data;
+
+  const attr =
+    raw.attributes?.find((a) => a.variation) ?? raw.attributes?.[0] ?? null;
+
+  let variations: EditableVariation[] = [];
+  if (raw.type === "variable") {
+    const vres = await call<RawVariation[]>(
+      `/products/${id}/variations?per_page=100&_fields=id,regular_price,sale_price,stock_status,manage_stock,stock_quantity,attributes`
+    );
+    if (vres.ok && vres.data) {
+      variations = vres.data.map((v) => ({
+        id: v.id,
+        size: v.attributes?.[0]?.option ?? "",
+        regularPrice: v.regular_price ?? "",
+        salePrice: v.sale_price ?? "",
+        inStock: v.stock_status === "instock",
+        manageStock: Boolean(v.manage_stock),
+        quantity: v.stock_quantity ?? null,
+      }));
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      id: raw.id,
+      name: raw.name,
+      slug: raw.slug,
+      permalink: raw.permalink,
+      type: raw.type,
+      status: raw.status,
+      sku: raw.sku ?? "",
+      description: raw.description ?? "",
+      shortDescription: raw.short_description ?? "",
+      regularPrice: raw.regular_price ?? "",
+      salePrice: raw.sale_price ?? "",
+      inStock: raw.stock_status === "instock",
+      manageStock: Boolean(raw.manage_stock),
+      quantity: raw.stock_quantity ?? null,
+      categoryIds: (raw.categories ?? []).map((c) => c.id),
+      images: raw.images ?? [],
+      sizeAttribute: attr
+        ? { id: attr.id, name: attr.name, options: attr.options ?? [] }
+        : null,
+      variations,
+    },
+  };
+}
+
+export interface ProductPatch {
+  name?: string;
+  description?: string;
+  shortDescription?: string;
+  regularPrice?: string;
+  salePrice?: string;
+  inStock?: boolean;
+  categoryIds?: number[];
+  status?: "publish" | "draft";
+}
+
+/** Writes the given fields and nothing else. */
+export async function saveProductFields(
+  id: number,
+  patch: ProductPatch
+): Promise<WriteResult> {
+  const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) body.name = patch.name;
+  if (patch.description !== undefined) body.description = patch.description;
+  if (patch.shortDescription !== undefined)
+    body.short_description = patch.shortDescription;
+  if (patch.regularPrice !== undefined) body.regular_price = patch.regularPrice;
+  if (patch.salePrice !== undefined) body.sale_price = patch.salePrice;
+  if (patch.inStock !== undefined)
+    body.stock_status = patch.inStock ? "instock" : "outofstock";
+  if (patch.status !== undefined) body.status = patch.status;
+  if (patch.categoryIds !== undefined)
+    body.categories = patch.categoryIds.map((cid) => ({ id: cid }));
+
+  if (Object.keys(body).length === 0) return { ok: true };
+
+  const res = await call(`/products/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+  if (res.ok) refreshCatalogue();
+  return res;
+}
+
+export interface VariationPatch {
+  regularPrice?: string;
+  salePrice?: string;
+  inStock?: boolean;
+  quantity?: number | null;
+}
+
+/**
+ * One size, written on its own.
+ *
+ * This is the edit a shop makes most: a size sells out, and the archive
+ * must stop offering it within the minute. Setting a quantity switches
+ * WooCommerce to counting units, so the next paid order takes it down by
+ * itself instead of waiting for someone to notice.
+ */
+export async function saveVariation(
+  productId: number,
+  variationId: number,
+  patch: VariationPatch
+): Promise<WriteResult> {
+  const body: Record<string, unknown> = {};
+  if (patch.regularPrice !== undefined) body.regular_price = patch.regularPrice;
+  if (patch.salePrice !== undefined) body.sale_price = patch.salePrice;
+  if (patch.inStock !== undefined)
+    body.stock_status = patch.inStock ? "instock" : "outofstock";
+  if (patch.quantity !== undefined) {
+    if (patch.quantity === null) {
+      body.manage_stock = false;
+    } else {
+      body.manage_stock = true;
+      body.stock_quantity = patch.quantity;
+      body.stock_status = patch.quantity > 0 ? "instock" : "outofstock";
+    }
+  }
+
+  if (Object.keys(body).length === 0) return { ok: true };
+
+  const res = await call(`/products/${productId}/variations/${variationId}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+  if (res.ok) refreshCatalogue();
+  return res;
+}
+
+/**
+ * Adds a size that does not exist yet.
+ *
+ * A size has to be allowed by the parent's attribute before a variation
+ * can use it, so the option is added there first when it is missing.
+ * Skipping that step is how you get a variation WooCommerce accepts and
+ * then refuses to sell.
+ */
+export async function addVariation(
+  productId: number,
+  size: string
+): Promise<WriteResult<{ id: number }>> {
+  const clean = size.trim();
+  if (!clean) return { ok: false, error: "Geen maat opgegeven." };
+
+  const current = await getEditableProduct(productId);
+  if (!current.ok || !current.data) return { ok: false, error: current.error };
+  const product = current.data;
+
+  if (product.type !== "variable") {
+    return {
+      ok: false,
+      error: "Dit is een enkelvoudig product; maten horen bij een variabel product.",
+    };
+  }
+  const attr = product.sizeAttribute;
+  if (!attr) {
+    return { ok: false, error: "Dit product heeft geen maat-eigenschap." };
+  }
+  if (product.variations.some((v) => v.size === clean)) {
+    return { ok: false, error: `Maat ${clean} bestaat al.` };
+  }
+
+  if (!attr.options.includes(clean)) {
+    const widen = await call(`/products/${productId}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        attributes: [
+          {
+            id: attr.id,
+            name: attr.name,
+            variation: true,
+            visible: true,
+            options: [...attr.options, clean],
+          },
+        ],
+      }),
+    });
+    if (!widen.ok) return { ok: false, error: widen.error };
+  }
+
+  const made = await call<{ id: number }>(`/products/${productId}/variations`, {
+    method: "POST",
+    body: JSON.stringify({
+      regular_price: product.regularPrice || undefined,
+      sale_price: product.salePrice || undefined,
+      stock_status: "instock",
+      attributes: [{ id: attr.id, name: attr.name, option: clean }],
+    }),
+  });
+  if (made.ok) refreshCatalogue();
+  return made;
+}
+
+/**
+ * Copies a product, as a draft.
+ *
+ * Most new products here are the next colour of one that already sells.
+ * Starting from the one that works keeps its categories, its sizes and
+ * its description, and a draft means a half-finished copy never shows up
+ * in the shop while someone is still working on it.
+ */
+export async function duplicateProduct(
+  id: number
+): Promise<WriteResult<{ id: number; name: string }>> {
+  const copy = await call<{ id: number; name: string }>(
+    `/products/${id}/duplicate`,
+    { method: "POST" }
+  );
+  if (!copy.ok || !copy.data) return { ok: false, error: copy.error };
+
+  // WooCommerce copies as a draft already, but says so only sometimes.
+  await call(`/products/${copy.data.id}`, {
+    method: "PUT",
+    body: JSON.stringify({ status: "draft" }),
+  });
+  refreshCatalogue();
+  return copy;
+}

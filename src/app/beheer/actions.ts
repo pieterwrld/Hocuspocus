@@ -13,9 +13,19 @@ import {
 import { take } from "@/lib/rate-limit";
 import { refreshCatalogue } from "@/lib/cache-tags";
 import {
+  addVariation,
   canWriteToWoo,
+  duplicateProduct,
+  getEditableProduct,
+  saveProductFields,
+  saveVariation,
+  searchShop,
   setProductPrice,
   setProductStock,
+  type EditableProduct,
+  type ProductPatch,
+  type ShopSearchRow,
+  type VariationPatch,
 } from "@/lib/wooAdmin";
 import {
   getContent,
@@ -331,5 +341,151 @@ export async function saveCategoryCharts(
     return { ok: true, message: "Koppeling opgeslagen." };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * The product editor
+ *
+ * Every one of these writes straight into WooCommerce over the REST API
+ * and then drops the storefront's cache, so a change is on hoodfash.com
+ * by the time the panel has finished saying it saved. There is no copy
+ * of the catalogue here to keep in step: the shop holds the only one.
+ * ------------------------------------------------------------------ */
+
+export interface DataState<T> {
+  ok?: boolean;
+  error?: string;
+  data?: T;
+}
+
+/** Searches the live shop, drafts and sold-out products included. */
+export async function searchShopProducts(
+  query: string,
+  page = 1
+): Promise<DataState<ShopSearchRow[]>> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await searchShop(query, page);
+    if (!res.ok) return { error: res.error ?? "Zoeken mislukt." };
+    return { ok: true, data: res.data ?? [] };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Zoeken mislukt." };
+  }
+}
+
+/** Reads one product fresh from the shop, never from the cache. */
+export async function loadProduct(
+  id: number
+): Promise<DataState<EditableProduct>> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await getEditableProduct(id);
+    if (!res.ok || !res.data) return { error: res.error ?? "Niet gevonden." };
+    return { ok: true, data: res.data };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Laden mislukt." };
+  }
+}
+
+const asPrice = (value: string | undefined) =>
+  value === undefined ? undefined : value.replace(",", ".").trim();
+
+/** Saves the product's own fields. */
+export async function saveProduct(
+  id: number,
+  patch: ProductPatch
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+
+    const regular = asPrice(patch.regularPrice);
+    const sale = asPrice(patch.salePrice);
+    if (regular && Number.isNaN(Number(regular)))
+      return { error: "De normale prijs is geen getal." };
+    if (sale && Number.isNaN(Number(sale)))
+      return { error: "De actieprijs is geen getal." };
+    if (sale && regular && Number(sale) > Number(regular))
+      return { error: "De actieprijs is hoger dan de normale prijs." };
+
+    const res = await saveProductFields(id, {
+      ...patch,
+      regularPrice: regular,
+      salePrice: sale,
+    });
+    if (!res.ok) return { error: res.error ?? "WooCommerce weigerde dit." };
+
+    refreshStorefront();
+    revalidatePath("/beheer/producten");
+    return { ok: true, message: "Opgeslagen in WooCommerce." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/** Saves one size: its price, its stock, or how many are left. */
+export async function saveSize(
+  productId: number,
+  variationId: number,
+  patch: VariationPatch
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+
+    const regular = asPrice(patch.regularPrice);
+    const sale = asPrice(patch.salePrice);
+    if (regular && Number.isNaN(Number(regular)))
+      return { error: "De normale prijs is geen getal." };
+    if (sale && Number.isNaN(Number(sale)))
+      return { error: "De actieprijs is geen getal." };
+
+    const res = await saveVariation(productId, variationId, {
+      ...patch,
+      regularPrice: regular,
+      salePrice: sale,
+    });
+    if (!res.ok) return { error: res.error ?? "WooCommerce weigerde dit." };
+
+    refreshStorefront();
+    return { ok: true, message: "Maat bijgewerkt in WooCommerce." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Opslaan mislukt." };
+  }
+}
+
+/** Adds a size that this product did not have yet. */
+export async function addSize(
+  productId: number,
+  size: string
+): Promise<ActionState> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await addVariation(productId, size);
+    if (!res.ok) return { error: res.error ?? "WooCommerce weigerde dit." };
+    refreshStorefront();
+    return { ok: true, message: `Maat ${size.trim()} toegevoegd.` };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Toevoegen mislukt." };
+  }
+}
+
+/** Copies a product as a draft and hands back where to edit it. */
+export async function copyProduct(
+  id: number
+): Promise<DataState<{ id: number; name: string }>> {
+  try {
+    await assertAuth();
+    if (!canWriteToWoo()) return { error: "Geen schrijfsleutel ingesteld." };
+    const res = await duplicateProduct(id);
+    if (!res.ok || !res.data) return { error: res.error ?? "Kopiëren mislukt." };
+    revalidatePath("/beheer/producten");
+    return { ok: true, data: res.data };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Kopiëren mislukt." };
   }
 }

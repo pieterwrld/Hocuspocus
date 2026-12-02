@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/beheer", label: "Overzicht" },
   { href: "/beheer/nieuw-product", label: "Nieuw product" },
   { href: "/beheer/producten", label: "Producten" },
+  { href: "/beheer/winkel", label: "Winkel" },
   { href: "/beheer/teksten", label: "Teksten" },
   { href: "/beheer/media", label: "Foto's" },
   { href: "/beheer/maattabellen", label: "Maattabellen" },

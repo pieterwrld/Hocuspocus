@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { getContent } from "@/lib/content";
 import { listAllProducts, getProduct as getWooProduct, type WooProduct } from "@/lib/woo";
 import { products as fallbackProducts, type Product } from "@/data/products";
+import { readSnapshot, saveSnapshot } from "./catalogue-snapshot";
 
 /**
  * The storefront's single source of products.
@@ -80,10 +81,11 @@ async function build(): Promise<Catalogue> {
     };
   }
 
+
   const live = await listAllProducts().catch(() => null);
 
   if (!live || live.products.length === 0) {
-    return { products: fallbackProducts, live: false, reportedTotal: 0, complete: false };
+    return lastGoodOr(fallbackProducts);
   }
 
   /**
@@ -109,16 +111,45 @@ async function build(): Promise<Catalogue> {
   const short =
     live.reportedTotal > 0 && live.products.length < live.reportedTotal * 0.95;
   if (!live.complete || short) {
-    throw new Error(
-      `Onvolledige uitlezing: ${live.products.length} van de ${live.reportedTotal}.`
-    );
+    // Half a catalogue is worse than yesterday's whole one.
+    return lastGoodOr(fallbackProducts);
   }
 
+  const shaped = live.products.map(toProduct);
+  // Keep it, so the next failure costs nobody a product.
+  await saveSnapshot(shaped);
+
   return {
-    products: live.products.map(toProduct),
+    products: shaped,
     live: true,
     reportedTotal: live.reportedTotal,
     complete: live.complete,
+  };
+}
+
+/**
+ * The last catalogue that came back whole, or the bundled one.
+ *
+ * A saved catalogue is real stock, so the shop is still presented as
+ * open: the cart checks every line against the live shop before anyone
+ * pays, and that is where a sold-out size is caught. Only when there is
+ * nothing saved at all does the site admit it cannot reach the shop.
+ */
+async function lastGoodOr(bundled: Product[]): Promise<Catalogue> {
+  const snapshot = await readSnapshot();
+  if (snapshot) {
+    return {
+      products: snapshot.products,
+      live: true,
+      reportedTotal: snapshot.products.length,
+      complete: false,
+    };
+  }
+  return {
+    products: bundled,
+    live: false,
+    reportedTotal: 0,
+    complete: false,
   };
 }
 

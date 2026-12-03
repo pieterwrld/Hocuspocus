@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HOODFASH">
+  <!--
+    The shop's H, drawn rather than set.
+
+    Barlow Condensed is a web font, and a favicon has no stylesheet to
+    load one from, so the letter is built from its own geometry: the
+    proportions of the Bold weight at cap height — narrow stems, a tall
+    narrow counter, a crossbar a touch above centre. Vector, so it stays
+    sharp from the 16px tab strip to a 512px home-screen tile.
+  -->
+  <rect width="64" height="64" rx="12" fill="#000000"/>
+  <g fill="#ffffff">
+    <!-- left stem -->
+    <rect x="18" y="14" width="9" height="36"/>
+    <!-- right stem -->
+    <rect x="37" y="14" width="9" height="36"/>
+    <!-- crossbar, set slightly high the way the typeface sets it -->
+    <rect x="18" y="28" width="28" height="8"/>
+  </g>
+</svg>

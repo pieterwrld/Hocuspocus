@@ -1,58 +1,58 @@
-import AnnouncementBar from "@/components/AnnouncementBar";
-import Header from "@/components/Header";
-import Hero from "@/components/Hero";
-import TrustStrip from "@/components/TrustStrip";
-import ProductSection from "@/components/ProductSection";
-import CategoryGrid from "@/components/CategoryGrid";
-import DealBanner from "@/components/DealBanner";
-import BrandMarquee from "@/components/BrandMarquee";
-import SocialProof from "@/components/SocialProof";
-import Newsletter from "@/components/Newsletter";
-import Footer from "@/components/Footer";
-import {
-  getNewProducts,
-  getFeaturedProducts,
-  getSaleProducts,
-} from "@/data/products";
+import { Hero } from "@/components/Hero";
+import { getCatalogue } from "@/lib/catalogue";
+import { getBestsellerIds } from "@/lib/bestsellers";
+import { getContent } from "@/lib/content";
 
-export default function Home() {
-  const newProducts = getNewProducts();
-  const featured = getFeaturedProducts();
-  const saleProducts = getSaleProducts();
+/** Live data, cached for the catalogue window rather than frozen at build. */
+export const revalidate = 900;
+import { UspMarquee } from "@/components/home/UspMarquee";
+import { CyberBand } from "@/components/home/CyberBand";
+import { TabbedRail } from "@/components/home/TabbedRail";
+import { DealOfTheWeek } from "@/components/home/DealOfTheWeek";
+import { ShopGrid } from "@/components/home/ShopGrid";
+import { CategoryGrid } from "@/components/home/CategoryGrid";
+import { DealSection } from "@/components/home/DealSection";
+import { BrandStrip } from "@/components/home/BrandStrip";
+import { Trustpilot } from "@/components/home/Trustpilot";
+import { MemberBand } from "@/components/Footer";
+import { StorySection } from "@/components/home/StorySection";
+
+export default async function HomePage() {
+  // One cached read of the live shop feeds every section below, plus
+  // what it has sold lately, which decides what leads the first grid.
+  const [{ products }, bestsellerIds, content] = await Promise.all([
+    getCatalogue(),
+    getBestsellerIds(),
+    getContent(),
+  ]);
 
   return (
     <>
-      <AnnouncementBar />
-      <Header />
-      <main>
-        <Hero />
-        <TrustStrip />
-        <ProductSection
-          title="NIEUW BINNEN"
-          subtitle="Just Dropped"
-          products={newProducts}
-          viewAllHref="/collectie?cat=nieuw"
-        />
-        <CategoryGrid />
-        <DealBanner />
-        <ProductSection
-          title="BEST VERKOCHT"
-          subtitle="Fan Favorites"
-          products={featured}
-          viewAllHref="/collectie?cat=best-verkocht"
-          accent
-        />
-        <BrandMarquee />
-        <ProductSection
-          title="SALE"
-          subtitle="Tot 80% Korting"
-          products={saleProducts}
-          viewAllHref="/collectie?cat=sale"
-        />
-        <SocialProof />
-        <Newsletter />
-      </main>
-      <Footer />
+      <Hero />
+
+      <UspMarquee tone="neon" duration={44} />
+
+      {/* Nieuw and Bestsellers sit high: the fastest route into the catalogue */}
+      <DealOfTheWeek catalogue={products} featuredSlug={content.featuredSlug} />
+
+      <ShopGrid catalogue={products} bestsellerIds={bestsellerIds} />
+
+      {/* The campaign band before the category index */}
+      <CyberBand />
+
+      <CategoryGrid />
+
+      <TabbedRail catalogue={products} bestsellerIds={bestsellerIds} />
+
+      <DealSection catalogue={products} />
+
+      <BrandStrip catalogue={products} />
+
+      <Trustpilot />
+
+      <MemberBand />
+
+      <StorySection />
     </>
   );
 }

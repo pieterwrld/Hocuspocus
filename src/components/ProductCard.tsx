@@ -1,100 +1,149 @@
-'use client';
+"use client";
 
-import { motion } from 'framer-motion';
-import Image from 'next/image';
-import Link from 'next/link';
-import type { Product } from '@/data/products';
+import Image from "next/image";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { motion } from "framer-motion";
+import type { Product } from "@/data/products";
+import { formatPrice, useCart } from "@/lib/cart";
+import { CheckIcon } from "./Icons";
 
-function getDiscount(regular: number, sale: number | null): number | null {
-  if (!sale || sale >= regular) return null;
-  return Math.round(((regular - sale) / regular) * 100);
+interface ProductCardProps {
+  product: Product;
+  /** Index within its grid, used to stagger the reveal. */
+  index?: number;
+  priority?: boolean;
+  /** Off inside horizontal rails, where cards start outside the viewport and
+   *  would otherwise stay invisible until scrolled in. */
+  reveal?: boolean;
 }
 
-export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
-  const discount = getDiscount(product.regularPrice, product.salePrice);
+export function ProductCard({
+  product,
+  index = 0,
+  priority,
+  reveal = true,
+}: ProductCardProps) {
+  const { add } = useCart();
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+
+  const price = product.salePrice ?? product.regularPrice;
+  const onSale = product.salePrice !== null;
+
+  const handleAdd = (size: string) => {
+    add(product, size, frameRef.current?.getBoundingClientRect() ?? null);
+    setJustAdded(size);
+    window.setTimeout(() => setJustAdded(null), 1400);
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-50px' }}
-      transition={{ delay: index * 0.05, duration: 0.5 }}
-      whileHover={{ y: -4 }}
+    <motion.article
+      initial={reveal ? { opacity: 0, y: 24 } : false}
+      whileInView={reveal ? { opacity: 1, y: 0 } : undefined}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{
+        duration: 0.7,
+        delay: Math.min(index, 5) * 0.06,
+        ease: [0.16, 1, 0.3, 1],
+      }}
+      className="group relative flex flex-col"
     >
-      <Link href={`/product/${product.slug}`} className="group block">
-        {/* Image */}
-        <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-hf-bg-soft border border-hf-border mb-3">
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
-          />
+      <div
+        ref={frameRef}
+        className="relative aspect-[3/4] overflow-hidden bg-sand"
+      >
+        <Link href={`/product/${product.slug}`} className="absolute inset-0 z-10">
+          <span className="sr-only">{product.name}</span>
+        </Link>
 
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+        <Image
+          src={product.image}
+          alt={product.name}
+          fill
+          sizes="(min-width: 1280px) 20vw, (min-width: 768px) 33vw, 50vw"
+          priority={priority}
+          className="object-cover transition-transform duration-[1600ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]"
+          unoptimized
+        />
 
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-            {discount && (
-              <span className="bg-hf-accent text-white text-[11px] font-bold px-2.5 py-1 rounded-full">
-                -{discount}%
-              </span>
-            )}
-            {product.badge === 'NIEUW' && (
-              <span className="bg-hf-dark text-white text-[11px] font-bold px-2.5 py-1 rounded-full">
-                NIEUW
-              </span>
-            )}
-            <span className="bg-hf-gold text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse-glow">
-              4=3
+        {/* One square badge, top-left, never a rounded pill. Two labels on a
+            single photo read as clutter on an archive page, so the campaign
+            badge wins and "Nieuw" only shows when there is no sale. */}
+        <div className="absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
+          {onSale ? (
+            <span className="font-condensed bg-camel px-2 py-1 text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-ink sm:text-[9.5px]">
+              Cyber December
+            </span>
+          ) : product.badge === "NIEUW" ? (
+            <span className="font-condensed bg-navy px-2 py-1 text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-ink-invert sm:text-[9.5px]">
+              Nieuw
+            </span>
+          ) : null}
+        </div>
+
+        {!product.inStock && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-navy/55">
+            <span className="border border-ink-invert/50 px-4 py-2 text-[10px] uppercase tracking-[0.26em] text-ink-invert">
+              Uitverkocht
             </span>
           </div>
+        )}
 
-          {/* Quick Add on hover */}
-          <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-            <button className="w-full bg-hf-dark text-white text-xs font-heading font-bold tracking-wider py-3 rounded-full hover:bg-hf-accent transition-colors">
-              VOEG TOE
-            </button>
-          </div>
+      </div>
 
-          {/* Wishlist */}
-          <button
-            className="absolute top-3 right-3 w-9 h-9 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-white shadow-sm"
-            aria-label="Toevoegen aan verlanglijst"
-          >
-            <svg className="w-4 h-4 text-hf-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Info */}
-        <div className="px-1">
-          <p className="text-[11px] text-hf-text-muted font-medium tracking-wider uppercase mb-0.5">
-            {product.brand}
-          </p>
-          <h3 className="text-sm text-hf-text font-medium leading-tight line-clamp-2 mb-1.5 group-hover:text-hf-accent transition-colors">
+      <div className="flex flex-col gap-1 pt-3">
+        <p className="font-condensed text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+          {product.brand}
+        </p>
+        <h3 className="font-condensed text-[14px] font-bold uppercase leading-snug tracking-[0.04em]">
+          <Link href={`/product/${product.slug}`} className="hover:text-forest">
             {product.name}
-          </h3>
-          <div className="flex items-center gap-2">
-            {product.salePrice ? (
-              <>
-                <span className="text-sm font-heading font-bold text-hf-accent">
-                  €{product.salePrice.toFixed(2).replace('.', ',')}
-                </span>
-                <span className="text-xs text-hf-text-muted line-through">
-                  €{product.regularPrice.toFixed(2).replace('.', ',')}
-                </span>
-              </>
-            ) : (
-              <span className="text-sm font-heading font-bold text-hf-text">
-                €{product.regularPrice.toFixed(2).replace('.', ',')}
-              </span>
-            )}
-          </div>
+          </Link>
+        </h3>
+        <div className="flex items-baseline gap-2 pt-0.5">
+          {onSale && (
+            <span className="price text-[14px] font-semibold text-ink-muted line-through">
+              {formatPrice(product.regularPrice)}
+            </span>
+          )}
+          <span
+            className={`price text-[17px] font-bold ${onSale ? "text-clay" : "text-ink"}`}
+          >
+            {formatPrice(price)}
+          </span>
         </div>
-      </Link>
-    </motion.div>
+
+        {/* The sizes that can actually be bought, the way the shop's own
+            archive shows them: on the card, always, not behind a hover
+            that a phone does not have and a hurried eye never finds.
+
+            They wrap rather than scroll. A sideways scroller on a phone
+            hides sizes behind an edge nobody thinks to drag, so a shoe
+            still available in 47 reads as a shoe that stops at 44. The
+            chips are sized to fit a full run of six or seven on one line
+            on the narrowest card, and a long run simply takes a second
+            line instead of disappearing. */}
+        {product.inStock && product.sizes.length > 0 && (
+          <div className="flex flex-wrap gap-[2px] pt-2">
+            {product.sizes.map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => handleAdd(size)}
+                aria-label={`${product.name}, maat ${size}, toevoegen aan winkelwagen`}
+                className="tabular font-condensed flex h-[26px] min-w-[1.45rem] shrink-0 items-center justify-center border border-line-strong px-[3px] text-[10px] font-bold leading-none transition-colors duration-300 active:bg-navy active:text-ink-invert"
+              >
+                {justAdded === size ? (
+                  <CheckIcon className="mx-auto h-2.5 w-2.5" />
+                ) : (
+                  size
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </motion.article>
   );
 }

@@ -1,237 +1,328 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import { heroSlides } from "@/data/site";
+import { ArrowDiagonal } from "./Icons";
+import { TrustpilotBadge } from "./TrustpilotBadge";
+import { COUNTDOWN_WORDS, useMidnightCountdown } from "./CountdownBar";
 
-const slides = [
-  {
-    image: 'https://hoodfash.com/wp-content/uploads/2026/04/ChatGPT-Image-15-apr-2026-00_03_52.webp',
-    pretitle: 'DECEMBER DEAL',
-    title: '4 HALEN\n3 BETALEN',
-    subtitle: 'Koop 4 items en betaal er maar 3. Het goedkoopste item is gratis!',
-    cta: 'SHOP DE DEAL',
-    href: '/collectie',
-    overlay: 'from-black/70 via-black/40 to-transparent',
-  },
-  {
-    image: 'https://hoodfash.com/wp-content/uploads/2026/09/2aecf0cb-a710-4398-b958-1886c109dee6-600x800.jpeg',
-    pretitle: 'HOODFASH — NR.1 IN KWALITEIT',
-    title: 'DE NIEUWSTE\nCOLLECTIES',
-    subtitle: 'Premium streetwear van Dior, Gucci, Moncler en meer.',
-    cta: 'ONTDEK NIEUW',
-    href: '/collectie?cat=nieuw',
-    overlay: 'from-black/60 via-black/30 to-transparent',
-  },
-  {
-    image: 'https://hoodfash.com/wp-content/uploads/2026/07/WhatsApp-Image-2026-07-07-at-13.20.15-768x1024.jpeg',
-    pretitle: 'WINTERCOLLECTIE 2026',
-    title: 'STAY WARM\nSTAY FLY',
-    subtitle: 'Canada Goose, Moncler, Loro Piana — alle topmerken.',
-    cta: 'BEKIJK JASSEN',
-    href: '/collectie?cat=winterjassen',
-    overlay: 'from-black/60 via-black/30 to-transparent',
-  },
-];
+const EASE = [0.16, 1, 0.3, 1] as const;
+const SLIDE_MS = 7000;
 
-function CountdownTimer() {
-  const [time, setTime] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-
-  useEffect(() => {
-    const endDate = new Date('2026-12-31T23:59:59+01:00');
-    const tick = () => {
-      const now = new Date();
-      const diff = Math.max(0, endDate.getTime() - now.getTime());
-      setTime({
-        days: Math.floor(diff / 86400000),
-        hours: Math.floor((diff % 86400000) / 3600000),
-        minutes: Math.floor((diff % 3600000) / 60000),
-        seconds: Math.floor((diff % 60000) / 1000),
-      });
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const blocks = [
-    { label: 'DAGEN', value: time.days },
-    { label: 'UREN', value: time.hours },
-    { label: 'MIN', value: time.minutes },
-    { label: 'SEC', value: time.seconds },
-  ];
+function Countdown({ label }: { label: string }) {
+  // The same midnight clock the header strip runs on, so the two can never
+  // disagree on how long Cyber December has left.
+  const values = useMidnightCountdown();
 
   return (
-    <div className="flex gap-3">
-      {blocks.map((b) => (
-        <div key={b.label} className="flex flex-col items-center">
-          <div className="w-14 h-14 md:w-16 md:h-16 bg-white/10 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/10">
-            <span className="text-xl md:text-2xl font-heading font-bold text-white tabular-nums">
-              {String(b.value).padStart(2, '0')}
+    <div className="flex flex-col items-center gap-3">
+      <span className="font-condensed text-[clamp(11px,3vw,14px)] font-semibold uppercase tracking-[0.22em] text-ink-invert">
+        {label}
+      </span>
+
+      <div className="flex items-stretch gap-2.5 sm:gap-3" role="timer" aria-live="off">
+        {values.map((value, i) => (
+          <div
+            key={COUNTDOWN_WORDS[i]}
+            className="flex min-w-[66px] flex-col items-center justify-center gap-0.5 rounded-[10px] bg-ink-invert/92 px-3 py-2.5 backdrop-blur-sm sm:min-w-[78px] sm:py-3"
+          >
+            <span className="h-display tabular text-[clamp(24px,6vw,34px)] leading-none text-ink">
+              {value === null ? "--" : String(value).padStart(2, "0")}
+            </span>
+            <span className="font-condensed text-[10px] uppercase tracking-[0.18em] text-ink-muted sm:text-[11px]">
+              {COUNTDOWN_WORDS[i]}
             </span>
           </div>
-          <span className="text-[9px] md:text-[10px] text-white/50 font-medium mt-1.5 tracking-wider">
-            {b.label}
-          </span>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
 
-export default function Hero() {
-  const [current, setCurrent] = useState(0);
-  const [direction, setDirection] = useState(1);
 
-  const goTo = useCallback(
-    (index: number) => {
-      setDirection(index > current ? 1 : -1);
-      setCurrent(index);
-    },
-    [current],
-  );
+export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const parallax = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setDirection(1);
-      setCurrent((prev) => (prev + 1) % slides.length);
-    }, 6000);
-    return () => clearInterval(timer);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const slide = heroSlides[index];
+  const timer = useRef<number | null>(null);
+
+  const go = useCallback((next: number) => {
+    setIndex((next + heroSlides.length) % heroSlides.length);
   }, []);
 
-  const slide = slides[current];
+  useEffect(() => {
+    if (paused) return;
+    timer.current = window.setTimeout(
+      () => setIndex((i) => (i + 1) % heroSlides.length),
+      SLIDE_MS
+    );
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, [index, paused]);
 
-  const slideVariants = {
-    enter: (dir: number) => ({ x: dir > 0 ? '100%' : '-100%', opacity: 0 }),
-    center: { x: 0, opacity: 1 },
-    exit: (dir: number) => ({ x: dir > 0 ? '-30%' : '30%', opacity: 0 }),
-  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(index + 1);
+      if (e.key === "ArrowLeft") go(index - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, go]);
 
   return (
-    <section className="relative h-[60vh] md:h-[85vh] overflow-hidden bg-hf-dark">
-      <AnimatePresence custom={direction} mode="popLayout">
+    <section
+      ref={sectionRef}
+      className="relative isolate overflow-hidden bg-navy-deep"
+      style={{ minHeight: "max(560px, calc(100svh - var(--hdr-stack)))" }}
+      aria-roledescription="carousel"
+      aria-label="Uitgelichte collecties"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Backdrop: the outgoing image stays until the new one has faded in */}
+      <AnimatePresence initial={false}>
         <motion.div
-          key={current}
-          custom={direction}
-          variants={slideVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0"
+          key={slide.image}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 1.1, ease: EASE }}
+          className="absolute inset-0 -z-10"
         >
-          <div
-            className="absolute inset-0 bg-cover bg-center scale-105"
-            style={{ backgroundImage: `url(${slide.image})` }}
-          />
-          <div className={`absolute inset-0 bg-gradient-to-r ${slide.overlay}`} />
+          {/* The image drifts slower than the page, so the hero gains depth */}
+          <motion.div
+            style={{ y: parallax, scale: 1.08 }}
+            className="hero-zoom absolute inset-0"
+          >
+            {slide.imageMobile && (
+              <Image
+                src={slide.imageMobile}
+                alt=""
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                unoptimized
+                className="object-cover object-[50%_40%] md:hidden"
+              />
+            )}
+            <Image
+              src={slide.image}
+              alt=""
+              fill
+              priority={index === 0}
+              sizes="100vw"
+              unoptimized
+              className={`object-cover object-[50%_40%] ${slide.imageMobile ? "max-md:hidden" : ""}`}
+            />
+          </motion.div>
+          <div className="hero-scrim absolute inset-0" />
         </motion.div>
       </AnimatePresence>
 
-      <div className="relative z-10 h-full max-w-7xl mx-auto px-4 md:px-12 flex flex-col justify-end pb-12 md:pb-20">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="flex items-center gap-3 mb-4"
-            >
-              <div className="w-8 h-[2px] bg-hf-accent" />
-              <span className="text-xs md:text-sm font-heading font-semibold tracking-[0.3em] text-hf-accent">
-                {slide.pretitle}
-              </span>
-            </motion.div>
-
-            <motion.h2
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.6 }}
-              className="font-heading text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-bold leading-[0.9] tracking-tight text-white mb-4 whitespace-pre-line"
-            >
-              {slide.title}
-            </motion.h2>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="text-base md:text-lg text-white/70 max-w-md mb-8 font-body"
-            >
-              {slide.subtitle}
-            </motion.p>
-
-            {current === 0 && (
+      {/* Copy column, swipeable on touch */}
+      <motion.div
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.12}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -70) go(index + 1);
+          if (info.offset.x > 70) go(index - 1);
+        }}
+        className="relative flex min-h-[inherit] items-center"
+        style={{ minHeight: "max(560px, calc(100svh - var(--hdr-stack)))" }}
+      >
+        <div
+          className="mx-auto w-full max-w-[1600px]"
+          style={{
+            paddingInline: "var(--gut)",
+            paddingBlock: "clamp(56px, 8vw, 120px)",
+          }}
+        >
+          <div className="mx-auto flex w-full max-w-[860px] flex-col items-center text-center">
+            <AnimatePresence mode="wait">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-                className="mb-8"
+                key={index}
+                className="flex w-full flex-col items-center"
               >
-                <p className="text-xs text-white/40 tracking-wider font-heading mb-3">ACTIE EINDIGT OVER</p>
-                <CountdownTimer />
-              </motion.div>
-            )}
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-            >
-              <Link
-                href={slide.href}
-                className="group inline-flex items-center gap-3 bg-white text-hf-dark px-8 py-4 rounded-full font-heading text-sm font-bold tracking-wider hover:bg-hf-accent hover:text-white transition-all duration-300"
-              >
-                {slide.cta}
-                <svg
-                  className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                </svg>
-              </Link>
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
-
-        <div className="absolute bottom-6 right-6 md:bottom-10 md:right-12 flex items-center gap-3">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goTo(i)}
-              className="relative w-10 h-1 rounded-full overflow-hidden bg-white/20"
-              aria-label={`Slide ${i + 1}`}
-            >
-              {i === current && (
+                {/* Trustpilot sits above everything, smaller than the copy */}
                 <motion.div
-                  className="absolute inset-0 bg-white rounded-full"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 6, ease: 'linear' }}
-                  style={{ transformOrigin: 'left' }}
-                />
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 1.1, delay: 0.4, ease: EASE }}
+                  className="mb-6 max-w-full rounded-[10px] border border-ink-invert/25 bg-navy-deep/40 px-2.5 py-2 backdrop-blur-sm"
+                >
+                  <TrustpilotBadge size="xs" full invert />
+                </motion.div>
+
+                {slide.eyebrow && (
+                  <motion.p
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 1, delay: 0.5, ease: EASE }}
+                    className="font-condensed mb-4 text-[clamp(12px,3.4vw,17px)] font-bold uppercase tracking-[0.2em] text-ink-invert"
+                  >
+                    {slide.eyebrow}
+                  </motion.p>
+                )}
+
+                {/* Each line rises out of its own mask */}
+                <h1 className="h-display text-ink-invert [text-shadow:0_2px_24px_rgba(0,0,0,0.3)]">
+                  {slide.lines.map((line, i) => (
+                    <span key={line} className="block overflow-hidden">
+                      <span
+                        className="line-rise block text-[clamp(32px,8.2vw,74px)] font-bold tracking-[0.02em]"
+                        style={{ animationDelay: `${i * 0.14}s` }}
+                      >
+                        {line}
+                      </span>
+                    </span>
+                  ))}
+                </h1>
+
+                {slide.highlight && (
+                  <motion.p
+                    initial={{ opacity: 0, scale: 0.94 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
+                    /* A long offer needs a smaller type size or it runs
+                       off a phone. Measured against the narrowest card
+                       this hero is shown on, not guessed. */
+                    className={`hl-band h-display mt-3 inline-block rounded-[10px] px-[clamp(16px,4vw,32px)] py-[clamp(6px,1.6vw,12px)] font-bold ${
+                      slide.highlight.length > 14
+                        ? "text-[clamp(23px,6.6vw,62px)]"
+                        : "text-[clamp(34px,9.4vw,80px)]"
+                    }`}
+                  >
+                    {/* The offer writes itself in. The ghost copy holds
+                        the full width from the first frame, so nothing
+                        below it jumps while the letters arrive, and the
+                        visible copy is clipped open a character at a
+                        time over it. */}
+                    <span
+                      className="hl-type"
+                      style={
+                        {
+                          "--hl-chars": slide.highlight.length,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <span className="hl-type-ghost" aria-hidden="true">
+                        {slide.highlight}
+                      </span>
+                      <span className="hl-type-live">{slide.highlight}</span>
+                    </span>
+                  </motion.p>
+                )}
+
+                {slide.lead && (
+                  <motion.p
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 1.1, delay: 0.6, ease: EASE }}
+                    className="mt-5 max-w-[46ch] text-[15px] leading-relaxed text-ink-invert/80 md:text-[16px]"
+                  >
+                    {slide.lead}
+                  </motion.p>
+                )}
+
+                {slide.countdown && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 1.1, delay: 0.68, ease: EASE }}
+                    className="mt-8"
+                  >
+                    <Countdown
+                      label={`${slide.eyebrow ?? "Cyber December sale"} eindigt over`}
+                    />
+                  </motion.div>
+                )}
+
+                <motion.div
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 1.1, delay: 0.75, ease: EASE }}
+                  className="mt-8 flex w-full flex-wrap items-center justify-center gap-3 sm:gap-4"
+                >
+                  {slide.actions.map((action) => (
+                    <Link
+                      key={action.label}
+                      href={action.href}
+                      className="btn-glass min-w-[calc(50%-6px)] flex-1 sm:min-w-[232px] sm:flex-none"
+                    >
+                      {action.label}
+                      <ArrowDiagonal className="h-2.5 w-2.5" />
+                    </Link>
+                  ))}
+                </motion.div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Dot nav with a progress ring on the active slide */}
+      <div className="absolute inset-x-0 bottom-6 z-20 flex items-center justify-center gap-1">
+        {heroSlides.map((s, i) => {
+          const active = i === index;
+          return (
+            <button
+              key={s.image}
+              type="button"
+              onClick={() => go(i)}
+              aria-label={`Ga naar slide ${i + 1}`}
+              aria-current={active}
+              className="relative flex h-8 w-8 items-center justify-center"
+            >
+              <span
+                className={`block rounded-full transition-all duration-500 ${
+                  active ? "h-1.5 w-1.5 bg-ink-invert" : "h-1.5 w-1.5 bg-ink-invert/35"
+                }`}
+              />
+              {active && (
+                <svg
+                  viewBox="0 0 32 32"
+                  className="absolute inset-0 h-8 w-8 -rotate-90"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="16"
+                    cy="16"
+                    r="13"
+                    fill="none"
+                    stroke="rgba(243,240,234,0.25)"
+                    strokeWidth="1"
+                  />
+                  <motion.circle
+                    key={`${index}-${paused}`}
+                    cx="16"
+                    cy="16"
+                    r="13"
+                    fill="none"
+                    stroke="var(--color-ink-invert)"
+                    strokeWidth="1"
+                    strokeLinecap="round"
+                    pathLength={1}
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: paused ? 0 : 1 }}
+                    transition={{ duration: paused ? 0 : SLIDE_MS / 1000, ease: "linear" }}
+                  />
+                </svg>
               )}
             </button>
-          ))}
-        </div>
-
-        <motion.div
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 hidden md:flex"
-          animate={{ y: [0, 8, 0] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        >
-          <span className="text-[10px] text-white/30 tracking-widest font-heading">SCROLL</span>
-          <div className="w-[1px] h-6 bg-gradient-to-b from-white/40 to-transparent" />
-        </motion.div>
+          );
+        })}
       </div>
     </section>
   );

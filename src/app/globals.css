@@ -1,31 +1,625 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-hf-bg: #ffffff;
-  --color-hf-bg-soft: #f8f8f8;
-  --color-hf-bg-muted: #f0f0f0;
-  --color-hf-dark: #0a0a0a;
-  --color-hf-dark-surface: #111111;
-  --color-hf-dark-elevated: #1a1a1a;
-  --color-hf-text: #0a0a0a;
-  --color-hf-text-secondary: #4b5563;
-  --color-hf-text-muted: #9ca3af;
-  --color-hf-accent: #e63946;
-  --color-hf-accent-hover: #c62d39;
-  --color-hf-gold: #c9a96e;
-  --color-hf-border: #e5e7eb;
-  --color-hf-success: #22c55e;
-  --font-heading: var(--font-oswald);
+  /* Clean neutrals. The warm beige palette is gone: white page, black type. */
+  --color-bone: #ffffff;
+  --color-ivory: #fafafa;
+  --color-sand: #f2f2f2;
+  --color-linen: #e4e4e4;
+
+  /* Black is the brand core: type, dark bands, primary buttons.
+     The navy-* names are kept so every component moves at once. */
+  --color-navy: #000000;
+  --color-navy-deep: #000000;
+  --color-navy-soft: #1a1a1a;
+  --color-navy-tint: #2e2e2e;
+
+  /* Cyber December neon blue. forest-* keeps its name and carries the deep
+     tone, the one that stays legible as small type on white. */
+  --color-forest: #0072c6;
+  --color-forest-soft: #27c6ff;
+  --color-moss: #5a5a5a;
+
+  /* Campaign highlights: the light neon blue, always carrying black type */
+  --color-camel: #00cfff;
+  --color-camel-soft: #8ae9ff;
+  --color-camel-pale: #e2f8ff;
+
+  /* WhatsApp keeps its own brand green, it is not a campaign colour */
+  --color-whatsapp: #1faa52;
+  --color-whatsapp-soft: #25d366;
+
+  /* Type */
+  --color-ink: #000000;
+  --color-ink-soft: #4a4a4a;
+  --color-ink-muted: #8a8a8a;
+  --color-ink-invert: #ffffff;
+
+  /* Hairlines */
+  --color-line: rgba(0, 0, 0, 0.12);
+  --color-line-strong: rgba(0, 0, 0, 0.26);
+  --color-line-dark: rgba(255, 255, 255, 0.18);
+
+  /* Struck prices and stock warnings */
+  --color-clay: #d81f1f;
+  --color-trustpilot: #00b67a;
+
+  --font-heading: var(--font-condensed);
   --font-body: var(--font-inter);
   --font-display: var(--font-playfair);
+
+  --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  /* Page gutter and section rhythm, shared by every section */
+  --gut: clamp(18px, 5vw, 80px);
+  --section-y: clamp(64px, 8vw, 110px);
+  --section-y-lg: clamp(72px, 9vw, 120px);
+  --hdr: 64px;
+  /* The marquee plus the countdown strip. Only a first-paint estimate: the
+     header measures itself and overwrites --hdr-stack once mounted. */
+  --ann: 79px;
+  /* Everything below the fixed header stack offsets by this */
+  --hdr-stack: calc(var(--hdr) + var(--ann));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --hdr: 76px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --hdr: 104px;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--color-hf-bg);
-  color: var(--color-hf-text);
+  background: var(--color-bone);
+  color: var(--color-ink);
   font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* `clip` contains stray overflow without making the body a scroll
+     container, which `hidden` does — and that breaks position: sticky. */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-navy);
+  color: var(--color-ink-invert);
+}
+
+/* ---- Type treatments ------------------------------------------------- */
+
+/* Condensed caps carry the streetwear voice on headlines. The live shop
+   sets these heavy, so 700 is the floor here, not 600. */
+.h-display {
+  font-family: var(--font-heading), "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 0.94;
+}
+
+/* Labels, buttons, prices and product titles all run condensed, as the
+   live shop does. Only paragraphs of running copy stay in Inter. */
+.font-condensed {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+}
+
+/* Wide-tracked caps for labels, nav and buttons */
+.caps {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Sits above every section heading */
+.eyebrow {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prices read as condensed numerals on the live shop */
+.price {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ---- Buttons: hover wipes a panel up, never a colour fade ------------ */
+
+.pill {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px;
+  padding: 16px 34px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-weight: 700;
+  transition: color 0.6s var(--ease-brand), border-color 0.6s var(--ease-brand);
+}
+
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateY(101%);
+  transition: transform 0.6s var(--ease-brand);
+}
+
+.pill:hover::before,
+.pill:focus-visible::before {
+  transform: translateY(0);
+}
+
+.pill-navy {
+  background: var(--color-navy);
+  color: var(--color-ink-invert);
+  border: 1px solid var(--color-navy);
+}
+.pill-navy::before {
+  background: var(--color-forest);
+}
+.pill-navy:hover,
+.pill-navy:focus-visible {
+  border-color: var(--color-forest);
+}
+
+.pill-outline {
+  background: transparent;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+}
+.pill-outline::before {
+  background: var(--color-navy);
+}
+.pill-outline:hover,
+.pill-outline:focus-visible {
+  color: var(--color-ink-invert);
+  border-color: var(--color-navy);
+}
+
+.pill-light {
+  background: transparent;
+  color: var(--color-ink-invert);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.pill-light::before {
+  background: var(--color-ink-invert);
+}
+.pill-light:hover,
+.pill-light:focus-visible {
+  color: var(--color-navy);
+  border-color: var(--color-ink-invert);
+}
+
+/* Square primary action, for the add-to-cart button */
+.btn-block {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0;
+  padding: 20px 28px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+  background: var(--color-navy);
+  color: var(--color-ink-invert);
+  border: 1px solid var(--color-navy);
+  transition: background-color 0.5s var(--ease-brand);
+}
+
+.btn-block:hover:not(:disabled) {
+  background: var(--color-navy-soft);
+}
+
+.btn-block:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* A highlight sweeps across the button so it keeps catching the eye */
+.btn-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: btn-sheen 3.4s ease-in-out infinite;
+}
+
+.btn-block:disabled::after {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes btn-sheen {
+  0% {
+    background-position: 180% 0;
+  }
+  55%,
+  100% {
+    background-position: -80% 0;
+  }
+}
+
+/* The inverse, for white-on-black bands such as the deal of the week */
+.btn-block-light {
+  background: var(--color-ink-invert);
+  color: var(--color-ink);
+  border-color: var(--color-ink-invert);
+}
+
+.btn-block-light:hover:not(:disabled) {
+  background: var(--color-camel);
+  border-color: var(--color-camel);
+}
+
+.btn-block-light::after {
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(0, 0, 0, 0.12) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+}
+
+
+/* Liquid-glass action, the pair the live hero sets over its photo */
+.btn-glass {
+  font-family: var(--font-condensed), "Arial Narrow", sans-serif;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  border-radius: 10px;
+  padding: clamp(13px, 3.4vw, 16px) clamp(14px, 4vw, 24px);
+  font-size: clamp(12px, 3.3vw, 15px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  line-height: 1;
+  color: var(--color-ink-invert);
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 30px rgba(0, 0, 0, 0.25);
+  transition:
+    background-color 0.5s var(--ease-brand),
+    border-color 0.5s var(--ease-brand);
+}
+
+.btn-glass:hover,
+.btn-glass:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+/* Frosted gallery arrow. A white glass would vanish on the studio cutouts,
+   which are shot on white, so the tint is dark with a light rim. */
+.glass-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-ink-invert);
+  background: rgba(10, 10, 10, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 6px 20px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color 0.4s var(--ease-brand),
+    border-color 0.4s var(--ease-brand),
+    opacity 0.4s var(--ease-brand);
+}
+
+.glass-arrow:hover:not(:disabled),
+.glass-arrow:focus-visible:not(:disabled) {
+  background: rgba(10, 10, 10, 0.52);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+
+.glass-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The campaign panel the headline's key line sits on */
+.hl-band {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(
+    96deg,
+    var(--color-forest) 0%,
+    var(--color-camel) 48%,
+    var(--color-forest) 100%
+  );
+  color: var(--color-ink);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+}
+
+/* A glint travelling over the panel, the way light moves across a
+   painted sign. Over the panel and not through the letters: this band
+   carries the offer itself, and text that dips in contrast halfway
+   through a sweep is text someone misreads. It waits until the line has
+   finished typing, then pauses between passes so it reads as a sign
+   catching the light rather than something blinking for attention. */
+.hl-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    104deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 62%
+  );
+  background-size: 260% 100%;
+  animation: hl-sheen 4.2s ease-in-out 2s infinite;
+}
+
+@keyframes hl-sheen {
+  0% {
+    background-position: 170% 0;
+  }
+  45%,
+  100% {
+    background-position: -70% 0;
+  }
+}
+
+/* The offer writes itself in on arrival.
+   Two copies sit on top of each other: a hidden one that reserves the
+   final width from the first frame, so the countdown and the buttons
+   below never jump, and a visible one clipped open in whole character
+   steps above it. The caret blinks while the line is being written and
+   is gone once it is done, instead of sitting there forever. */
+.hl-type {
+  position: relative;
+  display: inline-block;
+}
+
+.hl-type-ghost {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.hl-type-live {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 0.055em solid currentColor;
+  animation:
+    hl-type 1.15s steps(var(--hl-chars, 18), end) 0.45s forwards,
+    hl-caret 0.58s step-end 0.45s 3 forwards;
+}
+
+@keyframes hl-type {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes hl-caret {
+  0%,
+  49% {
+    border-color: currentColor;
+  }
+  50%,
+  100% {
+    border-color: transparent;
+  }
+}
+
+/* Nav underline grows from the left */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 1px;
+  width: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-brand);
+}
+.nav-link:hover::after,
+.nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* ---- Scrims ---------------------------------------------------------- */
+
+/* The copy is centred over the photo, so the dim is centred too: heavier
+   through the middle band and at the foot, lighter at the edges. */
+.hero-scrim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.72),
+      rgba(0, 0, 0, 0.46) 45%,
+      rgba(0, 0, 0, 0.58)
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(0, 0, 0, 0.4) 0%,
+      rgba(0, 0, 0, 0) 72%
+    );
+}
+
+@media (max-width: 767px) {
+  .hero-scrim::after {
+    background: linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.88) 8%,
+      rgba(0, 0, 0, 0.55) 48%,
+      rgba(0, 0, 0, 0.42)
+    );
+  }
+}
+
+/* ---- Motion ---------------------------------------------------------- */
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--marquee-duration, 38s) linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marquee var(--marquee-duration, 38s) linear infinite reverse;
+}
+
+.marquee-host:hover .animate-marquee,
+.marquee-host:hover .animate-marquee-reverse {
+  animation-play-state: paused;
+}
+
+/* Hero headline lines slide up out of an overflow mask */
+@keyframes line-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.line-rise {
+  display: block;
+  animation: line-rise 1.4s var(--ease-brand) both;
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.hero-zoom {
+  animation: hero-zoom 2.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Sweeps a highlight across the 4=3 bar while a free slot is live */
+.deal-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(0, 207, 255, 0.6) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2.6s ease-in-out infinite;
+}
+
+/* A light-blue sweep that travels across the words themselves rather
+   than over a bar behind them: the text is the mask, so the colour runs
+   through the letters. The base colour stays under it, so the heading is
+   still perfectly readable mid-sweep and when the animation is off. */
+.shimmer-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-forest) 0%,
+    var(--color-forest) 38%,
+    var(--color-camel-soft) 50%,
+    var(--color-forest) 62%,
+    var(--color-forest) 100%
+  );
+  background-size: 260% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer-sweep 3.4s linear infinite;
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 160% 0;
+  }
+  100% {
+    background-position: -60% 0;
+  }
 }
 
 .hide-scrollbar::-webkit-scrollbar {
@@ -36,20 +630,26 @@ body {
   scrollbar-width: none;
 }
 
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .deal-shimmer,
+  .shimmer-text,
+  .line-rise,
+  .hero-zoom,
+  .hl-band::after,
+  .btn-block::after {
+    animation: none;
+  }
 
-.animate-marquee {
-  animation: marquee 25s linear infinite;
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.4); }
-  50% { box-shadow: 0 0 0 8px rgba(230, 57, 70, 0); }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+  /* Without the typing animation the clipped copy would stay at zero
+     width, so the offer would simply not be there. Show it in full. */
+  .hl-type-live {
+    width: 100%;
+    border-color: transparent;
+    animation: none;
+  }
 }

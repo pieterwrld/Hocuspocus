@@ -233,6 +233,27 @@ export async function getCatalogueProduct(
     };
   }
 
+  /**
+   * The shop could not answer for this one product. That does not mean
+   * the product is gone: the grid it was clicked from came out of the
+   * catalogue, which is cached and falls back to the last good snapshot,
+   * while this is a fresh single request that the shop can refuse on its
+   * own. Looking only in the bundled demo list turned that refusal into
+   * a 404 on a product the customer was looking straight at.
+   *
+   * So ask the catalogue the page itself was built from. Without the
+   * live record there are no variations, and ProductDetail already
+   * renders that case — it is the same path the demo list used.
+   */
+  const { products } = await getCatalogue();
+  const known = products.find((p) => p.slug === slug);
+  if (known) {
+    const content = await getContent();
+    const o = content.productOverrides?.[slug];
+    if (o?.hidden) return { product: null, woo: null };
+    return { product: o?.badge ? { ...known, badge: o.badge } : known, woo: null };
+  }
+
   const fallback = fallbackProducts.find((p) => p.slug === slug) ?? null;
   return { product: fallback, woo: null };
 }

@@ -255,7 +255,7 @@ export const announcements = [
   "Cyber December sale, tot 80% korting op alles",
   "4 Halen = 3 Betalen op de hele collectie",
   `Gratis verzending vanaf € ${freeShippingFrom}`,
-  "Voor 17:00 besteld, morgen in huis",
+  "Binnen 2 werkdagen in huis",
 ];
 
 export interface Review {

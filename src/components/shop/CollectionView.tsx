@@ -24,12 +24,15 @@ interface CollectionViewProps {
   title: string;
   /** Pre-selects a brand; the `?merk=` query does the same thing. */
   initialBrand?: string;
+  /** Pre-selects a sort order; defaults to "featured". */
+  initialSort?: SortValue;
 }
 
 export function CollectionView({
   products,
   title,
   initialBrand,
+  initialSort = "featured",
 }: CollectionViewProps) {
   const searchParams = useSearchParams();
 
@@ -61,7 +64,7 @@ export function CollectionView({
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
-  const [sort, setSort] = useState<SortValue>("featured");
+  const [sort, setSort] = useState<SortValue>(initialSort);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);

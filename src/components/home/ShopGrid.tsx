@@ -46,9 +46,9 @@ export function ShopGrid({
 }) {
   const products = catalogue ?? bundled;
 
-  // "Aanbevolen" means what the shop is actually selling. Without the
-  // report it is empty and the catalogue keeps its own order, which is
-  // alphabetical — that is how a football shirt came to lead the page.
+  // Sales rank, used to separate products that are equally well
+  // stocked. Empty when the report cannot answer, which costs nothing:
+  // the ordering below stands on stock alone.
   const rank = useMemo(
     () => new Map(bestsellerIds.map((id, i) => [id, i])),
     [bestsellerIds]
@@ -97,28 +97,40 @@ export function ShopGrid({
         return [...result].sort((a, b) => a.name.localeCompare(b.name, "nl"));
       default: {
         /**
-         * What sold, then what is best stocked.
+         * What there is most of to sell, then what sold.
          *
-         * The sales report only has an opinion about a few dozen
-         * products. Narrow the grid to one group — jackets, tracksuits —
-         * and most of what is left sold nothing in the last month, so
-         * ranking by sales alone left those in catalogue order, which is
-         * alphabetical. A coat available in one size led a filter while
-         * the same coat in six sizes sat below it.
+         * This grid is the shop window, so it opens on the products a
+         * customer is most likely to be able to buy: the widest run of
+         * sizes still in stock. Sales rank only separates products that
+         * are equally well stocked.
          *
-         * So anything the report is silent about is ordered by how much
-         * of it there is to sell: the widest run of in-stock sizes
-         * first. A customer who filters on jackets wants the one their
-         * size is still in.
+         * It was the other way round, and that broke twice over. With
+         * the report answering, a coat with only XL left led the page
+         * over the same coat in five sizes. With the report silent — it
+         * is a live call to the shop and it does fail — nothing ranked
+         * at all and the grid fell back to catalogue order, which is
+         * alphabetical: a football shirt first, a one-size tracksuit
+         * straight under it.
+         *
+         * A product with no size axis — a bag, a watch, a perfume —
+         * cannot be half sold out, so it counts as well stocked rather
+         * than as a single leftover size.
          */
         const far = Number.MAX_SAFE_INTEGER;
-        const stock = (p: Product) => (p.inStock ? p.sizes.length : -1);
+        const breadth = (p: Product) => {
+          if (!p.inStock) return -1;
+          if (p.sizes.length === 0) return 4;
+          return p.sizes.length;
+        };
 
         return [...result].sort((a, b) => {
-          const bySales =
-            (rank.get(a.id) ?? far) - (rank.get(b.id) ?? far);
+          const byStock = breadth(b) - breadth(a);
+          if (byStock !== 0) return byStock;
+
+          const bySales = (rank.get(a.id) ?? far) - (rank.get(b.id) ?? far);
           if (bySales !== 0) return bySales;
-          return stock(b) - stock(a);
+
+          return b.id - a.id;
         });
       }
     }

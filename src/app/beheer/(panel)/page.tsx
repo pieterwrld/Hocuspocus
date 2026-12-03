@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getContent, hasBlobStore } from "@/lib/content";
 import { getCategories, measureShop, WOO_SITE } from "@/lib/woo";
+import { getCatalogue } from "@/lib/catalogue";
 import { Card, Notice, PageHead, Status } from "../ui";
 import { RefreshButton } from "./RefreshButton";
 
@@ -43,11 +44,37 @@ function formatSaved(iso: string): string {
 export default async function BeheerDashboard() {
   const blobReady = hasBlobStore();
 
-  const [content, categories, pulse] = await Promise.all([
+  const [content, categories, pulse, catalogue] = await Promise.all([
     getContent(),
     getCategories().catch(() => []),
     measureShop(),
+    getCatalogue(),
   ]);
+
+  /**
+   * Which catalogue the site is actually serving.
+   *
+   * This failed silently for weeks. When the shop could not be read the
+   * site fell back to a bundled list of sample products — a hundred
+   * items that are not in this shop — and nothing anywhere said so, so
+   * it was found by a customer tapping one and getting "page not found".
+   * It is on the dashboard now because it is the one fault that looks
+   * completely normal from the outside.
+   */
+  const stock =
+    catalogue.source === "live"
+      ? { ok: true, label: `Catalogus live · ${catalogue.products.length} producten`, hint: "" }
+      : catalogue.source === "snapshot"
+        ? {
+            ok: false,
+            label: `Catalogus uit bewaarde kopie · ${catalogue.products.length} producten`,
+            hint: "De winkel kon niet volledig gelezen worden, dus de site toont de laatste goede kopie. Dit is echte voorraad, maar prijzen en maten kunnen verouderd zijn.",
+          }
+        : {
+            ok: false,
+            label: "Catalogus uit voorbeeldlijst",
+            hint: "Let op: dit zijn geen producten uit jouw winkel. De site kon de winkel niet lezen en heeft ook geen bewaarde kopie. Klanten zien nu artikelen die niet bestaan.",
+          };
 
   /**
    * What the number means, in words rather than a colour alone.
@@ -105,6 +132,13 @@ export default async function BeheerDashboard() {
                 </span>
               </span>
             </Status>
+
+            <Status ok={stock.ok}>{stock.label}</Status>
+            {stock.hint && (
+              <p className="border-l-2 border-clay pl-3 text-[13px] leading-relaxed text-ink-soft">
+                {stock.hint}
+              </p>
+            )}
 
             <Status ok={shopReachable}>
               {shopReachable

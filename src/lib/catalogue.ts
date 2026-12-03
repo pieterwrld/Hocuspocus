@@ -65,6 +65,12 @@ export interface Catalogue {
   reportedTotal: number;
   /** False when a page of the catalogue failed to load. */
   complete: boolean;
+  /**
+   * Where these products came from. Silent degradation is what made the
+   * demo list hard to catch — it looked like a shop, just not this one —
+   * so every path says which it is and the panel shows it.
+   */
+  source: "live" | "snapshot" | "demo";
 }
 
 async function build(): Promise<Catalogue> {
@@ -73,12 +79,15 @@ async function build(): Promise<Catalogue> {
   // That is slow enough to blow Next's per-page budget and hammers Wordfence
   // for nothing, since the result is replaced on the first real request.
   if (process.env.NEXT_PHASE === "phase-production-build") {
-    return {
-      products: fallbackProducts,
-      live: false,
-      reportedTotal: 0,
-      complete: false,
-    };
+    // ...but it must still be real stock. Handing back the bundled demo
+    // list here is what put a hundred products that do not exist on the
+    // live site: the collection pages are prerendered, so they were
+    // built from the demo list and served that way until their first
+    // revalidation, while the product pages resolved live and answered
+    // the resulting taps with 404. The snapshot is this shop's own
+    // catalogue and sits in blob storage, so reading it costs
+    // WooCommerce nothing, which is the whole point of this guard.
+    return lastGoodOr(fallbackProducts);
   }
 
 
@@ -124,6 +133,7 @@ async function build(): Promise<Catalogue> {
     live: true,
     reportedTotal: live.reportedTotal,
     complete: live.complete,
+    source: "live",
   };
 }
 
@@ -143,6 +153,7 @@ async function lastGoodOr(bundled: Product[]): Promise<Catalogue> {
       live: true,
       reportedTotal: snapshot.products.length,
       complete: false,
+      source: "snapshot",
     };
   }
   return {
@@ -150,6 +161,7 @@ async function lastGoodOr(bundled: Product[]): Promise<Catalogue> {
     live: false,
     reportedTotal: 0,
     complete: false,
+    source: "demo",
   };
 }
 
@@ -193,18 +205,14 @@ const buildCached = unstable_cache(
 
 /** Live products with the admin panel's hiding, badges and order applied. */
 export async function getCatalogue(): Promise<Catalogue> {
-  const [{ products, live, reportedTotal, complete }, content] = await Promise.all([
+  const [{ products, live, reportedTotal, complete, source }, content] = await Promise.all([
     // A refused read must not take the page down with it: the shop says
     // plainly that it cannot be reached, which is the truth, and the
     // next request tries again.
-    buildCached().catch(
-      (): Catalogue => ({
-        products: fallbackProducts,
-        live: false,
-        reportedTotal: 0,
-        complete: false,
-      })
-    ),
+    // A refused read must not take the page down with it, and must not
+    // invent a catalogue either: this used to hand back the demo list,
+    // skipping the snapshot that `build` itself would have used.
+    buildCached().catch(() => lastGoodOr(fallbackProducts)),
     getContent(),
   ]);
 
@@ -217,7 +225,8 @@ export async function getCatalogue(): Promise<Catalogue> {
     });
 
   const order = content.productOrder ?? [];
-  if (order.length === 0) return { products: visible, live, reportedTotal, complete };
+  if (order.length === 0)
+    return { products: visible, live, reportedTotal, complete, source };
 
   // Anything the panel has not placed keeps its shop order, after the rest.
   const rank = new Map(order.map((slug, i) => [slug, i]));
@@ -227,7 +236,7 @@ export async function getCatalogue(): Promise<Catalogue> {
     return ar - br;
   });
 
-  return { products: sorted, live, reportedTotal, complete };
+  return { products: sorted, live, reportedTotal, complete, source };
 }
 
 /**

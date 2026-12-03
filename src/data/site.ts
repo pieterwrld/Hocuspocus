@@ -272,42 +272,42 @@ export interface Review {
 export const trustpilotReviews: Review[] = [
   {
     author: "Michel",
-    date: "oktober 2026",
+    date: "december 2026",
     body: "Parajumper donsjas besteld top kwaliteit!!! Heel veel spullen diversen topmerken super snel geleverd. Je wordt op de hoogte gehouden via WhatsApp en e-mail met trackingcode. Zeer goede service.",
   },
   {
     author: "Remy J.",
-    date: "oktober 2026",
+    date: "december 2026",
     body: "Beste shop om goedkoop je designer spullen aan te schaffen. Heb al meerdere keren schoenen, petjes en jassen besteld en dit zijn zeker aanraders! Top kwaliteit, 1/2 dagen verzending en eerlijke prijzen.",
   },
   {
     author: "Vince B.",
-    date: "augustus 2026",
+    date: "oktober 2026",
     body: "Prijs-kwaliteitverhouding super goed. Zijn snel met opsturen, goed verpakt en goede communicatie over de levering. De moeite waard om te bestellen, na een paar keer besteld te hebben blijft het goed!",
   },
   {
     author: "Oosterwolde O.",
-    date: "augustus 2026",
+    date: "oktober 2026",
     body: "Dit moet ik even met jullie delen: ik heb een tas besteld en de manier hoe mijn bestelling is gegaan is echt top. Ik geef hier een 10 op 10 voor. Gaan jullie zo door en mensen: gewoon bestellen.",
   },
   {
     author: "P. H.",
-    date: "juni 2026",
+    date: "september 2026",
     body: "In eerste instantie wat terughoudend om te bestellen, maar goh wat een mooie kwaliteit spullen heeft deze webwinkel. Ook de wijze waarop je op de hoogte wordt gehouden van je bestelling en verzending is top.",
   },
   {
     author: "Patrick",
-    date: "juni 2026",
+    date: "september 2026",
     body: "Top kwaliteit kleding! Niks op aan te merken. Eerste keer hier besteld, en zeker voor herhaling vatbaar. Levering was ook snel en je wordt goed op de hoogte gehouden via mail, sms en WhatsApp.",
   },
   {
     author: "Marco",
-    date: "mei 2026",
+    date: "augustus 2026",
     body: "Mooie nette kleding, goede kwaliteit, goed verpakt. Ben zo tevreden dat ik nog een bestelling heb geplaatst. En ook nog eens snel geleverd. Zeer betrouwbaar.",
   },
   {
     author: "Eddie",
-    date: "mei 2026",
+    date: "augustus 2026",
     body: "Hoodfash is een top site. Snelle verzending en goede communicatie. Zeer aan te raden voor betaalbare kleding, schoenen en zonnebrillen.",
   },
 ];
@@ -317,14 +317,14 @@ export const featuredReviews: Review[] = [
     author: "Brian N.",
     title: "T-shirts waaauw",
     body: "Beste site om goedkoop designer shirtjes te halen. Beste kwaliteit en snelle levering.",
-    date: "november 2026",
+    date: "december 2026",
     verified: true,
   },
   {
     author: "Anna H.",
     title: "Geen dropshipping",
     body: "Hoodfash levert in max 2 dagen. Heb net mijn 9de bestelling ontvangen, weer binnen 2 dagen geleverd. Retouren gaat ook altijd heel soepel hier.",
-    date: "november 2026",
+    date: "december 2026",
     verified: true,
   },
   {
@@ -338,7 +338,7 @@ export const featuredReviews: Review[] = [
     author: "Aymen E.A.",
     title: "High quality",
     body: "Ik hou ervan hoe uniek de producten van Hoodfash zijn. Elk item springt eruit en de pasvorm is altijd perfect. De verzending was snel en de verpakking netjes en stijlvol.",
-    date: "oktober 2026",
+    date: "september 2026",
     verified: true,
   },
 ];

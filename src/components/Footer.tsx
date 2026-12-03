@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import {
@@ -35,10 +36,17 @@ const uspPages = Array.from(
 
 const AUTOPLAY_MS = 4000;
 
+const RAISES_BAND = (path: string) =>
+  path === "/" || path.startsWith("/product/");
+
 export function Footer() {
+  const raisedHere = RAISES_BAND(usePathname());
   return (
     <footer>
-      <MemberBand />
+      {/* The home and product pages place this above their own closing
+          sections, where it is read rather than scrolled past; everywhere
+          else it keeps its place at the foot. */}
+      {!raisedHere && <MemberBand />}
 
       <div className="bg-navy-deep text-ink-invert">
         <div
@@ -177,7 +185,12 @@ function FooterColumn({
 
 /** Sits on every page, so the WhatsApp channel is always one tap away.
  *  Laid out the way the live shop does it: centred, one column. */
-function MemberBand() {
+/**
+ * Rendered by the pages that want it high up — the home page and a
+ * product page — and by the footer everywhere else. One piece of markup
+ * either way, so the two never drift apart.
+ */
+export function MemberBand() {
   return (
     <section className="relative overflow-hidden bg-navy text-ink-invert">
       {/* A single neon wash, so the band lifts off the black footer */}

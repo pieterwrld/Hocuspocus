@@ -189,9 +189,27 @@ async function wooFetch<T>(path: string, revalidate = REVALIDATE): Promise<T | n
         headers: { Accept: "application/json", "User-Agent": CLIENT_UA },
         next: { revalidate, tags: ["woo"] },
       });
-      if (res.ok) return (await res.json()) as T;
-      // A real answer: asking again will not change it.
-      if (res.status < 500 && res.status !== 429) return null;
+      const text = await res.text();
+
+      if (res.ok) {
+        try {
+          return JSON.parse(text) as T;
+        } catch {
+          // A 200 that is not JSON is a page, not an answer.
+          continue;
+        }
+      }
+
+      /**
+       * The host's bot protection answers with an HTML captcha page and a
+       * 403. WooCommerce only ever answers in JSON, so anything else never
+       * reached it and is worth asking again — which is almost always
+       * enough, because the protection lets go within seconds.
+       *
+       * A refusal that is JSON is the shop speaking, and will not change.
+       */
+      const spoke = text.trimStart().startsWith("{") || text.trimStart().startsWith("[");
+      if (spoke && res.status < 500 && res.status !== 429) return null;
     } catch {
       // Connection trouble is worth another try.
     }

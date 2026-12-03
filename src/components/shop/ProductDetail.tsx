@@ -21,6 +21,7 @@ import { CountdownUnits } from "@/components/CountdownBar";
 import { StockAlert } from "./StockAlert";
 import { fullSizeRun } from "@/data/sizeRuns";
 import { QualitySection } from "@/components/home/QualitySection";
+import { MemberBand } from "@/components/Footer";
 import { SizeAdvisor } from "@/components/shop/SizeAdvisor";
 import { slugifyCategory } from "@/data/sizeAdvice";
 import type { SizeChart } from "@/lib/content";
@@ -705,6 +706,8 @@ export function ProductDetail({
       />
 
       <Trustpilot compact tone="ivory" />
+
+      <MemberBand />
 
       <QualitySection tone="bone" />
     </>

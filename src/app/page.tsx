@@ -14,6 +14,7 @@ import { CategoryGrid } from "@/components/home/CategoryGrid";
 import { DealSection } from "@/components/home/DealSection";
 import { BrandStrip } from "@/components/home/BrandStrip";
 import { Trustpilot } from "@/components/home/Trustpilot";
+import { MemberBand } from "@/components/Footer";
 import { StorySection } from "@/components/home/StorySection";
 
 export default async function HomePage() {
@@ -48,6 +49,8 @@ export default async function HomePage() {
       <BrandStrip catalogue={products} />
 
       <Trustpilot />
+
+      <MemberBand />
 
       <StorySection />
     </>

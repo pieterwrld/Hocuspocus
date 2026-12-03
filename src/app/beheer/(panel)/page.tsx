@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getContent, hasBlobStore } from "@/lib/content";
-import { getCategories, WOO_SITE } from "@/lib/woo";
+import { getCategories, measureShop, WOO_SITE } from "@/lib/woo";
 import { Card, Notice, PageHead, Status } from "../ui";
 import { RefreshButton } from "./RefreshButton";
 
@@ -43,10 +43,28 @@ function formatSaved(iso: string): string {
 export default async function BeheerDashboard() {
   const blobReady = hasBlobStore();
 
-  const [content, categories] = await Promise.all([
+  const [content, categories, pulse] = await Promise.all([
     getContent(),
     getCategories().catch(() => []),
+    measureShop(),
   ]);
+
+  /**
+   * What the number means, in words rather than a colour alone.
+   *
+   * The thresholds come from this shop's own measurements: at rest it
+   * answers in roughly six tenths of a second, and the afternoon a
+   * background job was hammering the database it sat between five and
+   * seventeen seconds. Anything past two seconds is worth a look;
+   * past four, something is running.
+   */
+  const pace = !pulse.ok
+    ? { ok: false, label: "Winkel antwoordt niet", hint: "De winkel gaf geen antwoord. Je site blijft wel werken op de laatst bewaarde catalogus." }
+    : pulse.ms < 1500
+      ? { ok: true, label: "Winkel reageert snel", hint: "Dit is hoe het hoort." }
+      : pulse.ms < 4000
+        ? { ok: false, label: "Winkel reageert traag", hint: "Merkbaar trager dan normaal. Vaak draait er iets op de achtergrond." }
+        : { ok: false, label: "Winkel is overbelast", hint: "Kijk of er een bulkbewerking loopt: foto's opnieuw aanmaken, een import, een plugin die alles doorloopt." };
 
   const shopReachable = categories.length > 0;
   const liveProducts = categories.reduce((max, c) => Math.max(max, c.count), 0);
@@ -79,11 +97,26 @@ export default async function BeheerDashboard() {
                 ? "Opslag gekoppeld"
                 : "Geen opslag gekoppeld, wijzigingen kunnen niet bewaard worden"}
             </Status>
+            <Status ok={pace.ok}>
+              <span>
+                {pace.label} ·{" "}
+                <span className="tabular font-medium">
+                  {pulse.ok ? `${(pulse.ms / 1000).toFixed(2)} s` : "—"}
+                </span>
+              </span>
+            </Status>
+
             <Status ok={shopReachable}>
               {shopReachable
                 ? "Live winkel bereikbaar"
                 : "Live winkel nu niet bereikbaar"}
             </Status>
+            {!pace.ok && (
+              <p className="border-l-2 border-clay pl-3 text-[13px] leading-relaxed text-ink-soft">
+                {pace.hint}
+              </p>
+            )}
+
             <p className="pt-1 text-[13px] text-ink-soft">
               Laatst opgeslagen: {formatSaved(content.updatedAt)}
             </p>

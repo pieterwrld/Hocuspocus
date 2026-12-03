@@ -572,3 +572,47 @@ export async function wooReachable(): Promise<boolean> {
   const res = await wooFetch<unknown[]>("/products?per_page=1", 300);
   return Array.isArray(res) && res.length > 0;
 }
+
+/* ------------------------------------------------------------------ *
+ * How the shop is feeling
+ * ------------------------------------------------------------------ */
+
+export interface ShopPulse {
+  /** True when the shop answered at all. */
+  ok: boolean;
+  /** How long it took, in milliseconds. */
+  ms: number;
+  /** What it answered with, 0 when nothing came back. */
+  status: number;
+}
+
+/**
+ * One small, honest request to the shop, timed.
+ *
+ * Every outage this week was found the same way: a customer wrote, or
+ * the site fell over. By then it had been going for hours. Twice it was
+ * a background job in WordPress chewing the database with nobody
+ * watching — once an image-regeneration batch firing thousands of
+ * requests at itself, which is invisible until the server gives up.
+ *
+ * A number on the panel turns that into something you notice. Under a
+ * second is the shop at rest. Four seconds means something is running.
+ *
+ * Deliberately not routed through `wooFetch`: that retries, which is
+ * right for a page a customer is waiting on and wrong for a
+ * measurement. A retried request would quietly hide the very trouble
+ * this is here to show.
+ */
+export async function measureShop(): Promise<ShopPulse> {
+  const started = Date.now();
+  try {
+    const res = await fetch(`${BASE}/products?per_page=1&_fields=id`, {
+      headers: { Accept: "application/json", "User-Agent": CLIENT_UA },
+      cache: "no-store",
+    });
+    await res.text();
+    return { ok: res.ok, ms: Date.now() - started, status: res.status };
+  } catch {
+    return { ok: false, ms: Date.now() - started, status: 0 };
+  }
+}

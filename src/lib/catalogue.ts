@@ -254,6 +254,29 @@ export async function getCatalogueProduct(
     return { product: o?.badge ? { ...known, badge: o.badge } : known, woo: null };
   }
 
+  /**
+   * Last, the snapshot — and this is the case that was actually biting.
+   *
+   * A collection page is cached for fifteen minutes. If it was rendered
+   * at a moment the shop could not be read in full, it was built from
+   * the snapshot, so its cards link to the products in the snapshot. The
+   * product page then resolves fresh, gets the live catalogue, and does
+   * not find a slug the shop has since renamed or dropped: twenty-four
+   * products on this site answered a tap with "page could not be found".
+   *
+   * Listing and page have to agree, so this looks in the same place the
+   * listing did. A product that really is gone cannot be bought either
+   * way — checkout settles every basket against the live shop — but the
+   * customer gets the product he clicked rather than a dead end.
+   */
+  const snapshot = await readSnapshot();
+  const archived = snapshot?.products.find((p) => p.slug === slug);
+  if (archived) {
+    const content = await getContent();
+    if (content.productOverrides?.[slug]?.hidden) return { product: null, woo: null };
+    return { product: archived, woo: null };
+  }
+
   const fallback = fallbackProducts.find((p) => p.slug === slug) ?? null;
   return { product: fallback, woo: null };
 }

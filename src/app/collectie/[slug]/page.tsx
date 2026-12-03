@@ -46,9 +46,13 @@ async function resolve(slug: string) {
   // shop cannot be reached.
   const { products } = await getCatalogue();
 
-  const matched = products.filter((p) =>
-    p.categories.some((c) => targets.includes(slugify(c)))
-  );
+  const isSalePage = slug === "80-sale";
+  const matched = products.filter((p) => {
+    if (p.categories.some((c) => targets.includes(slugify(c)))) return true;
+    // The backend sale-sync misses products; catch every on-sale item here.
+    if (isSalePage && p.salePrice !== null) return true;
+    return false;
+  });
 
   // A collection can be given its own running order in the admin panel.
   // Without one it keeps the order the shop itself returns.
@@ -121,7 +125,11 @@ export default async function CollectionCategoryPage({
       />
 
       <Suspense fallback={<div className="min-h-[60vh]" />}>
-        <CollectionView products={matched} title={label} />
+        <CollectionView
+          products={matched}
+          title={label}
+          initialSort={slug === "nieuw" ? "newest" : undefined}
+        />
       </Suspense>
     </main>
   );

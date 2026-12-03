@@ -560,9 +560,18 @@ async function getVariants(raw: WooRaw): Promise<WooVariant[]> {
 
 export async function getProduct(slug: string): Promise<WooProduct | null> {
   const found = await wooFetch<WooRaw[]>(
-    `/products?slug=${encodeURIComponent(slug)}&per_page=1`
+    `/products?slug=${encodeURIComponent(slug)}&per_page=5`
   );
-  const raw = found?.[0];
+  if (!found?.length) return null;
+
+  // A slug can match both a variation and its parent; pick the parent.
+  let raw = found.find((p) => p.type !== "variation") ?? null;
+
+  if (!raw && found[0].parent) {
+    raw = await wooFetch<WooRaw>(`/products/${found[0].parent}`);
+    if (raw?.type === "variation") raw = null;
+  }
+
   if (!raw) return null;
   return normalise(raw, await getVariants(raw));
 }

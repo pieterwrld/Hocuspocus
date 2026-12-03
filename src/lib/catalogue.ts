@@ -136,7 +136,7 @@ async function build(): Promise<Catalogue> {
  * nothing saved at all does the site admit it cannot reach the shop.
  */
 async function lastGoodOr(bundled: Product[]): Promise<Catalogue> {
-  const snapshot = await readSnapshot();
+  const snapshot = await snapshotCached();
   if (snapshot) {
     return {
       products: snapshot.products,
@@ -164,6 +164,23 @@ async function lastGoodOr(bundled: Product[]): Promise<Catalogue> {
  * fetched — the sort order, say — stayed invisible until the old entry
  * expired. Each deploy now starts from a clean namespace.
  */
+/**
+ * The snapshot, read through the cache.
+ *
+ * `readSnapshot` fetches the blob with `no-store`, which is right inside
+ * `build` — that whole function is cached already — but fatal anywhere a
+ * page is rendered statically: Next sees an uncacheable fetch during a
+ * static render and throws "Page changed from static to dynamic at
+ * runtime", which reaches the customer as a 500. Product pages are
+ * static with a fifteen-minute window, so the single-product path below
+ * has to go through this.
+ */
+const snapshotCached = unstable_cache(
+  readSnapshot,
+  ["catalogue-snapshot", process.env.VERCEL_DEPLOYMENT_ID ?? "local"],
+  { tags: ["catalogue"], revalidate: 300 }
+);
+
 const buildCached = unstable_cache(
   build,
   ["catalogue", process.env.VERCEL_DEPLOYMENT_ID ?? "local"],
@@ -269,7 +286,7 @@ export async function getCatalogueProduct(
    * way — checkout settles every basket against the live shop — but the
    * customer gets the product he clicked rather than a dead end.
    */
-  const snapshot = await readSnapshot();
+  const snapshot = await snapshotCached();
   const archived = snapshot?.products.find((p) => p.slug === slug);
   if (archived) {
     const content = await getContent();

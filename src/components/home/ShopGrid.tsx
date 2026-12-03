@@ -96,12 +96,30 @@ export function ShopGrid({
       case "title":
         return [...result].sort((a, b) => a.name.localeCompare(b.name, "nl"));
       default: {
-        if (rank.size === 0) return result;
-        // Anything that sold nothing keeps its place, after the rest.
+        /**
+         * What sold, then what is best stocked.
+         *
+         * The sales report only has an opinion about a few dozen
+         * products. Narrow the grid to one group — jackets, tracksuits —
+         * and most of what is left sold nothing in the last month, so
+         * ranking by sales alone left those in catalogue order, which is
+         * alphabetical. A coat available in one size led a filter while
+         * the same coat in six sizes sat below it.
+         *
+         * So anything the report is silent about is ordered by how much
+         * of it there is to sell: the widest run of in-stock sizes
+         * first. A customer who filters on jackets wants the one their
+         * size is still in.
+         */
         const far = Number.MAX_SAFE_INTEGER;
-        return [...result].sort(
-          (a, b) => (rank.get(a.id) ?? far) - (rank.get(b.id) ?? far)
-        );
+        const stock = (p: Product) => (p.inStock ? p.sizes.length : -1);
+
+        return [...result].sort((a, b) => {
+          const bySales =
+            (rank.get(a.id) ?? far) - (rank.get(b.id) ?? far);
+          if (bySales !== 0) return bySales;
+          return stock(b) - stock(a);
+        });
       }
     }
   }, [group, sort, filters, rank, products]);

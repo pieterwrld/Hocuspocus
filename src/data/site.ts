@@ -176,12 +176,14 @@ export const categoryTiles: CategoryTile[] = [
   { label: "Horloges", slug: "horloges", image: "/categorieen/horloges.webp" },
   { label: "Heren Tassen", slug: "heren-tassen", image: "/categorieen/heren-tassen.webp" },
   { label: "Parfums", slug: "parfums", image: "/categorieen/parfums.webp" },
+  // Nog de foto uit WordPress; wordt /categorieen/riemen.webp zodra de
+  // uitgeknipte versie op wit er is, zoals bij de tegels eromheen.
+  { label: "Riemen", slug: "riemen", image: `${UPLOADS}/2026/10/images-1.jpeg` },
   { label: "Winterjassen Dames", slug: "winterjassen-dames", image: "/categorieen/winterjassen-dames.webp" },
   { label: "Schoenen Dames", slug: "schoenen-dames", image: "/categorieen/schoenen-dames.webp" },
   { label: "Tassen Dames", slug: "dames-tassen", image: "/categorieen/dames-tassen.webp" },
   { label: "Sieraden", slug: "sieraden", image: "/categorieen/sieraden.webp" },
   { label: "Kids", slug: "kids", image: "/categorieen/kids.webp" },
-  { label: "Riemen", slug: "riemen", image: `${UPLOADS}/2026/10/images-1.jpeg` },
 ];
 
 /** Coarse grouping behind the Black Friday category pills. */

@@ -47,8 +47,19 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-export function TabbedRail({ catalogue }: { catalogue?: Product[] }) {
+export function TabbedRail({
+  catalogue,
+  bestsellerIds = [],
+}: {
+  catalogue?: Product[];
+  /** Product ids, best selling first, from the last thirty days. */
+  bestsellerIds?: number[];
+}) {
   const products = catalogue ?? bundled;
+  const rank = useMemo(
+    () => new Map(bestsellerIds.map((id, i) => [id, i])),
+    [bestsellerIds]
+  );
   const [active, setActive] = useState<TabId>("nieuw");
   const [group, setGroup] = useState("alle");
 
@@ -66,11 +77,32 @@ export function TabbedRail({ catalogue }: { catalogue?: Product[] }) {
       return topUp(newest, pool);
     }
 
+    /**
+     * Bestsellers means what sold, not what is labelled.
+     *
+     * This tab used to filter on the "BEST VERKOCHT" category, which
+     * sits on 420 of the 458 products — very nearly the whole shop. So
+     * it showed almost everything, in catalogue order, and looked
+     * nothing like a bestseller list. The same football shirt led both
+     * tabs.
+     *
+     * The shop's own thirty-day sales report is already fetched for the
+     * grid below; this uses it too. When the report has nothing to say —
+     * no key, or the shop refused the request — it falls back to the
+     * label, which is at least a merchandising opinion rather than an
+     * alphabet.
+     */
+    const sold = pool
+      .filter((p) => rank.has(p.id))
+      .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+
+    if (sold.length > 0) return topUp(sold, pool);
+
     return topUp(
       pool.filter((p) => p.categories.includes("BEST VERKOCHT")),
       pool
     );
-  }, [active, group, products]);
+  }, [active, group, products, rank]);
 
   const tab = TABS.find((t) => t.id === active) ?? TABS[0];
 

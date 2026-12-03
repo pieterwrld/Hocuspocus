@@ -41,7 +41,7 @@ export default async function HomePage() {
 
       <CategoryGrid />
 
-      <TabbedRail catalogue={products} />
+      <TabbedRail catalogue={products} bestsellerIds={bestsellerIds} />
 
       <DealSection catalogue={products} />
 
